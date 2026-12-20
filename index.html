@@ -24,10 +24,11 @@
   .stat-row{display:flex;align-items:center;gap:8px}
   .stat-lbl{width:40px;flex-shrink:0}
   .stat-val{width:76px;text-align:right;font-variant-numeric:tabular-nums;flex-shrink:0}
-  .bar{height:10px;background:#1a1a1a;border:1px solid #555;position:relative;flex:1}
+  .bar{height:9px;background:#1a1a1a;border:1px solid #555;position:relative;flex:1}
   .bar>div{height:100%;transition:width .12s}
-  .meta-row{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+  .meta-row{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
   .mode-badge{padding:0 8px;border-radius:4px;font-weight:700}
+  .spell-badge{padding:0 6px;border-radius:4px;border:1px solid #3a405a;background:#121624;font-weight:700}
   .items-row{display:flex;flex-wrap:wrap;gap:4px}
   .chip{border:1px solid #444;padding:0 6px;border-radius:3px;color:#555}
   .chip.on{color:#ffe9a8;border-color:#b08a2e;background:#2a2108}
@@ -38,14 +39,12 @@
   .mm.c{background:#ffd54a;border-color:#fff}
   .mm.d{border-color:#ff5252;box-shadow:0 0 4px #ff5252}
   #msg{padding:8px;font-size:12px;line-height:20px;min-height:88px}
-  .controls{display:flex;align-items:center;justify-content:space-between;gap:12px;user-select:none}
-  .dpad{display:grid;grid-template-columns:repeat(3,44px);gap:4px}
+  .controls{display:flex;align-items:center;justify-content:space-between;gap:10px;user-select:none}
+  .dpad{display:grid;grid-template-columns:repeat(3,44px);gap:4px;flex-shrink:0}
   .dpad .gbtn{width:44px;height:44px;font-size:16px}
   .actions{display:grid;grid-template-columns:repeat(2,auto);gap:4px;font-size:12px}
-  @media(min-width:640px){.actions{grid-template-columns:repeat(3,auto)}}
-  .actions .gbtn{padding:8px 12px}
-  .span2{grid-column:span 2}
-  @media(min-width:640px){.span2{grid-column:span 1}}
+  @media(min-width:640px){.actions{grid-template-columns:repeat(4,auto)}}
+  .actions .gbtn{padding:7px 10px}
   .gbtn{background:#232634;border:1px solid #4c516b;color:#eef0f8;border-radius:6px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;font:inherit}
   .gbtn:hover:not(:disabled){background:#2e3245}
   .gbtn:active:not(:disabled){background:#3f455e}
@@ -82,12 +81,14 @@
   <div class="panel pix hud">
     <div class="hud-left">
       <div class="stat-row"><span class="stat-lbl" style="color:#ff8a8a">LIFE</span><div class="bar"><div id="hpbar" style="background:#e53935;width:100%"></div></div><span id="hptxt" class="stat-val"></span></div>
+      <div class="stat-row"><span class="stat-lbl" style="color:#7dd3fc">MP</span><div class="bar"><div id="mpbar" style="background:#0284c7;width:100%"></div></div><span id="mptxt" class="stat-val"></span></div>
       <div class="stat-row"><span class="stat-lbl" style="color:#ffe066">EXP</span><div class="bar"><div id="expbar" style="background:#fbc02d;width:0"></div></div><span id="exptxt" class="stat-val"></span></div>
       <div class="meta-row">
         <span>LV <b id="lv" style="color:#ffe066"></b></span>
         <span>ATK <b id="atk"></b></span>
         <span>DEF <b id="def"></b></span>
         <span id="mode" class="mode-badge"></span>
+        <span id="spell" class="spell-badge"></span>
         <span id="loc" style="color:#9ad0ff"></span>
       </div>
       <div id="items" class="items-row"></div>
@@ -107,7 +108,10 @@
       <span></span><button class="gbtn" data-dir="down">▼</button><span></span>
     </div>
     <div class="actions">
-      <button id="bMode" class="gbtn span2">攻撃/防御 <span class="kbd">Space</span></button>
+      <button id="bMode" class="gbtn">攻守 <span class="kbd">Space</span></button>
+      <button id="bShoot" class="gbtn">射撃 <span class="kbd">X</span></button>
+      <button id="bCast" class="gbtn">魔法 <span class="kbd">C</span></button>
+      <button id="bCycle" class="gbtn">切替 <span class="kbd">V</span></button>
       <button id="bHint" class="gbtn">ヒント <span class="kbd">H</span></button>
       <button id="bSound" class="gbtn">音 <span class="kbd">M</span></button>
       <button id="bSave" class="gbtn">セーブ <span class="kbd">K</span></button>
@@ -118,651 +122,21 @@
   <details class="help">
     <summary>遊び方</summary>
     <ul>
-      <li>移動: 矢印キー / WASD。敵に向かって歩くと<b>体当たり攻撃</b>。</li>
-      <li><b>Space</b>で攻撃モード⇔防御モード切替。攻撃=与ダメ大・被ダメ大 / 防御=与ダメ半減・被ダメ大幅減。</li>
-      <li>フィールドで<b>じっとしているとLIFEが回復</b>(地下迷宮・城では回復しない)。</li>
-      <li>自分よりずっと弱い敵からは経験値がほとんど入らない。強い敵に挑もう。</li>
-      <li>宝箱で装備を集め、3人の妖精を救い出すと魔竜の島へ橋が架かる。魔竜ヴァルガを倒せ!</li>
+      <li><b>移動 / 体当たり攻撃</b>：矢印キー / WASD。敵の足元の小さな点が向きを示します。<b>背後から突くと反撃なし＆1.5倍ダメージ</b>、側面は1.2倍!</li>
+      <li><b>攻守切替 (Space / Z)</b>：ATTACK=与ダメ大・被ダメ大 / DEFEND=与ダメ半減・被ダメ大幅減。</li>
+      <li><b>射撃 (X)</b>：「狩人の弓」で矢を、「炎の剣」で炎弾を放ちます。</li>
+      <li><b>魔法 (C発動 / V切替)</b>：LV上昇で習得（LV2 TURN / LV3 FIRE / LV4 SEARCH / LV5 ICE / LV8 FLASH）。MPは時間で自動回復。</li>
+      <li><b>フィールド回復</b>：地上でじっとしているとLIFE回復（地下迷宮・城では回復しない）。</li>
+      <li><b>ギミック</b>：枯れ木は <code>FIRE</code> で燃やせる。揺れる蜂の木を突っつくと…? <code>SEARCH</code> で隠し宝箱や潜伏敵を発見!</li>
       <li>メディスンを持っていれば倒れても1度復活。K でセーブ、L でロード。</li>
     </ul>
   </details>
 </div>
 
-<script>
-//<MAPGEN>
-const T={GRASS:0,TREE:1,WATER:2,ROCK:3,SAND:4,BRIDGE:5,WALL:6,FLOOR:7,CAVE:8,GRAVE:9,FLOWER:10,CHEST:11,DOOR:12,STAIRS:13,HOUSE:14,CACTUS:15};
-const PASS=new Set([T.GRASS,T.SAND,T.BRIDGE,T.FLOOR,T.CAVE,T.FLOWER,T.CHEST,T.DOOR,T.STAIRS]);
-const SW=20,SH=12;
-function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const CHESTS=[
-  {id:'sword', map:'world',  x:4, y:3, item:'sword',   base:T.GRASS},
-  {id:'lamp',  map:'world',  x:69,y:27,item:'lamp',    base:T.FLOOR},
-  {id:'med1',  map:'world',  x:71,y:27,item:'medicine',base:T.FLOOR},
-  {id:'shield',map:'world',  x:74,y:42,item:'shield',  base:T.GRASS},
-  {id:'ruby',  map:'world',  x:3, y:26,item:'ruby',    base:T.GRASS},
-  {id:'bracer',map:'world',  x:3, y:44,item:'bracer',  base:T.SAND},
-  {id:'cross', map:'dungeon',x:36,y:4, item:'cross',   base:T.FLOOR},
-  {id:'med2',  map:'dungeon',x:4, y:19,item:'medicine',base:T.FLOOR},
-];
-const FAIRY_TREE={x:5,y:15};
-const BRIDGE_TILES=[[60,5],[61,5],[62,5],[60,6],[61,6],[62,6],[60,7],[61,7],[62,7]];
-function makeMap(w,h,fill){return {w,h,t:new Uint8Array(w*h).fill(fill)}}
-function setT(m,x,y,v){if(x>=0&&y>=0&&x<m.w&&y<m.h)m.t[y*m.w+x]=v}
-function getT(m,x,y){if(x<0||y<0||x>=m.w||y>=m.h)return -1;return m.t[y*m.w+x]}
-function rect(m,x1,y1,x2,y2,v){for(let y=y1;y<=y2;y++)for(let x=x1;x<=x2;x++)setT(m,x,y,v)}
-function outline(m,x1,y1,x2,y2,v){for(let x=x1;x<=x2;x++){setT(m,x,y1,v);setT(m,x,y2,v)}for(let y=y1;y<=y2;y++){setT(m,x1,y,v);setT(m,x2,y,v)}}
-function path(m,pts,v){for(let i=0;i<pts.length-1;i++){let[x,y]=pts[i];const[x2,y2]=pts[i+1];setT(m,x,y,v);while(x!==x2||y!==y2){x+=Math.sign(x2-x);y+=Math.sign(y2-y);setT(m,x,y,v)}}}
-function region(m,x1,y1,x2,y2,fn){for(let y=y1;y<=y2;y++)for(let x=x1;x<=x2;x++){const v=fn(x,y,getT(m,x,y));if(v!==undefined)setT(m,x,y,v)}}
-
-function buildWorld(){
-  const R=mulberry32(1984);
-  const m=makeMap(80,48,T.GRASS);
-  region(m,0,0,79,47,()=>{const r=R();return r<0.05?T.FLOWER:r<0.08?T.TREE:T.GRASS});
-  // [0,0] 暗い森 (剣)
-  region(m,1,1,19,11,()=>R()<0.6?T.TREE:T.GRASS);
-  path(m,[[10,11],[10,7],[4,7],[4,3]],T.GRASS);
-  path(m,[[10,7],[19,7]],T.GRASS);
-  rect(m,3,2,5,4,T.GRASS);
-  // [1,0] 北の岩山
-  region(m,20,1,39,4,()=>R()<0.7?T.ROCK:T.GRASS);
-  region(m,20,5,39,6,(x,y,v)=>R()<0.25?T.ROCK:v);
-  rect(m,20,7,21,7,T.GRASS);
-  // [2,0] 北の平原
-  region(m,40,1,59,11,(x,y,v)=>R()<0.06?T.TREE:v);
-  path(m,[[50,13],[50,6],[59,6]],T.SAND); // 魔竜の島への砂の道
-  // [3,0] 魔竜の島
-  region(m,63,1,78,11,()=>R()<0.1?T.TREE:T.SAND);
-  rect(m,60,1,62,14,T.WATER); rect(m,60,12,78,14,T.WATER);
-  rect(m,66,2,75,8,T.WALL); setT(m,70,8,T.DOOR); rect(m,68,9,72,10,T.SAND);
-  rect(m,63,5,65,7,T.SAND); path(m,[[65,6],[65,9],[68,9]],T.SAND);
-  rect(m,56,5,59,7,T.SAND);
-  // [0,1] ローパーの森
-  region(m,1,12,19,23,()=>R()<0.35?T.TREE:T.GRASS);
-  path(m,[[10,12],[10,23]],T.GRASS); path(m,[[1,18],[19,18]],T.GRASS); path(m,[[5,18],[5,16]],T.GRASS);
-  setT(m,FAIRY_TREE.x,FAIRY_TREE.y,T.TREE);
-  // [2,1] 妖精の湖
-  region(m,40,12,59,23,(x,y,v)=>{const dx=(x-50)/6.5,dy=(y-18)/4.2,d=dx*dx+dy*dy;if(d<1)return T.WATER;if(d<1.7)return T.GRASS;return v});
-  // [3,1] 東の川岸
-  region(m,63,15,78,23,(x,y,v)=>R()<0.1?T.TREE:v);
-  // [0,2] 古い墓地
-  rect(m,1,24,19,35,T.GRASS);
-  outline(m,2,25,17,34,T.TREE);
-  setT(m,17,29,T.GRASS);setT(m,17,30,T.GRASS);setT(m,9,25,T.GRASS);setT(m,10,25,T.GRASS);
-  for(const gx of [5,7,12,14])for(const gy of [27,29,32])setT(m,gx,gy,T.GRAVE);
-  // [1,2] 始まりの草原
-  rect(m,28,28,32,32,T.GRASS);
-  path(m,[[30,32],[30,36]],T.GRASS);
-  // [2,2] 東の草原
-  region(m,40,24,59,35,(x,y,v)=>R()<0.05?T.TREE:v);
-  // [3,2] 森の祠
-  rect(m,64,24,74,32,T.GRASS);
-  outline(m,66,26,72,30,T.HOUSE); rect(m,67,27,71,29,T.FLOOR); setT(m,69,30,T.FLOOR);
-  path(m,[[70,32],[70,36]],T.GRASS);
-  // [0,3] 西の砂漠
-  region(m,1,36,19,46,()=>R()<0.08?T.CACTUS:T.SAND);
-  rect(m,2,43,4,45,T.SAND);
-  // [1,3] 岩の丘 (洞窟)
-  region(m,20,36,39,46,()=>R()<0.45?T.ROCK:T.GRASS);
-  path(m,[[30,36],[30,41]],T.GRASS);
-  rect(m,29,43,31,43,T.ROCK); setT(m,29,42,T.ROCK); setT(m,31,42,T.ROCK); setT(m,30,42,T.CAVE);
-  // [2,3] 南の砂漠
-  region(m,40,36,59,46,()=>R()<0.06?T.CACTUS:T.SAND);
-  // [3,3] 南の山脈
-  region(m,60,36,78,46,()=>R()<0.55?T.ROCK:T.GRASS);
-  path(m,[[70,36],[70,42],[74,42]],T.GRASS); rect(m,73,41,75,43,T.GRASS);
-  outline(m,0,0,79,47,T.ROCK);
-  return m;
-}
-function buildDungeon(){
-  const m=makeMap(40,24,T.WALL);
-  [[1,1,7,6],[11,2,17,8],[23,1,30,5],[33,2,38,9],[2,14,9,21],[13,13,19,18],[24,14,37,21]].forEach(r=>rect(m,r[0],r[1],r[2],r[3],T.FLOOR));
-  [[[7,4],[11,4]],[[17,3],[23,3]],[[30,4],[33,4]],[[4,6],[4,14]],[[9,16],[13,16]],[[15,8],[15,13]],[[19,17],[24,17]],[[36,9],[36,14]]].forEach(c=>path(m,c,T.FLOOR));
-  for(const [x,y] of [[27,16],[27,19],[31,16],[31,19],[14,4],[16,6]])setT(m,x,y,T.WALL);
-  setT(m,2,2,T.STAIRS);
-  return m;
-}
-function buildCastle(){
-  const m=makeMap(20,12,T.WALL);
-  rect(m,1,1,18,10,T.FLOOR);
-  for(const [x,y] of [[4,3],[4,7],[15,3],[15,7]])setT(m,x,y,T.WALL);
-  setT(m,10,11,T.STAIRS);
-  return m;
-}
-//</MAPGEN>
-
-// ================= 定数・データ =================
-const TS=16,MOVE_MS=130,MAXLV=12,VW=SW*TS,VH=SH*TS;
-const DIRS=[[0,-1],[0,1],[-1,0],[1,0]];
-const DIRV={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
-const ITEMS={sword:{n:'剣',d:'攻撃力+6'},shield:{n:'盾',d:'防御力+4'},lamp:{n:'ランプ',d:'地下迷宮を照らす'},cross:{n:'十字架',d:'不死の魔物に効く'},ruby:{n:'ルビー',d:'最大LIFE+20'},bracer:{n:'力の腕輪',d:'攻撃力+3'},medicine:{n:'メディスン',d:'倒れた時に1度復活'}};
-const ET={
-  slime:{n:'スライム',hp:6,atk:3,def:0,exp:3,lv:1,spd:700,chase:.25,spr:'slime',pal:{"o":"#0d3b18","d":"#1b8732","g":"#4ade80","l":"#bbf7d0","w":"#ffffff","e":"#09111a"}},
-  bslime:{n:'ブルースライム',hp:12,atk:5,def:1,exp:6,lv:2,spd:600,chase:.35,spr:'slime',pal:{"o":"#0c234d","d":"#1d55b8","g":"#3b9eff","l":"#bae6fd","w":"#ffffff","e":"#09111a"}},
-  roper:{n:'ローパー',hp:20,atk:7,def:2,exp:11,lv:3,spd:800,chase:.3,spr:'roper',pal:{"o":"#381005","d":"#9a2c0a","r":"#ea580c","l":"#fdba74","y":"#fef08a","k":"#1c0904"}},
-  hyper:{n:'ハイパー',hp:15,atk:8,def:1,exp:13,lv:3,spd:300,chase:.45,spr:'hyper',pal:{"o":"#1c1917","w":"#f0f9ff","c":"#7dd3fc","y":"#facc15","d":"#ca8a04","k":"#1e1b18","r":"#ef4444"}},
-  kobold:{n:'コボルド',hp:30,atk:11,def:3,exp:20,lv:5,spd:480,chase:.6,spr:'kobold',pal:{"o":"#24140a","b":"#b46b24","l":"#e09f52","d":"#6b3b10","r":"#dc2626","w":"#f8fafc","g":"#94a3b8"}},
-  eel:{n:'イール',hp:26,atk:12,def:3,exp:24,lv:5,spd:520,chase:.5,spr:'eel',pal:{"o":"#082f36","e":"#14b8a6","l":"#5eead4","d":"#0f766e","y":"#fde047","f":"#fb7185","w":"#e0f2fe"},water:1},
-  zombie:{n:'ゾンビ',hp:40,atk:13,def:4,exp:28,lv:6,spd:750,chase:.7,spr:'zombie',pal:{"o":"#131711","g":"#84cc16","l":"#d9f99d","d":"#4d7c0f","p":"#7c56b3","P":"#472c70","r":"#ef4444","k":"#111111"}},
-  skeleton:{n:'スケルトン',hp:50,atk:16,def:6,exp:38,lv:7,spd:450,chase:.7,spr:'skeleton',pal:{"o":"#141418","w":"#f5f5f4","g":"#a8a29e","k":"#09090b","r":"#ef4444","s":"#e2e8f0","b":"#64748b","y":"#eab308"}},
-  knight:{n:'ダークナイト',hp:70,atk:19,def:9,exp:55,lv:8,spd:520,chase:.7,spr:'knight',pal:{"o":"#09090e","a":"#52525b","l":"#d4d4d8","d":"#27272a","r":"#ef4444","R":"#991b1b","y":"#facc15"}},
-  wizard:{n:'ウィザード',hp:120,atk:17,def:7,exp:140,lv:9,spd:600,chase:.4,spr:'wizard',pal:{"o":"#140a24","p":"#7c3aed","l":"#c4b5fd","d":"#4c1d95","y":"#fde047","c":"#38bdf8","w":"#ffffff","k":"#090514","b":"#92400e"},boss:1},
-  vampire:{n:'ヴァンパイア',hp:140,atk:21,def:8,exp:170,lv:9,spd:420,chase:.8,spr:'vampire',pal:{"o":"#0b0912","k":"#27273b","d":"#141422","s":"#e5e7eb","S":"#9ca3af","r":"#dc2626","R":"#7f1d1d","w":"#ffffff","y":"#facc15"},boss:1},
-  dragon:{n:'魔竜ヴァルガ',hp:320,atk:26,def:10,exp:0,lv:12,spd:900,chase:.5,spr:'dragon',pal:{"o":"#1a0606","r":"#dc2626","l":"#f87171","d":"#7f1d1d","m":"#450a0a","M":"#991b1b","y":"#facc15","Y":"#ca8a04","w":"#fef3c7","g":"#d6d3d1","f":"#fb923c"},boss:1,size:2},
-};
-const SPAWN={
-  'world:0,0':[['slime',3],['bslime',1]],'world:1,0':[['kobold',3]],'world:2,0':[['kobold',2],['hyper',2]],'world:3,0':[['knight',2]],
-  'world:0,1':[['roper',4]],'world:1,1':[['slime',3],['bslime',2]],'world:2,1':[['eel',3],['bslime',2]],'world:3,1':[['kobold',3]],
-  'world:0,2':[['zombie',4]],'world:1,2':[['slime',4]],'world:2,2':[['bslime',3],['slime',2]],'world:3,2':[['hyper',2],['bslime',2]],
-  'world:0,3':[['hyper',4]],'world:1,3':[['kobold',2],['hyper',1]],'world:2,3':[['hyper',3]],'world:3,3':[['kobold',4]],
-  'dungeon:0,0':[['skeleton',2]],'dungeon:1,0':[['skeleton',3]],'dungeon:0,1':[['skeleton',3]],'dungeon:1,1':[['skeleton',2]],
-  'castle:0,0':[['knight',2]],
-};
-const LOCNAME={'world:0,0':'暗い森','world:1,0':'北の岩山','world:2,0':'北の平原','world:3,0':'魔竜の島','world:0,1':'ローパーの森','world:1,1':'草原','world:2,1':'妖精の湖','world:3,1':'東の川岸','world:0,2':'古い墓地','world:1,2':'始まりの草原','world:2,2':'東の草原','world:3,2':'森の祠','world:0,3':'西の砂漠','world:1,3':'岩の丘','world:2,3':'南の砂漠','world:3,3':'南の山脈'};
-
-// ================= スプライト (16x16 / 魔竜 32x32) =================
-const SPR={
-  pD1:["................","....oooooooo....","...ohmmhhhHho...","..ohmhhygyhHho..","..oHhyyYwyyhHo..","..oHssessessHo..","..oHssssssssHo..","...ooSssssSoo...","..oaaobyyboaao..",".oahabbwgbbahao.",".os.oBbbbbBo.so.",".oo.oKkyykKo.oo.","....oBbbbbBo....","...oBbo..oBbo...","...okko..okko...","..oKKko..oKKko.."],
-  pD2:["................","....oooooooo....","...ohmmhhhHho...","..ohmhhygyhHho..","..oHhyyYwyyhHo..","..oHssessessHo..","..oHssssssssHo..","...ooSssssSoo...","..oaaobyyboaao..",".oahabbwgbbahao.",".oo.oBbbbbBo.so.","....oKkyykKo.oo.","...oBbobbbBo....","...okko..oBbo...","...oKKo..okko...","...ooo...oKKko.."],
-  pU1:["................","....oooooooo....","...ohmmhhhHho...","..ohmmhhhhHHho..","..oHyyyyyyyyHo..","..oHhhhHHHHHHo..","...ooHHHHHHoo...","..oaaobbbboaao..",".oahabBbbBBahao.",".os.obBBBBbo.so.",".oo.oKkkkkKo.oo.","....obBBBBbo....","...oBbo..oBbo...","...okko..okko...","..oKKko..oKKko..","..oooo....oooo.."],
-  pU2:["................","....oooooooo....","...ohmmhhhHho...","..ohmmhhhhHHho..","..oHyyyyyyyyHo..","..oHhhhHHHHHHo..","...ooHHHHHHoo...","..oaaobbbboaao..",".oahabBbbBBahao.",".oo.obBBBBbo.so.","....oKkkkkKo.oo.","...oBboBBBbo....","...okko..oBbo...","...oKKo..okko...","...ooo...oKKko..",".........oooo..."],
-  pS1:["................","....oooooooo....","...ohmhhhhHho...","..ohmmhhhhygyo..","..oHhyyyyyyYwo..","..oHHhsssseso...","...oHssssssso...","....ooSsssSo....","...oaaobbbyoo...","..oahabbbbgwo...","..oBhabbbbsso...","...ooKkyykKoo...","....obbbbbBo....","...oBbo..oBbo...","..okKko..okKko..","..oooo....oooo.."],
-  pS2:["................","....oooooooo....","...ohmhhhhHho...","..ohmmhhhhygyo..","..oHhyyyyyyYwo..","..oHHhsssseso...","...oHssssssso...","....ooSsssSo....","...oaaobbbyoo...","..oahabbbbgwo...","..oBhabbbbsso...","...ooKkyykKoo...","....obbbbbBo....",".....oBbbBo.....","....okKkkKo.....","....ooooooo....."],
-  slime:["................","................","......oooo......","....oolllgoo....","...olwwlggggo...","..olwlgggggggo..","..olggggggggdo..",".oogggggggggdoo.",".ogggweegweegdo.",".ogggweegweegdo.",".oggggggggggddo.",".odggggggggdddo.",".ooddggggddddoo.","..ooddddddddoo..","....oooooooo....","................"],
-  slime2:["................","................","................","................",".....oooooo.....","...oollllggoo...","..olwwlggggggo..",".oollggggggggoo.",".ogggweegweegdo.",".ogggweegweegdo.",".oggggggggggddo.","ooggggggggggddoo","ooddggggggggddoo",".ooddddddddddoo.","..oooooooooooo..","................"],
-  roper:["................","....oooooooo....","...olllrrrrdo...","..olllrrrrrrdo..",".ollrrrrrrrrddo.",".ororykrrkyrldo.",".oroyykrrkyyrdo.",".orrrrrrrrrdddo.","..odrrkrrkrrdo..","...oodrrrrdoo...","..oroodrrdooro..",".ordoorrroodro..",".odo.ororo.odo..","oo...od.do...oo.",".....oo.oo......","................"],
-  roper2:["................","....oooooooo....","...olllrrrrdo...","..olllrrrrrrdo..",".ollrrrrrrrrddo.",".ororykrrkyrldo.",".oroyykrrkyyrdo.",".orrrrrrrrrdddo.","..odrrkrrkrrdo..","...oodrrrrdoo...",".oroodrrrdoodro.","ordo.ororo.odro.",".oo..or.ro..oo..","....odo.odo.....","....oo...oo.....","................"],
-  hyper:[".ooo........ooo.","owwwo......owwwo","owcwwo....owwcwo",".owccwo..owccwo.","..oocwoooowcoo..","....ooyyyyoo....","...oyryyyyryo...","...oykyyyykyo...","....ooyyyyoo....","....ookkkkoo....","....ooydddyo....",".....ookkoo.....",".....ooydyo.....","......okko......",".......oo.......","................"],
-  hyper2:["................","................","................",".....oooooo.....","....ooyyyyoo....",".ooooyryyryoooo.","owwwoykyykyowwwo","owccwoyyyyowccwo",".ooccokkkkoocoo.","..oo.oyddyo.oo..",".....ookkoo.....",".....ooydyo.....","......okko......",".......oo.......","................","................"],
-  kobold:["..oo......oo..w.",".obbo....obbowgo",".obloooooobbowgo","..oblbbbbblbo.o.","..obbrbbbrbbo.d.","..oblbloolblo.d.","...oowllwloo..d.","....oobbbboo..d.","..ooorrrrrooo.d.",".obborrbrrobood.",".ob.orrrrro.bbd.","..o.obbbbbo.o.d.","....obboobo...d.","...obbo.obbo..d.","...oddo.oddo..o.","...ooo...ooo...."],
-  kobold2:["..oo......oo....",".obbo....obbo.w.",".obloooooobbowgo","..oblbbbbblbowgo","..obbrbbbrbbo.o.","..oblbloolblo.d.","...oowllwloo..d.","....oobbbboo..d.","..ooorrrrrooo.d.",".obborrbrrobood.",".oo.orrrrro.bbd.","....obbbbbo.o.d.","...obbo.obo...d.","...oddo.obbo..d.","...ooo..oddo..o.","........ooo....."],
-  eel:["......offo......",".....oflloo.....","....ooleeeoo....","...ooleyeeeeo...","...oleeeeeedo...","...oooddeeedo...",".......oeedffo..","......ooledoo...",".......oleedo...","......oleedoo...",".....oleedoo....","....oleedoo.....","....oeeedoo.....","..wwoeeedooww...",".w..ooodooo..w..","................"],
-  eel2:[".......offo.....","......oflloo....",".....ooleeeoo...","....ooleyeeeeo..","....oleeeeeedo..","....oooddeeedo..","........oeedffo.",".....ooleedoo...","....oleedoo.....",".....oleedoo....","......oleedo....",".....oleedoo....","....oeeedoo.....",".ww.oeeedoo.ww..","....ooodooo.....","................"],
-  zombie:[".....oooooo.....","....olggggdo....","...olggggggdo...","...ogkrggkrgo...","...ogkkggkkgo...","...odggkkggdo...","....oodggdoo....","..ooooppppooo...",".olggoppppgglo..",".ogddoppPppddo..",".ooo.opPPppo.o..",".....opPPppo....","....opPo.oPpo...","....odgo.odgo...","...odggo.odggo..","...oooo...oooo.."],
-  zombie2:[".....oooooo.....","....olggggdo....","...olggggggdo...","...ogkrggkrgo...","...ogkkggkkgo...","...odggkkggdo...","....oodggdoo....","..ooooppppooo...",".ogddoppppgdlo..",".ooo.oppPppggo..",".....opPPppo.o..","....opPPPppo....","....odgo.oPpo...","...odggo.odgo...","...oooo..odggo..",".........oooo..."],
-  skeleton:[".....oooooo...s.","....owwwwwgo.osb","...owwwwwwwgoosb","...owkrwwkrwoosb","...owkkwwkkwoosb","....owwkwwwo.osb","....owkwkwwo..o.",".....oowwoo...y.","...oowwwwwwoo.o.","..owgowkwwogwwo.","..ow.owkwwow.oo.","..oo.oowwwoo....",".....owwoowwo...","....owgo..owgo..","...owggo..owggo.","...oooo....oooo."],
-  skeleton2:[".....oooooo.....","....owwwwwgo..s.","...owwwwwwwgoosb","...owkrwwkrwoosb","...owkkwwkkwoosb","....owwkwwwo.osb","....owkwkwwo.osb",".....oowwoo...o.","...oowwwwwwoo.y.","..owgowkwwogwwo.","..oo.owkwwow.oo.",".....oowwwoo....","....owgo.owwo...","...owggo..owgo..","...oooo...owggo.","..........oooo.."],
-  knight:["...oo.orro.oo.l.","..olooaRRaoolola","..olllaaaaallola","...ooalddlaoo.la","...oaadrrdaao.la","...oalddddlao.la","....ooaaaaao..y.","..olaoayyaaaloa.",".olllaaaaaalalo.",".oR.oaaayaaa.ao.",".oR.oaaaaaaaoo..",".oR.oaaaddaa....","..o.oalaoalao...","....oadao.adao..","...oodddo.odddo.","...ooooo..ooooo."],
-  knight2:["...oo.orro.oo...","..olooaRRaool.l.","..olllaaaaallola","...ooalddlaoo.la","...oaadrrdaao.la","...oalddddlao.la","....ooaaaaao..la","..olaoayyaaalo.y",".olllaaaaaalalo.",".oR.oaaayaaa.ao.",".oR.oaaaaaaaoo..",".oR.oaaaddaa....","..o.oadaoalao...","...oodddo.adao..","...ooooo..odddo.","..........ooooo."],
-  wizard:[".......ooo...o..","......opllo.oco.",".....oplpppoocwo","....oplppppooco.","...oplpppppo.ob.",".oooyyyyyyyooob.","ooookkkkkkkooob.","..okyykkyyko.ob.","....okkkkko..ob.","...ooplpppoooob.","..oplpppppppoob.","..oppppyppppbob.","..oppppypppp.ob.",".odppppyppppdob.",".odddddydddddob.",".ooooooooooooo.."],
-  wizard2:[".......ooo...w..","......opllo.oco.",".....oplpppoowco","....oplppppooco.","...oplpppppo.ob.",".oooyyyyyyyooob.","ooookkkkkkkooob.","..okyykkyyko.ob.","....okkkkko..ob.","...ooplpppoooob.","..oplpppppppoob.","..oppppyppppbob.",".odppppypppp.ob.",".odppppyppppdob.",".odddddydddddob.",".ooooooooooooo.."],
-  vampire:["....oooooooo....","...okkkkkkkko...","..okksskksskko..","..oksrssssrsko..","..okssssssssko..",".oorksswwsskrro.","orRrkoSssSokrrRo","orRrkoywwyokrrRo","orRrkdkwwkdkrrRo","orRrkdkkkkdkrrRo","orRrkdkkkkdkrrRo",".orRkdkkkkdkrRo.",".orRkdk..kdkrRo.","..orkdk..kdkro..","..ookko..okkoo..","....ooo..ooo...."],
-  vampire2:["....oooooooo....","...okkkkkkkko...","..okksskksskko..","..oksrssssrsko..","..okssssssssko..","oorkksswwsskkroo","orRrkoSssSokrrRo","orRrkoywwyokrrRo","orRrkdkwwkdkrrRo","orRrkdkkkkdkrrRo",".orRkdkkkkdkrRo.",".orRkdkkkkdkrRo.","..orkdk..kdkro..","..orkdk..kdkro..","...okko..okko...","...oooo..oooo..."],
-  fairy:[".bb...oooo...bb.","bcwb.ohhhho.bwcb","bwwbohhsshhobwwb",".bwwbosessobwwb.","..bwboosssobwbb.","..bcbooppoobcb..",".bwwboppppobwwb.","..bb.oppppo.bb..",".....oppPpo.....","....opppPppo....","....opPppPpo....",".....ooppoo.....","......os.so.....","......oo.oo.....","................","................"],
-  fairy2:["......oooo......",".....ohhhho.....","..b.ohhsshh.b...",".bcwosessoswcb..","bwwwboosssobwwwb","bwwwbooppoobwwwb",".bwwboppppobwwb.","..bb.oppppo.bb..",".....oppPpo.....","....opppPppo....","....opPppPpo....",".....ooppoo.....",".....os..so.....",".....oo..oo.....","................","................"],
-  chest:["................","................","..oooooooooooo..",".oywwyyyyyyyyYo.",".oyllbbbbbbllYo.",".oybbbbbbbbbbYo.",".oyddddddddddYo.",".oyyyyywwyyyyYo.",".oooooooooooooo.",".oybbboyyobbbyo.",".oybbboyyobbbyo.",".oybbboooobbbyo.",".oyddddddddddYo.",".oyYYYYYYYYYYYo.","..oooooooooooo..","................"],
-  dragon:["..........oo........oo..........",".........owgo......ogwo.........","..........owgoooooogwo..........",".woo.......owollllowo.......oow.",".olrooMM....odlllldo....MMoorlo.",".mMMlrooMM.odrllllrdo.MMoorlMMm.","oMMmMMlromodoodrrdoodomorlMMmMMo","oMmMdmMMloodyworrowydoolMMmdMmMo","omMMdMMmMrodrrllllrrdorMmMMdMMmo","oMMmdMmMdmlodofrrfodolmdMmMdmMMo",".omMdmMMdMModwowwowdoMMdMMmdMmo.",".oMMmdMmdMmMoowoowooMmMdmMdmMMo.","..omMdmMdmModdddddddoMmdMmdMmo..","..oMMmMMdModlrrrrrrldoMdMMmMMo..","...omMMmModlrYYYYYYrldoMmMMmo...","....oMmMModlrYyyyyYrldoMMmMo....",".....oMMorllrYYYYYYrllroMMo.....","......oorrdlrYyyyyYrldrroo......",".......odrdlrYYYYYYrldrdo.......","......owdworrYyyyyYrrowdwo......",".......owoodrYYYYYYrdoowo.......","..........odrYyyyyYrdo....dd....","..........odrYYYYYYrdo...drrdo..",".........orldYyyyyYdlro.droorwo.",".........orrdYYYYYYdrrodro..oo..","........orrdodrrrrdodrroo.......","........odrdoooooooodrdo........",".......orrddo......oddrro.......","......owdwdwo......owdwdwo......",".......ooooo........ooooo.......","................................","................................"],
-  dragon2:["..........oo........oo..........",".........owgo......ogwo.........","..........owgoooooogwo..........","...........owollllowo...........","............odlllldo............","...........odrllllrdo...........","..........odoodrrdoodo..........","..........odyworrowydo..........","..........odrrllllrrdo..........","....MMmooorodofrrfodorooomMM....","..mMooolrlModwfwwfwdoMlrloooMm..","omoorlrmMMmMoowyywooMmMMmrlroomo","worlMMmMdmModdddddddoMmdMmMMlrow","olmMMdMMdModlrrrrrrldoMdMMdMMmlo","omMMmdMmdodlrYYYYYYrldodmMdmMMmo","oMMmMdmMdodlrYyyyyYrldodMmdMmMMo",".omMMdMMorllrYYYYYYrllroMMdMMmo.",".oMMmdMorrdlrYyyyyYrldrroMdmMMo.","..omMMmodrdlrYYYYYYrldrdomMMmo..","..oMMmowdworrYyyyyYrrowdwomMMo..","...omMMowoodrYYYYYYrdoowoMMmo...","....oMmMo.odrYyyyyYrdo.oMmMo....",".....ooo.orlrYYYYYYrlro.ooo.....",".........orrdYyyyyYdrro..dd.....","........orrddYYYYYYddrrodrrd....","........odrdodrrrrdodrdoroordo..",".......orrddooooooooddrro..orwo.","......owdwdwo......owdwdwo..oo..",".......ooooo........ooooo.......","................................","................................","................................"],
-};
-const PAL_PLAYER={"o":"#141824","h":"#9a4f1f","H":"#5e2b0d","m":"#d4823b","g":"#38bdf8","w":"#ffffff","y":"#facc15","Y":"#ca8a04","s":"#f5c694","S":"#c98f5c","e":"#1e293b","b":"#2563eb","B":"#1d4ed8","d":"#1e3a8a","a":"#93c5fd","k":"#78350f","K":"#3b1806"};
-function mkCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
-function makeSprite(rows,pal,scale=1){const h=rows.length,w=rows[0].length,c=mkCanvas(w*scale,h*scale),g=c.getContext('2d');for(let y=0;y<h;y++)for(let x=0;x<w;x++){const ch=rows[y][x];if(ch&&ch!=='.'&&pal[ch]){g.fillStyle=pal[ch];g.fillRect(x*scale,y*scale,scale,scale)}}return c}
-function flashOf(c){const d=mkCanvas(c.width,c.height),g=d.getContext('2d');g.drawImage(c,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#fff';g.fillRect(0,0,d.width,d.height);return d}
-const IMG={};
-function buildImages(){
-  const p=r=>makeSprite(SPR[r],PAL_PLAYER);
-  IMG.player={down:[p('pD1'),p('pD2')],up:[p('pU1'),p('pU2')],side:[p('pS1'),p('pS2')]};
-  for(const k in ET){const d=ET[k];const f=[makeSprite(SPR[d.spr],d.pal)];if(SPR[d.spr+'2'])f.push(makeSprite(SPR[d.spr+'2'],d.pal));IMG[k]={f,w:f.map(flashOf)}}
-  IMG.fairy=[makeSprite(SPR.fairy,{"o":"#3b1d4a","w":"#ffffff","c":"#a5f3fc","b":"#38bdf8","h":"#fde047","s":"#ffe4c4","p":"#f472b6","P":"#db2777","e":"#1e293b"}),makeSprite(SPR.fairy2,{"o":"#3b1d4a","w":"#ffffff","c":"#a5f3fc","b":"#38bdf8","h":"#fde047","s":"#ffe4c4","p":"#f472b6","P":"#db2777","e":"#1e293b"})];
-  IMG.chest=makeSprite(SPR.chest,{"o":"#1c0f05","b":"#a1551c","l":"#d4863c","d":"#5e2d0a","y":"#facc15","Y":"#b45309","w":"#fef9c3"});
-}
-
-// ================= タイル描画 =================
-const TILE={};
-function tileCanvas(type,frame){
-  const c=mkCanvas(16,16),g=c.getContext('2d'),R=mulberry32(1000+type*31+frame*7);
-  const r=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
-  const speck=(cols,n)=>{for(let i=0;i<n;i++)r(R()*16|0,R()*16|0,1,1,cols[R()*cols.length|0])};
-  const circ=(x,y,rad,col)=>{g.fillStyle=col;g.beginPath();g.arc(x,y,rad,0,Math.PI*2);g.fill()};
-  const tri=(pts,col)=>{g.fillStyle=col;g.beginPath();g.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)g.lineTo(pts[i],pts[i+1]);g.closePath();g.fill()};
-  const grass=()=>{r(0,0,16,16,'#2e7d32');speck(['#43a047','#1b5e20','#388e3c'],30)};
-  const sand=()=>{r(0,0,16,16,'#d6b26a');speck(['#c49a50','#e6c98a'],28)};
-  const floor=()=>{r(0,0,16,16,'#4a4a56');r(0,0,16,1,'#33333d');r(0,8,16,1,'#33333d');r(0,0,1,8,'#33333d');r(8,8,1,8,'#33333d');speck(['#58586a','#3e3e4a'],10)};
-  const wall=()=>{r(0,0,16,16,'#6e6e7c');for(let row=0;row<4;row++){const y=row*4;r(0,y+3,16,1,'#40404a');const off=row%2?4:0;for(let x=off;x<16;x+=8)r(x,y,1,3,'#40404a')}speck(['#82828f'],10)};
-  const water=()=>{r(0,0,16,16,'#1f4fc2');speck(['#2459d6'],12);for(let i=0;i<4;i++){const y=(i*4+frame*2)%16,x=(i*5+frame*3)%12;r(x,y,4,1,'#6b9bff')}};
-  const rock=()=>{r(0,0,16,16,'#7b6a52');speck(['#6a5a44','#8c7a60'],16);tri([0,16,8,1,16,16],'#9a9a9a');tri([8,1,16,16,8,16],'#666');tri([8,1,5.5,6,10.5,6],'#eee')};
-  switch(type){
-    case T.GRASS:grass();break;
-    case T.FLOWER:grass();for(const [x,y,col] of [[3,4,'#ff5c8a'],[11,3,'#ffe066'],[7,10,'#ffffff'],[12,12,'#ff5c8a']]){r(x-1,y,3,1,col);r(x,y-1,1,3,col);r(x,y,1,1,'#ffd000')}break;
-    case T.TREE:grass();r(7,11,3,5,'#6d4c2a');circ(8,7,6.5,'#14501a');circ(7,6,4.5,'#1f7a28');r(5,4,2,1,'#3fa34d');r(9,6,1,1,'#3fa34d');r(6,8,1,1,'#3fa34d');break;
-    case T.ROCK:rock();break;
-    case T.SAND:sand();break;
-    case T.CACTUS:sand();r(7,3,3,12,'#2e8b3a');r(3,6,2,5,'#2e8b3a');r(3,10,4,2,'#2e8b3a');r(11,5,2,5,'#2e8b3a');r(10,9,3,2,'#2e8b3a');r(8,3,1,11,'#4fbf5a');break;
-    case T.WATER:water();break;
-    case T.BRIDGE:water();r(0,3,16,10,'#8d5a2b');for(let x=0;x<16;x+=4)r(x,3,1,10,'#5d3a1a');r(0,3,16,1,'#c08040');r(0,12,16,1,'#4a2c10');break;
-    case T.WALL:wall();break;
-    case T.FLOOR:floor();break;
-    case T.CAVE:rock();r(4,9,8,7,'#000');circ(8,9,4,'#000');break;
-    case T.GRAVE:grass();r(5,6,6,9,'#9e9e9e');circ(8,6,3,'#9e9e9e');r(7,5,2,7,'#5c5c5c');r(6,7,4,1,'#5c5c5c');r(4,14,8,2,'#6b6b6b');break;
-    case T.DOOR:wall();r(3,3,10,13,'#4a2a0c');r(4,4,8,12,'#7a4a1c');r(8,4,1,12,'#4a2a0c');r(10,10,1,1,'#f5c542');r(5,10,1,1,'#f5c542');break;
-    case T.STAIRS:floor();['#9a9aa8','#7a7a88','#5a5a66','#3a3a44','#1a1a22'].forEach((col,i)=>r(2,1+i*3,12,2,col));break;
-    case T.HOUSE:r(0,0,16,16,'#8b5a2b');for(let y=0;y<16;y+=4)r(0,y,16,1,'#5e3b1a');speck(['#9c6a38'],10);break;
-    default:r(0,0,16,16,'#000');
-  }
-  return c;
-}
-function tileImg(type,frame){const f=(type===T.WATER||type===T.BRIDGE)?frame:0,k=type+'_'+f;return TILE[k]||(TILE[k]=tileCanvas(type,f))}
-
-// ================= サウンド =================
-let AC=null,soundOn=true,bgmTrack=null,bgmStep=0,bgmNext=0;
-const midi=n=>440*Math.pow(2,(n-69)/12);
-function initAudio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){AC=null}}
-function tone(freq,dur,type='square',vol=0.05,slide=0,delay=0){if(!soundOn||!AC)return;const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);if(slide)o.frequency.linearRampToValueAtTime(Math.max(30,freq+slide),t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur+0.02)}
-function arp(notes,step,type='square',vol=0.05){notes.forEach((n,i)=>tone(midi(n),step*1.2,type,vol,0,i*step))}
-function sfx(k){switch(k){
-  case 'hit':tone(330,0.06,'square',0.05,-160);break;
-  case 'tink':tone(1300,0.05,'square',0.03);break;
-  case 'hurt':tone(170,0.16,'sawtooth',0.06,-90);break;
-  case 'kill':tone(520,0.06,'square',0.05,200);tone(260,0.14,'square',0.05,-180,0.06);break;
-  case 'item':arp([72,76,79,84],0.07);break;
-  case 'level':arp([60,64,67,72,76,79,84],0.06);break;
-  case 'fairy':arp([84,88,91,96,91,96],0.08,'triangle',0.07);break;
-  case 'shoot':tone(620,0.14,'sawtooth',0.03,-420);break;
-  case 'mode':tone(880,0.04,'square',0.04);break;
-  case 'save':arp([72,79],0.08);break;
-  case 'warp':tone(200,0.25,'triangle',0.06,600);break;
-}}
-const BGM={
-  field:{tempo:0.15,mel:[69,0,73,76,81,0,80,78,76,0,73,0,74,76,78,0,76,0,74,73,71,0,73,74,76,0,0,73,69,0,0,0],bass:[45,0,57,0,45,0,57,0,42,0,54,0,50,0,52,0,49,0,61,0,47,0,59,0,52,0,64,0,45,0,57,0]},
-  dungeon:{tempo:0.2,mel:[57,0,0,60,59,0,56,0,57,0,0,0,0,0,52,0,53,0,0,57,56,0,52,0,50,0,0,0,52,0,0,0],bass:[33,0,33,0,33,0,32,0,33,0,33,0,28,0,28,0,29,0,29,0,28,0,28,0,26,0,26,0,28,0,28,0]},
-  castle:{tempo:0.12,mel:[62,0,62,65,62,0,61,0,62,0,62,67,65,64,62,0,60,0,60,63,60,0,58,0,57,58,60,61,62,0,0,0],bass:[38,38,50,38,38,38,50,38,36,36,48,36,36,36,48,36,34,34,46,34,34,34,46,34,33,33,45,33,37,37,49,37]},
-};
-function note(n,t,dur,type,vol){if(!n)return;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(midi(n),t);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur+0.02)}
-function setTrack(name){if(bgmTrack===name)return;bgmTrack=name;bgmStep=0;if(AC)bgmNext=AC.currentTime+0.05}
-setInterval(()=>{if(!AC||!soundOn||!bgmTrack||state!=='play')return;const tr=BGM[bgmTrack];if(!tr)return;if(bgmNext<AC.currentTime)bgmNext=AC.currentTime+0.02;while(bgmNext<AC.currentTime+0.25){const i=bgmStep%tr.mel.length;note(tr.mel[i],bgmNext,tr.tempo*0.9,'square',0.018);note(tr.bass[i],bgmNext,tr.tempo*0.95,'triangle',0.05);bgmNext+=tr.tempo;bgmStep++}},50);
-
-// ================= 状態 =================
-const $=id=>document.getElementById(id);
-const cv=$('cv'),ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
-const dark=mkCanvas(VW,VH),dctx=dark.getContext('2d');
-let G=null,P=null,MAPS={},cur={sx:0,sy:0},enemies=[],projs=[],pickups=[],fx=[],now=0,state='title',fade=0,shake=0,regenAcc=0,eid=0,memSave=null,msgs=[];
-const SAVE_KEY='valhyde_save_v1';
-
-const maxHP=()=>30+(G.lv-1)*12+(G.items.ruby?20:0);
-const pAtk=()=>3+(G.lv-1)*2+(G.items.sword?6:0)+(G.items.bracer?3:0);
-const pDef=()=>(G.lv-1)+(G.items.shield?4:0);
-const needExp=lv=>Math.floor(6*Math.pow(lv,1.6));
-const lerp=(a,b,t)=>a+(b-a)*t;
-
-function newState(){return{map:'world',x:30,y:30,dir:'down',lv:1,exp:0,hp:30,mode:'attack',items:{sword:0,shield:0,lamp:0,cross:0,ruby:0,bracer:0},med:0,fairies:[0,0,0],flags:{chests:{},fairy1Freed:0,wizardDead:0,vampireDead:0,bridge:0,toldExp:0,toldCross:0},visited:{},time:0,kills:0}}
-function buildMaps(){MAPS={world:buildWorld(),dungeon:buildDungeon(),castle:buildCastle()};applyFlags()}
-function applyFlags(){
-  for(const c of CHESTS)setT(MAPS[c.map],c.x,c.y,G.flags.chests[c.id]?c.base:T.CHEST);
-  if(G.flags.bridge)for(const [x,y] of BRIDGE_TILES)setT(MAPS.world,x,y,T.BRIDGE);
-  if(G.flags.fairy1Freed)setT(MAPS.world,FAIRY_TREE.x,FAIRY_TREE.y,T.GRASS);
-}
-function resetPlayer(x,y,dir){P={x,y,fx:x,fy:y,t:1,moving:false,dir:dir||'down',anim:0,inv:0,atkCd:0,atkAnim:0,lastAct:0,lastHurt:0}}
-
-function startNew(){G=newState();buildMaps();resetPlayer(G.x,G.y,'down');msgs=[];state='play';hideOverlay();enterScreen();
-  msg('魔竜ヴァルガの呪いで、王女リーナは三人の妖精に姿を変えられた…','#9ad0ff');
-  msg('勇者よ、妖精を探し出し魔竜を討て! (困ったら H でヒント)','#ffe066');}
-
-// ================= メッセージ =================
-function msg(t,col='#e8e8e8'){msgs.push({t,col});if(msgs.length>4)msgs.shift();const el=$('msg');el.innerHTML='';msgs.forEach((m,i)=>{const d=document.createElement('div');d.textContent=m.t;d.style.color=m.col;d.style.opacity=i===msgs.length-1?1:0.55;el.appendChild(d)})}
-function floatText(wx,wy,text,col){fx.push({k:'txt',x:wx,y:wy,text:String(text),col,life:700,max:700})}
-function puff(wx,wy,col='#fff'){fx.push({k:'puff',x:wx,y:wy,col,life:350,max:350})}
-
-// ================= 画面・マップ遷移 =================
-function screenKey(){return `${G.map}:${cur.sx},${cur.sy}`}
-function floodScreen(m,x0,y0,sx,sy){const bx=sx*SW,by=sy*SH,seen=new Set([y0*m.w+x0]),q=[[x0,y0]];while(q.length){const[x,y]=q.pop();for(const[dx,dy]of DIRS){const nx=x+dx,ny=y+dy;if(nx<bx||ny<by||nx>=bx+SW||ny>=by+SH)continue;const k=ny*m.w+nx;if(seen.has(k))continue;if(!PASS.has(getT(m,nx,ny)))continue;seen.add(k);q.push([nx,ny])}}return seen}
-function enemyCan(d,t){return d.water?t===T.WATER:(PASS.has(t)&&t!==T.CHEST&&t!==T.CAVE&&t!==T.DOOR&&t!==T.STAIRS&&t!==T.BRIDGE)}
-function enemyAt(x,y){for(const e of enemies){if(e.hp>0&&x>=e.x&&x<e.x+e.size&&y>=e.y&&y<e.y+e.size)return e}return null}
-function addEnemy(type,x,y){const d=ET[type];const e={id:eid++,type,d,x,y,fx:x,fy:y,t:1,moving:false,mms:200,hp:d.hp,timer:400+Math.random()*600,flash:0,size:d.size||1,cd:1500+Math.random()*500,anim:0,face:1};enemies.push(e);return e}
-function freeTiles(type,reach,minDist){const d=ET[type],m=MAPS[G.map],out=[];for(let y=cur.sy*SH;y<cur.sy*SH+SH;y++)for(let x=cur.sx*SW;x<cur.sx*SW+SW;x++){const t=getT(m,x,y);const ok=d.water?t===T.WATER:((!reach||reach.has(y*m.w+x))&&enemyCan(d,t));if(!ok)continue;if(Math.abs(x-P.x)+Math.abs(y-P.y)<minDist)continue;if(enemyAt(x,y)||pickups.some(p=>p.x===x&&p.y===y))continue;out.push([x,y])}return out}
-function spawnRandom(type,reach){const c=freeTiles(type,reach,4);if(c.length){const[x,y]=c[Math.random()*c.length|0];addEnemy(type,x,y)}}
-function spawnFairy(i,x,y){if(!pickups.some(p=>p.i===i))pickups.push({i,x,y})}
-
-function enterScreen(){
-  cur={sx:Math.floor(P.x/SW),sy:Math.floor(P.y/SH)};
-  const key=screenKey();G.visited[key]=1;
-  enemies=[];projs=[];pickups=[];fx=[];fade=1;
-  const m=MAPS[G.map];
-  if(key==='world:0,2'&&!G.flags.vampireDead){addEnemy('vampire',10,30);msg('墓地に不気味な気配…ヴァンパイアが現れた!','#ff8a8a');if(!G.items.cross)msg('(十字架がなければ倒せそうにない)','#bbb')}
-  if(key==='dungeon:1,1'&&!G.flags.wizardDead){addEnemy('wizard',34,18);msg('ウィザード「妖精は渡さぬぞ…!」','#c4a5ff')}
-  if(key==='castle:0,0'){addEnemy('dragon',9,2);msg('魔竜ヴァルガ「愚かな人間め、焼き尽くしてくれる!」','#ff8a8a')}
-  if(key==='world:0,1'&&G.flags.fairy1Freed&&!G.fairies[0])spawnFairy(0,FAIRY_TREE.x,FAIRY_TREE.y);
-  if(key==='dungeon:1,1'&&G.flags.wizardDead&&!G.fairies[1])spawnFairy(1,34,18);
-  if(key==='world:0,2'&&G.flags.vampireDead&&!G.fairies[2])spawnFairy(2,10,30);
-  const reach=floodScreen(m,P.x,P.y,cur.sx,cur.sy);
-  for(const [type,n] of (SPAWN[key]||[]))for(let i=0;i<n;i++)spawnRandom(type,reach);
-  setTrack(G.map==='world'?'field':G.map);
-  buildMinimap();
-}
-function warp(map,x,y,dir){G.map=map;resetPlayer(x,y,dir||P.dir);P.lastAct=now;sfx('warp');enterScreen()}
-
-// ================= 入力 =================
-let dirStack=[];
-const KEYDIR={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right',W:'up',S:'down',A:'left',D:'right'};
-function pressDir(d){if(!dirStack.includes(d))dirStack.push(d)}
-function releaseDir(d){dirStack=dirStack.filter(x=>x!==d)}
-window.addEventListener('keydown',e=>{
-  const d=KEYDIR[e.key];
-  if(d||e.key===' '){e.preventDefault()}
-  if(state!=='play'){if((e.key==='Enter'||e.key===' ')&&state==='title'){initAudio();startNew()}return}
-  if(d){pressDir(d);return}
-  if(e.repeat)return;
-  const k=e.key.toLowerCase();
-  if(k===' '||k==='z')toggleMode();
-  else if(k==='k')save();
-  else if(k==='l')load();
-  else if(k==='m')toggleSound();
-  else if(k==='h')hint();
-});
-window.addEventListener('keyup',e=>{const d=KEYDIR[e.key];if(d||e.key===' ')e.preventDefault();if(d)releaseDir(d)});
-document.querySelectorAll('.gbtn').forEach(b=>{b.tabIndex=-1;b.addEventListener('mousedown',e=>e.preventDefault())});
-window.addEventListener('blur',()=>{dirStack=[]});
-document.querySelectorAll('[data-dir]').forEach(b=>{const d=b.dataset.dir;b.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();pressDir(d)});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,e=>{e.preventDefault();releaseDir(d)}))});
-$('bMode').onclick=()=>{if(state==='play')toggleMode()};
-$('bSave').onclick=()=>{if(state==='play')save()};
-$('bLoad').onclick=()=>{initAudio();load()};
-$('bSound').onclick=()=>toggleSound();
-$('bHint').onclick=()=>{if(state==='play')hint()};
-$('frame').addEventListener('pointerdown',()=>$('frame').focus({preventScroll:true}));
-
-function toggleMode(){G.mode=G.mode==='attack'?'defend':'attack';sfx('mode');msg(G.mode==='attack'?'ATTACKモード: 攻撃重視':'DEFENDモード: 守り重視','#9ad0ff')}
-function toggleSound(){soundOn=!soundOn;initAudio();if(soundOn&&AC){AC.resume&&AC.resume();bgmNext=AC.currentTime+0.05}if(state==='play')msg(soundOn?'サウンド ON':'サウンド OFF','#bbb')}
-function hint(){
-  let h;const f=G.fairies;
-  if(!G.items.sword)h='北西の「暗い森」の奥に剣が眠っているらしい。';
-  else if(!G.items.lamp)h='東の「森の祠」にランプがあるという。';
-  else if(!G.items.cross)h='「岩の丘」の洞窟、地下迷宮の奥に十字架があるらしい。';
-  else if(!f[1])h='地下迷宮の南東の広間で、ウィザードが妖精を捕らえている。';
-  else if(!f[0])h='「ローパーの森」のローパーを一度に全て倒すと何かが起こるらしい。';
-  else if(!f[2])h='「古い墓地」のヴァンパイアは十字架があれば倒せる。';
-  else if(G.map==='world'&&!(cur.sx===3&&cur.sy===0))h='「北の平原」(一番上の段・右から2番目の地域)へ行き、砂の道をたどって東の端へ。光の橋を渡れば魔竜の島だ!';
-  else h='魔竜の城の扉に入り、魔竜ヴァルガを倒せ!';
-  if(G.items.sword&&!G.items.shield&&G.lv>=5)h+=' (南東の山脈に盾があるとか…)';
-  msg('ヒント: '+h,'#a7f3d0');
-}
-
-// ================= セーブ/ロード =================
-function save(){const data=JSON.stringify({G,P:{x:P.x,y:P.y,dir:P.dir}});memSave=data;try{localStorage.setItem(SAVE_KEY,data)}catch(e){}sfx('save');msg('セーブしました。','#a7f3d0')}
-function getSave(){let d=null;try{d=localStorage.getItem(SAVE_KEY)}catch(e){}return d||memSave}
-function load(){const d=getSave();if(!d){msg('セーブデータがありません。','#bbb');return}try{const o=JSON.parse(d);G=o.G;buildMaps();resetPlayer(o.P.x,o.P.y,o.P.dir);state='play';hideOverlay();enterScreen();sfx('save');msg('ロードしました。','#a7f3d0')}catch(e){msg('ロードに失敗しました。','#ff8a8a')}}
-
-// ================= 戦闘 =================
-function incoming(atk){let d=Math.max(1,Math.round(atk*(0.8+Math.random()*0.4)-pDef()));if(G.mode==='defend')d=Math.round(d*0.4);return d}
-function playerPix(){return[lerp(P.fx,P.x,P.t)*TS,lerp(P.fy,P.y,P.t)*TS]}
-function hurt(d,src){
-  if(P.inv>0||state!=='play')return;
-  const[px,py]=playerPix();
-  if(d<=0){floatText(px+8,py,'GUARD','#9ad0ff');sfx('tink');P.inv=200;return}
-  G.hp-=d;P.inv=260;P.lastHurt=now;shake=140;floatText(px+8,py,d,'#ff6b6b');sfx('hurt');
-  if(G.hp<=0)die();
-}
-function die(){
-  if(G.med>0){G.med--;G.hp=maxHP();P.inv=1500;msg('メディスンの力で復活した!','#ffe066');sfx('level');return}
-  G.hp=0;state='over';setTimeout(showGameOver,600);
-}
-function playerAttack(e){
-  P.lastAct=now;P.atkAnim=120;
-  const wx=(e.x+e.size/2)*TS,wy=e.y*TS;
-  if(e.type==='vampire'&&!G.items.cross){floatText(wx,wy,'NO','#bbb');sfx('tink');if(!G.flags.toldCross){msg('攻撃が効かない! 十字架が必要だ…','#ff8a8a');G.flags.toldCross=1}if(Math.random()<0.4)hurt(incoming(e.d.atk));return}
-  const a=pAtk()*(G.mode==='attack'?1:0.5);
-  const d=Math.max(1,Math.round(a*(0.8+Math.random()*0.4)-e.d.def));
-  e.hp-=d;e.flash=120;floatText(wx,wy,d,'#ffffff');sfx('hit');
-  if(e.hp<=0){killEnemy(e);return}
-  if(Math.random()<0.4)hurt(incoming(e.d.atk));
-}
-function enemyHit(e){hurt(incoming(e.d.atk))}
-function gainExp(base,elv){
-  let x=base;
-  if(elv<G.lv-2){x=Math.floor(x/4);if(!G.flags.toldExp){msg('(弱い敵からはほとんど経験値を得られない)','#bbb');G.flags.toldExp=1}}
-  if(G.lv>=MAXLV)return;
-  G.exp+=x;
-  while(G.lv<MAXLV&&G.exp>=needExp(G.lv)){G.exp-=needExp(G.lv);G.lv++;G.hp=maxHP();msg(`レベルアップ! LV${G.lv} になった!`,'#ffe066');sfx('level')}
-  if(G.lv>=MAXLV)G.exp=0;
-}
-function killEnemy(e){
-  enemies=enemies.filter(x=>x!==e);G.kills++;
-  const cx=(e.x+e.size/2)*TS,cy=(e.y+e.size/2)*TS;puff(cx,cy,'#fff');if(e.size>1){puff(cx-10,cy-6,'#ff7a1a');puff(cx+10,cy+6,'#ff7a1a')}
-  sfx('kill');
-  if(e.d.exp)gainExp(e.d.exp,e.d.lv);
-  if(e.type==='wizard'){G.flags.wizardDead=1;spawnFairy(1,e.x,e.y);msg('ウィザードを倒した! 捕らわれていた妖精が現れた!','#ff9ad5')}
-  else if(e.type==='vampire'){G.flags.vampireDead=1;spawnFairy(2,e.x,e.y);msg('ヴァンパイアは灰になった! 妖精が現れた!','#ff9ad5')}
-  else if(e.type==='dragon'){state='win';setTimeout(showWin,1200);return}
-  if(screenKey()==='world:0,1'&&!G.flags.fairy1Freed&&!enemies.some(x=>x.type==='roper')){G.flags.fairy1Freed=1;setT(MAPS.world,FAIRY_TREE.x,FAIRY_TREE.y,T.GRASS);spawnFairy(0,FAIRY_TREE.x,FAIRY_TREE.y);puff(FAIRY_TREE.x*TS+8,FAIRY_TREE.y*TS+8,'#ff9ad5');msg('森の大木が光り、妖精が姿を現した!','#ff9ad5');sfx('fairy')}
-}
-function collect(pk){
-  pickups=pickups.filter(p=>p!==pk);G.fairies[pk.i]=1;sfx('fairy');
-  const n=G.fairies.filter(Boolean).length;
-  msg(`妖精を救い出した! (${n}/3)`,'#ff9ad5');
-  if(n===1)msg('妖精「ありがとう…私たちは魔竜に姿を変えられた王女リーナの心のかけら。仲間を探して!」','#ffd1ec');
-  else if(n===2)msg('妖精「あと一人…3人そろえば魔竜の島へ渡れるわ」','#ffd1ec');
-  else{G.flags.bridge=1;applyFlags();buildMinimap();msg('妖精「3人そろったわ! 「北の平原」の東の端から、魔竜の島へ光の橋を架けたわ!」','#ffd1ec');msg('魔竜の島への橋が架かった! (北の平原の砂の道を東へ)','#ffe066')}
-}
-function openChest(x,y){
-  const c=CHESTS.find(c=>c.map===G.map&&c.x===x&&c.y===y);if(!c||G.flags.chests[c.id])return;
-  G.flags.chests[c.id]=1;setT(MAPS[G.map],x,y,c.base);
-  if(c.item==='medicine')G.med++;else G.items[c.item]=1;
-  if(c.item==='ruby')G.hp+=20;
-  puff(x*TS+8,y*TS+8,'#ffe066');sfx('item');
-  msg(`宝箱を開けた! 「${ITEMS[c.item].n}」を手に入れた (${ITEMS[c.item].d})`,'#ffe066');
-}
-
-// ================= 更新 =================
-function tryMove(dx,dy){
-  const m=MAPS[G.map],nx=P.x+dx,ny=P.y+dy;
-  if(nx<0||ny<0||nx>=m.w||ny>=m.h)return;
-  const e=enemyAt(nx,ny);
-  if(e){if(P.atkCd<=0){playerAttack(e);P.atkCd=240}return}
-  if(!PASS.has(getT(m,nx,ny)))return;
-  P.fx=P.x;P.fy=P.y;P.x=nx;P.y=ny;P.t=0;P.moving=true;P.lastAct=now;P.anim^=1;
-  const sx=Math.floor(nx/SW),sy=Math.floor(ny/SH);
-  if(sx!==cur.sx||sy!==cur.sy){P.fx=nx;P.fy=ny;P.t=1;P.moving=false;enterScreen();onArrive()}
-}
-function onArrive(){
-  const t=getT(MAPS[G.map],P.x,P.y);
-  if(t===T.CHEST)openChest(P.x,P.y);
-  else if(t===T.CAVE){warp('dungeon',3,2,'right');msg(G.items.lamp?'地下迷宮に入った。ランプが闇を照らす。':'地下迷宮に入った。暗くてほとんど見えない…ランプがあれば…','#9ad0ff');return}
-  else if(t===T.DOOR){warp('castle',10,10,'up');msg('魔竜の城に乗り込んだ! 回復はできない、気をつけろ!','#ff8a8a');return}
-  else if(t===T.STAIRS){if(G.map==='dungeon'){warp('world',30,41,'up');msg('地上に戻った。')}else if(G.map==='castle'){warp('world',70,9,'down');msg('城の外に出た。')}return}
-  const pk=pickups.find(p=>p.x===P.x&&p.y===P.y);if(pk)collect(pk);
-}
-function tryEnemyMove(e,mx,my){
-  const nx=e.x+mx,ny=e.y+my,s=e.size,bx=cur.sx*SW,by=cur.sy*SH,m=MAPS[G.map];
-  if(mx)e.face=mx;
-  if(P.x>=nx&&P.x<nx+s&&P.y>=ny&&P.y<ny+s){enemyHit(e);return true}
-  for(let yy=ny;yy<ny+s;yy++)for(let xx=nx;xx<nx+s;xx++){
-    if(xx<bx||yy<by||xx>=bx+SW||yy>=by+SH)return false;
-    if(!enemyCan(e.d,getT(m,xx,yy)))return false;
-    const o=enemyAt(xx,yy);if(o&&o!==e)return false;
-    if(pickups.some(p=>p.x===xx&&p.y===yy))return false;
-  }
-  e.fx=e.x;e.fy=e.y;e.x=nx;e.y=ny;e.t=0;e.moving=true;e.mms=Math.min(220,e.d.spd*0.5);e.anim^=1;return true;
-}
-function enemyAct(e){
-  const s=e.size,cx=e.x+(s-1)/2,cy=e.y+(s-1)/2,dx=P.x-cx,dy=P.y-cy,dist=Math.abs(dx)+Math.abs(dy);
-  let dirs;
-  if(Math.random()<e.d.chase&&dist<10){
-    const ax=Math.abs(dx)>=Math.abs(dy);
-    const d1=ax?[Math.sign(dx),0]:[0,Math.sign(dy)],d2=ax?[0,Math.sign(dy)]:[Math.sign(dx),0];
-    dirs=[d1,d2];
-  }else{if(Math.random()<0.25)return;dirs=[DIRS[Math.random()*4|0]]}
-  for(const[mx,my]of dirs){if(!mx&&!my)continue;if(tryEnemyMove(e,mx,my))return}
-}
-function teleport(e){const c=freeTiles(e.type,null,4);if(!c.length)return;puff((e.x+.5)*TS,(e.y+.5)*TS,'#c084fc');const[x,y]=c[Math.random()*c.length|0];e.x=e.fx=x;e.y=e.fy=y;e.t=1;e.moving=false;puff((x+.5)*TS,(y+.5)*TS,'#c084fc');sfx('warp')}
-function shoot(e,speed,dmg,col,spread){
-  const ex=(lerp(e.fx,e.x,e.t)+e.size/2)*TS,ey=(lerp(e.fy,e.y,e.t)+e.size/2)*TS;
-  const[px,py]=playerPix();const a=Math.atan2(py+8-ey,px+8-ex);
-  const angs=spread?[a-spread,a,a+spread]:[a];
-  for(const an of angs)projs.push({x:ex,y:ey,vx:Math.cos(an)*speed,vy:Math.sin(an)*speed,dmg,col,life:4000,r:e.size>1?4:3});
-  sfx('shoot');
-}
-function bossAI(e,dt){
-  e.cd-=dt;if(e.cd>0)return;
-  if(e.type==='wizard'){e.cd=1500+Math.random()*900;if(Math.random()<0.3)teleport(e);else shoot(e,0.09,15,'#c084fc',0)}
-  else if(e.type==='dragon'){const angry=e.hp<e.d.hp/2;e.cd=angry?1100:1700;shoot(e,0.08,18,'#ff7a1a',angry?0.35:0)}
-  else if(e.type==='vampire'){e.cd=2600;if(Math.random()<0.35)teleport(e)}
-}
-function update(dt){
-  G.time+=dt;P.inv-=dt;P.atkCd-=dt;P.atkAnim-=dt;if(shake>0)shake-=dt;if(fade>0)fade-=dt/220;
-  // プレイヤー
-  if(P.moving){P.t+=dt/MOVE_MS;if(P.t>=1){P.t=1;P.moving=false;onArrive()}}
-  if(!P.moving&&state==='play'){const d=dirStack[dirStack.length-1];if(d){P.dir=d;tryMove(...DIRV[d])}}
-  // 敵
-  for(const e of enemies.slice()){
-    if(e.flash>0)e.flash-=dt;
-    if(e.moving){e.t+=dt/e.mms;if(e.t>=1){e.t=1;e.moving=false}}
-    if(e.d.boss)bossAI(e,dt);
-    e.timer-=dt;
-    if(e.timer<=0&&!e.moving&&state==='play'){e.timer=e.d.spd*(0.7+Math.random()*0.6);enemyAct(e)}
-  }
-  // 飛び道具
-  const m=MAPS[G.map],[ppx,ppy]=playerPix(),bx=cur.sx*VW,by=cur.sy*VH;
-  for(const p of projs){
-    p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;
-    const t=getT(m,Math.floor(p.x/TS),Math.floor(p.y/TS));
-    if(t===T.WALL||t===T.TREE||t===T.ROCK||t===T.HOUSE||t<0||p.x<bx||p.y<by||p.x>bx+VW||p.y>by+VH)p.life=0;
-    else if(Math.hypot(p.x-(ppx+8),p.y-(ppy+8))<9){hurt(incoming(p.dmg));p.life=0}
-  }
-  projs=projs.filter(p=>p.life>0);
-  // 回復 (フィールドで静止時)
-  const mh=maxHP();
-  if(G.map==='world'&&!P.moving&&now-P.lastAct>700&&now-P.lastHurt>1000&&G.hp<mh){regenAcc+=dt;if(regenAcc>=220){regenAcc=0;G.hp=Math.min(mh,G.hp+Math.max(1,Math.round(mh/40)))}}else regenAcc=0;
-  if(G.hp>mh)G.hp=mh;
-}
-
-// ================= 描画 =================
-function drawSpr(img,x,y,flip){x=Math.round(x);y=Math.round(y);if(flip){ctx.save();ctx.translate(x+img.width,y);ctx.scale(-1,1);ctx.drawImage(img,0,0);ctx.restore()}else ctx.drawImage(img,x,y)}
-function render(){
-  ctx.fillStyle='#000';ctx.fillRect(0,0,VW,VH);
-  if(!G){drawTitleBg();return}
-  const m=MAPS[G.map],ox=cur.sx*SW,oy=cur.sy*SH,frame=Math.floor(now/500)%2;
-  ctx.save();
-  if(shake>0)ctx.translate((Math.random()*4-2)|0,(Math.random()*4-2)|0);
-  for(let ly=0;ly<SH;ly++)for(let lx=0;lx<SW;lx++){
-    const x=ox+lx,y=oy+ly,t=getT(m,x,y);
-    if(t===T.CHEST){const c=CHESTS.find(c=>c.map===G.map&&c.x===x&&c.y===y);ctx.drawImage(tileImg(c?c.base:T.GRASS,frame),lx*TS,ly*TS);ctx.drawImage(IMG.chest,lx*TS,ly*TS)}
-    else ctx.drawImage(tileImg(t,frame),lx*TS,ly*TS);
-  }
-  // 妖精
-  for(const p of pickups){const bob=Math.sin(now/180+p.i)*2;ctx.fillStyle='rgba(255,154,213,0.25)';ctx.beginPath();ctx.arc((p.x-ox)*TS+8,(p.y-oy)*TS+8,8+Math.sin(now/120)*1.5,0,7);ctx.fill();drawSpr(IMG.fairy[Math.floor(now/220+p.i)%2],(p.x-ox)*TS,(p.y-oy)*TS-2+bob,0)}
-  // キャラ (y順)
-  const list=enemies.map(e=>({y:lerp(e.fy,e.y,e.t)+e.size-1,e}));
-  list.push({y:lerp(P.fy,P.y,P.t),p:1});
-  list.sort((a,b)=>a.y-b.y);
-  for(const it of list){
-    if(it.p){drawPlayer(ox,oy);continue}
-    const e=it.e,ex=(lerp(e.fx,e.x,e.t)-ox)*TS,ey=(lerp(e.fy,e.y,e.t)-oy)*TS,im=IMG[e.type];
-    const fi=im.f.length>1?(Math.floor(now/320+e.id)%2):0,bob=im.f.length>1?0:(Math.floor(now/300+e.id)%2);
-    const w=e.size*TS;
-    ctx.fillStyle='rgba(0,0,0,0.3)';ctx.beginPath();ctx.ellipse(ex+w/2,ey+w-2,w/2-2,2.5,0,0,7);ctx.fill();
-    drawSpr(e.flash>0?im.w[fi]:im.f[fi],ex,ey-bob,e.face<0);
-    if(e.hp<e.d.hp){const bw=e.size>1?28:14;ctx.fillStyle='#000';ctx.fillRect(ex+(w-bw)/2-1,ey-4,bw+2,3);ctx.fillStyle='#e53935';ctx.fillRect(ex+(w-bw)/2,ey-3,bw*Math.max(0,e.hp)/e.d.hp,1)}
-  }
-  // エフェクト
-  for(const f of fx){const k=f.life/f.max,x=f.x-ox*TS,y=f.y-oy*TS;
-    if(f.k==='txt'){ctx.font='bold 9px monospace';ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillText(f.text,x+1,y-(1-k)*12+1);ctx.fillStyle=f.col;ctx.fillText(f.text,x,y-(1-k)*12)}
-    else{ctx.strokeStyle=f.col;ctx.globalAlpha=k;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,4+(1-k)*10,0,7);ctx.stroke();ctx.globalAlpha=1}}
-  // 橋への矢印
-  if(G.flags.bridge&&screenKey()==='world:2,0'&&Math.floor(now/400)%2){const ax=19*TS,ay=6*TS;ctx.fillStyle='#ffe066';ctx.beginPath();ctx.moveTo(ax+14,ay+8);ctx.lineTo(ax+4,ay+1);ctx.lineTo(ax+4,ay+15);ctx.closePath();ctx.fill()}
-  // 闇
-  if(G.map==='dungeon'){const[px,py]=playerPix();drawDark(px-ox*TS+8,py-oy*TS+8)}
-  // 弾
-  for(const p of projs){const x=p.x-ox*TS,y=p.y-oy*TS;ctx.fillStyle=p.col;ctx.globalAlpha=0.35;ctx.beginPath();ctx.arc(x,y,p.r+3,0,7);ctx.fill();ctx.globalAlpha=1;ctx.beginPath();ctx.arc(x,y,p.r,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(x-1,y-1,2,2)}
-  ctx.restore();
-  if(fade>0){ctx.fillStyle=`rgba(0,0,0,${Math.min(1,fade)})`;ctx.fillRect(0,0,VW,VH)}
-  if(state==='over'){ctx.fillStyle='rgba(120,0,0,0.35)';ctx.fillRect(0,0,VW,VH)}
-}
-function drawPlayer(ox,oy){
-  const[wx,wy]=playerPix();let px=wx-ox*TS,py=wy-oy*TS;
-  if(P.atkAnim>0){const v=DIRV[P.dir];px+=v[0]*3;py+=v[1]*3}
-  px=Math.round(px);py=Math.round(py);
-  if(G.mode==='defend'){ctx.fillStyle='rgba(96,165,250,0.45)';ctx.beginPath();ctx.ellipse(px+8,py+14,8,3.5,0,0,7);ctx.fill()}
-  else{ctx.fillStyle='rgba(0,0,0,0.3)';ctx.beginPath();ctx.ellipse(px+8,py+14,6,2.5,0,0,7);ctx.fill()}
-  if(P.inv>0&&Math.floor(now/60)%2)return;
-  const set=P.dir==='up'?'up':P.dir==='down'?'down':'side',flip=P.dir==='left',anim=P.moving?P.anim:0;
-  const o=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(px+(flip?16-x-w:x),py+y,w,h)};
-  const drawShield=()=>{o(0,7,5,6,'#141824');o(1,13,3,1,'#141824');o(1,8,3,4,'#2563eb');o(2,12,1,1,'#2563eb');o(1,8,1,3,'#93c5fd');o(2,9,1,2,'#facc15')};
-  const drawSword=()=>{o(13,0,2,9,'#141824');o(14,1,1,7,'#cbd5e1');o(13,1,1,7,'#ffffff');o(11,8,5,2,'#141824');o(12,8,3,1,'#facc15');o(13,9,2,3,'#78350f');o(13,11,2,1,'#facc15')};
-  if(G.items.shield&&P.dir!=='up')drawShield();
-  drawSpr(IMG.player[set][anim],px,py,flip);
-  if(G.items.sword)drawSword();
-  if(G.items.shield&&P.dir==='up')drawShield();
-}
-function drawDark(px,py){
-  const r=G.items.lamp?80:24;
-  dctx.globalCompositeOperation='source-over';dctx.clearRect(0,0,VW,VH);dctx.fillStyle='rgba(0,0,0,0.96)';dctx.fillRect(0,0,VW,VH);
-  dctx.globalCompositeOperation='destination-out';
-  const g=dctx.createRadialGradient(px,py,r*0.35,px,py,r);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(1,'rgba(0,0,0,0)');
-  dctx.fillStyle=g;dctx.beginPath();dctx.arc(px,py,r,0,7);dctx.fill();
-  ctx.drawImage(dark,0,0);
-}
-let titleMap=null;
-function drawTitleBg(){
-  if(!titleMap){const save=G;G=newState();titleMap=buildWorld();G=save}
-  const frame=Math.floor(now/500)%2,off=(now/120)%(SW*3);
-  const ox=Math.floor(off),sub=(off-ox)*TS;
-  for(let ly=0;ly<SH;ly++)for(let lx=0;lx<=SW;lx++){const t=getT(titleMap,(20+ox+lx)%80,24+ly);ctx.drawImage(tileImg(t<0?T.GRASS:t,frame),lx*TS-sub,ly*TS)}
-}
-
-// ================= HUD =================
-const hudCache={};
-function setTxt(id,v){if(hudCache[id]!==v){hudCache[id]=v;$(id).textContent=v}}
-function setHTML(id,v){if(hudCache[id]!==v){hudCache[id]=v;$(id).innerHTML=v}}
-function hud(){
-  if(!G)return;
-  const mh=maxHP(),hp=Math.max(0,Math.ceil(G.hp));
-  $('hpbar').style.width=(100*hp/mh)+'%';$('hpbar').style.background=hp<mh*0.25?'#ff3b3b':'#e53935';
-  setTxt('hptxt',`${hp}/${mh}`);
-  const ne=needExp(G.lv);$('expbar').style.width=(G.lv>=MAXLV?100:100*G.exp/ne)+'%';
-  setTxt('exptxt',G.lv>=MAXLV?'MAX':`${G.exp}/${ne}`);
-  setTxt('lv',String(G.lv));setTxt('atk',String(pAtk()));setTxt('def',String(pDef()));
-  const md=$('mode');setTxt('mode',G.mode==='attack'?'ATTACK':'DEFEND');md.style.background=G.mode==='attack'?'#b91c1c':'#1d4ed8';
-  setTxt('loc',G.map==='world'?LOCNAME[screenKey()]||'':G.map==='dungeon'?'地下迷宮':'魔竜の城');
-  setHTML('items',['sword','shield','lamp','cross','ruby','bracer'].map(k=>`<span class="chip ${G.items[k]?'on':''}" title="${ITEMS[k].d}">${ITEMS[k].n}</span>`).join('')+`<span class="chip ${G.med?'on':''}" title="${ITEMS.medicine.d}">メディスン×${G.med}</span>`);
-  setHTML('fairies',G.fairies.map(f=>`<span style="color:${f?'#ff9ad5':'#444'}">✦</span>`).join(''));
-}
-function buildMinimap(){
-  const m=MAPS[G.map],cols=m.w/SW,rows=m.h/SH,el=$('minimap');
-  el.style.gridTemplateColumns=`repeat(${cols},14px)`;el.innerHTML='';
-  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const d=document.createElement('div');const k=`${G.map}:${x},${y}`;d.className='mm'+(x===cur.sx&&y===cur.sy?' c':G.visited[k]?' v':'')+(G.flags.bridge&&k==='world:3,0'?' d':'');if(G.flags.bridge&&k==='world:3,0')d.title='魔竜の島';el.appendChild(d)}
-}
-
-// ================= オーバーレイ =================
-const ov=$('overlay');
-function hideOverlay(){ov.style.display='none';$('frame').focus({preventScroll:true})}
-function showOverlay(html){ov.innerHTML=html;ov.style.display='flex'}
-const btnCls='gbtn ov-btn';
-function showTitle(){
-  state='title';
-  showOverlay(`
-    <div class="ov-title">VALHYDE</div>
-    <div class="ov-sub">ヴァルハイド ～三人の妖精～</div>
-    <p class="ov-story">魔竜ヴァルガの呪いにより、王女リーナは三人の妖精に姿を変えられ、地の果てに散らされた。<br>勇者よ、剣を取り、妖精を探し出し、魔竜を討て!</p>
-    <div class="ov-btns"><button id="oNew" class="${btnCls}">はじめから</button><button id="oCont" class="${btnCls}" ${getSave()?'':'disabled style="opacity:.4"'}>つづきから</button></div>
-    <div class="ov-hint">移動: 矢印/WASD ・ 攻守切替: Space ・ ヒント: H</div>`);
-  $('oNew').onclick=()=>{initAudio();startNew()};
-  $('oCont').onclick=()=>{initAudio();load()};
-}
-function showGameOver(){
-  showOverlay(`<div class="ov-over">GAME OVER</div>
-    <div class="ov-hint" style="color:#ccc">勇者は力尽きた…</div>
-    <div class="ov-btns"><button id="oLoad" class="${btnCls}" ${getSave()?'':'disabled style="opacity:.4"'}>ロード</button><button id="oNew" class="${btnCls}">はじめから</button></div>`);
-  $('oNew').onclick=()=>startNew();$('oLoad').onclick=()=>load();
-}
-function showWin(){
-  const s=Math.floor(G.time/1000),t=`${Math.floor(s/60)}分${String(s%60).padStart(2,'0')}秒`;
-  showOverlay(`<div class="ov-win">CONGRATULATIONS</div>
-    <p class="ov-text">魔竜ヴァルガは倒れた。<br>三人の妖精はひとつの光となり、王女リーナが姿を現した。<br>フェアリーランドに平和が戻った──</p>
-    <div class="ov-stat">LV ${G.lv} ・ 倒した敵 ${G.kills} ・ プレイ時間 ${t}</div>
-    <div class="ov-btns"><button id="oNew" class="${btnCls}">もう一度遊ぶ</button></div>`);
-  $('oNew').onclick=()=>startNew();
-}
-
-// ================= ループ =================
-let last=performance.now();
-function loop(ts){
-  const dt=Math.min(50,ts-last);last=ts;now=ts;
-  if(G&&(state==='play'||state==='over'||state==='win')){
-    if(state==='play')update(dt);
-    for(const f of fx)f.life-=dt;fx=fx.filter(f=>f.life>0);
-    if(fade>0&&state!=='play')fade-=dt/220;
-  }
-  render();hud();
-  requestAnimationFrame(loop);
-}
-buildImages();showTitle();requestAnimationFrame(loop);
-</script>
+<script src="data.js"></script>
+<script src="sprites.js"></script>
+<script src="maps.js"></script>
+<script src="audio.js"></script>
+<script src="game.js"></script>
 </body>
 </html>
