@@ -46,10 +46,23 @@ const SPR={
   mantrap2:["................","....oooooooo....","..oorrrrrrrroo..",".orrlrrrrrrrrro.",".orrwrrkkrrwrro.",".orrrwwkkwwrrro.","..ookkkkkkkkoo..","...oorrrrrroo...","....ooggggoo....",".ooggggddggggoo.","ogggoooddooogdgo",".odo..oddo..odo.","......oddo......","....ooddddoo....","...ooddddddoo...","...oooooooooo..."],
   hslime:["................","................","......oooo......","....oollssso....","...olwwlssssso..","..olwlssssssddo.","..olssssssssddo.",".oossssssssddoo.",".osssweesweesdo.",".osssweesweesdo.",".ossssssssssddo.",".odssssssssdddo.",".ooddssssddddoo.","..ooddddddddoo..","....oooooooo....","................"],
   hslime2:["................","................","................","................",".....oooooo.....","...oollllsssoo..","..olwwlssssssso.",".oollssssssssddo",".osssweesweesdo.",".osssweesweesdo.",".ossssssssssddo.","oossssssssssddoo","ooddssssssssddoo",".ooddddddddddoo.","..oooooooooooo..","................"],
+  gold_armor:[".....oooooo.....","....oyyyyyYo....","...oywwyyyyYo...","...oyyykkkyYo...","...oYykrrkyYo...","....ooyyyyoo....","..ooyyyyyyyyoo..",".oywyyyyyyyYyyo.",".oY.oyywwyy.oYo.",".oY.oyyyyyY.oYo.","..o.oYYooYY.o.o.","....oyyooyyo....","....oYYooYYo....","...oYYo..oYYo...","...oKKo..oKKo...","...ooo....ooo..."],
+  gold_armor2:[".....oooooo.....","....oyyyyyYo....","...oywwyyyyYo...","...oyyykkkyYo...","...oYykrrkyYo...","....ooyyyyoo....","..ooyyyyyyyyoo..",".oywyyyyyyyYyyo.",".oo.oyywwyy.oYo.","....oyyyyyY.oYo.","....oYYooYY.o.o.","...oyyo.oyyo....","...oYYo..oYYo...","...oKKo..oYYo...","...ooo...oKKo...",".........ooo...."],
+  lady_armor:["......orrr......","....oohhhhoo....","...ohwhhhhHho...","..oHssessessHo..","..oHssssssssHo..","....ooSsssSoo...","..oraoohhhhaoo..",".orrrohhwhhrrro.",".or..ohhhhh.rro.",".oo..orrrro..oo.","....orrrrrro....","...orrroorrro...","...oHho..oHho...","...oHho..oHho...","...orro..orro...","...ooo....ooo..."],
+  lady_armor2:["......orrr......","....oohhhhoo....","...ohwhhhhHho...","..oHssessessHo..","..oHssssssssHo..","....ooSsssSoo...","..oraoohhhhaoo..",".orrrohhwhhrrro.",".oo..ohhhhh.rro.",".....orrrro..oo.","....orrrrrro....","...oHhorrrro....","...oHho..oHho...","...orro..oHho...","...ooo...orro...",".........ooo...."],
+  scorpion:["........oooo....",".......oyrryo...","..oo..oyy..oyo..",".orro.oo....oyo.","or..ro......oyo.","or..ro..oo..oyo.",".orro.orrrrooyo.","..oororrrrrrooo.","..orrrrrrrrrro..",".oorrkrrrrkrroo.","oro.orrrrrro.oro","oo.ororrrroro.oo","...oo.oroo.oo...","..oo..oooo..oo..","................","................"],
+  scorpion2:[".......oooo.....","......oyrryo....","..oo..oyy.oyo...","or..rooo...oyo..","or..ro.....oyo..",".orro..oo..oyo..","..oororrrrooyo..","..orrrrrrrrrroo.",".oorrkrrrrkrroo.","oro.orrrrrro.oro","oo..orrrrrro..oo","..oororrrroroo..","..oo..oooo..oo..","................","................","................"],
+  bat:["................",".oo..........oo.","opppoo....oopppo","opPpppoooopppPpo",".opPppprrpppPpo.","..opPprkkrpPpo..","...ooprwwrpoo...","....ooppppoo....",".....o.oo.o.....","................","................","................","................","................","................","................"],
+  bat2:["................","................",".....oo..oo.....","....oppppppo....","...opprkkrppo...","..oopprwwrppoo..",".opPppppppppPpo.","opPpppoooopppPpo","opp.oo....oo.ppo",".oo..........oo.","................","................","................","................","................","................"],
+  npc_elder:["....oooooooo....","...owwwwwwwwo...","..owwsssssswwo..","..owssessesswo..","..owsssssssswo..","..ooowwwwwwooo..","....oowwwwoo....","..oooggggggooo..",".oggggywwyggggo.",".os..gggggg..so.",".oo..gggggg..oo.","....oggddggo....","....oggddggo....","....okko.kko....","....oooo.ooo....","................"],
+  npc_shop:[".....oooooo.....","....obbbbbbo....","...obbssssbbo...","...obsessesso...","...obssssssbo...","....oossssoo....","..ooorrrrrrooo..",".orrrryyyyrrrro.",".os..ryyyyr..so.",".oo..ryyyyr..oo.","....orrrrrro....","....oddo.ddo....","....okko.kko....","....oooo.ooo....","................","................"],
+  npc_inn:["....oooooooo....","...owwwwwwwwo...","..owwsssssswwo..","..owssessesswo..","..owsssssssswo..","...ooSssssSoo...","..oooppppppooo..",".opppwwwwwwpppo.",".os..pwwwwp..so.",".oo..pwwwwp..oo.","....oppppppo....","...oppPppPppo...","....okko.kko....","....oooo.ooo....","................","................"],
 };
 const PAL_PLAYER={"o":"#141824","h":"#9a4f1f","H":"#5e2b0d","m":"#d4823b","g":"#38bdf8","w":"#ffffff","y":"#facc15","Y":"#ca8a04","s":"#f5c694","S":"#c98f5c","e":"#1e293b","b":"#2563eb","B":"#1d4ed8","d":"#1e3a8a","a":"#93c5fd","k":"#78350f","K":"#3b1806"};
 const PAL_FAIRY={"o":"#3b1d4a","w":"#ffffff","c":"#a5f3fc","b":"#38bdf8","h":"#fde047","s":"#ffe4c4","p":"#f472b6","P":"#db2777","e":"#1e293b"};
 const PAL_CHEST={"o":"#1c0f05","b":"#a1551c","l":"#d4863c","d":"#5e2d0a","y":"#facc15","Y":"#b45309","w":"#fef9c3"};
+const PAL_LCHEST={"o":"#141824","b":"#64748b","l":"#94a3b8","d":"#334155","y":"#facc15","Y":"#a16207","w":"#f8fafc"};
+const PAL_NPCS={"elder":{"o":"#141824","w":"#f1f5f9","s":"#f5c694","e":"#1e293b","g":"#16a34a","d":"#14532d","y":"#facc15","k":"#78350f"},"shop":{"o":"#141824","b":"#78350f","s":"#f5c694","e":"#1e293b","r":"#dc2626","y":"#facc15","d":"#334155","k":"#451a03"},"inn":{"o":"#141824","w":"#fef3c7","s":"#f5c694","S":"#c98f5c","e":"#1e293b","p":"#ec4899","P":"#be185d","k":"#78350f"}};
 function mkCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 function makeSprite(rows,pal,scale=1){
   const h=rows.length,w=rows[0].length,c=mkCanvas(w*scale,h*scale),g=c.getContext('2d');
@@ -77,6 +90,12 @@ function buildImages(){
   }
   IMG.fairy=[makeSprite(SPR.fairy,PAL_FAIRY),makeSprite(SPR.fairy2,PAL_FAIRY)];
   IMG.chest=makeSprite(SPR.chest,PAL_CHEST);
+  IMG.lchest=makeSprite(SPR.chest,PAL_LCHEST);
+  IMG.npc={
+    elder:makeSprite(SPR.npc_elder,PAL_NPCS.elder),
+    shop:makeSprite(SPR.npc_shop,PAL_NPCS.shop),
+    inn:makeSprite(SPR.npc_inn,PAL_NPCS.inn),
+  };
 }
 
 // ================= タイル描画 =================
@@ -89,6 +108,7 @@ function tileCanvas(type,frame){
   const tri=(pts,col)=>{g.fillStyle=col;g.beginPath();g.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)g.lineTo(pts[i],pts[i+1]);g.closePath();g.fill()};
   const grass=()=>{r(0,0,16,16,'#2e7d32');speck(['#43a047','#1b5e20','#388e3c'],30)};
   const sand=()=>{r(0,0,16,16,'#d6b26a');speck(['#c49a50','#e6c98a'],28)};
+  const swamp=()=>{r(0,0,16,16,'#364d3b');speck(['#283a2c','#4c6b4f','#59436b'],26);r(3,5+frame,3,1,'#6d5a82');r(10,11-frame,3,1,'#4d7c59')};
   const floor=()=>{r(0,0,16,16,'#4a4a56');r(0,0,16,1,'#33333d');r(0,8,16,1,'#33333d');r(0,0,1,8,'#33333d');r(8,8,1,8,'#33333d');speck(['#58586a','#3e3e4a'],10)};
   const wall=()=>{r(0,0,16,16,'#6e6e7c');for(let row=0;row<4;row++){const y=row*4;r(0,y+3,16,1,'#40404a');const off=row%2?4:0;for(let x=off;x<16;x+=8)r(x,y,1,3,'#40404a')}speck(['#82828f'],10)};
   const water=()=>{r(0,0,16,16,'#1f4fc2');speck(['#2459d6'],12);for(let i=0;i<4;i++){const y=(i*4+frame*2)%16,x=(i*5+frame*3)%12;r(x,y,4,1,'#6b9bff')}};
@@ -96,6 +116,7 @@ function tileCanvas(type,frame){
   const tree=()=>{grass();r(7,11,3,5,'#6d4c2a');circ(8,7,6.5,'#14501a');circ(7,6,4.5,'#1f7a28');r(5,4,2,1,'#3fa34d');r(9,6,1,1,'#3fa34d');r(6,8,1,1,'#3fa34d')};
   switch(type){
     case T.GRASS:grass();break;
+    case T.SWAMP:swamp();break;
     case T.FLOWER:grass();for(const [x,y,col] of [[3,4,'#ff5c8a'],[11,3,'#ffe066'],[7,10,'#ffffff'],[12,12,'#ff5c8a']]){r(x-1,y,3,1,col);r(x,y-1,1,3,col);r(x,y,1,1,'#ffd000')}break;
     case T.TREE:tree();break;
     case T.BEE_TREE:tree();r(10,9,3,3,'#ca8a04');r(10,10,3,1,'#fde047');r(11,11,1,1,'#451a03');break;
@@ -116,13 +137,17 @@ function tileCanvas(type,frame){
     case T.CAVE:rock();r(4,9,8,7,'#000');circ(8,9,4,'#000');break;
     case T.GRAVE:grass();r(5,6,6,9,'#9e9e9e');circ(8,6,3,'#9e9e9e');r(7,5,2,7,'#5c5c5c');r(6,7,4,1,'#5c5c5c');r(4,14,8,2,'#6b6b6b');break;
     case T.DOOR:wall();r(3,3,10,13,'#4a2a0c');r(4,4,8,12,'#7a4a1c');r(8,4,1,12,'#4a2a0c');r(10,10,1,1,'#f5c542');r(5,10,1,1,'#f5c542');break;
+    case T.CHURCH_DOOR:wall();r(3,3,10,13,'#1e1b2e');r(4,4,8,12,'#312e4a');r(7,5,2,6,'#facc15');r(5,7,6,1,'#facc15');break;
+    case T.TOWER_DOOR:wall();r(3,2,10,14,'#1e293b');r(4,3,8,13,'#38bdf8');r(5,4,6,11,'#0f172a');r(7,7,2,3,'#7dd3fc');break;
     case T.STAIRS:floor();['#9a9aa8','#7a7a88','#5a5a66','#3a3a44','#1a1a22'].forEach((col,i)=>r(2,1+i*3,12,2,col));break;
     case T.HOUSE:r(0,0,16,16,'#8b5a2b');for(let y=0;y<16;y+=4)r(0,y,16,1,'#5e3b1a');speck(['#9c6a38'],10);break;
+    case T.ROOF:r(0,0,16,16,'#991b1b');for(let y=0;y<16;y+=4){r(0,y+3,16,1,'#5c0f0f');for(let x=(y%8?4:0);x<16;x+=8)r(x,y,1,3,'#5c0f0f')}speck(['#b91c1c'],12);break;
+    case T.SIGN:grass();r(7,10,2,5,'#5e3b1a');r(3,3,10,8,'#a16207');r(4,4,8,6,'#d99b43');r(5,5,6,1,'#5e3b1a');r(5,7,5,1,'#5e3b1a');break;
     default:r(0,0,16,16,'#000');
   }
   return c;
 }
 function tileImg(type,frame){
-  const f=(type===T.WATER||type===T.BRIDGE)?frame:0,k=type+'_'+f;
+  const f=(type===T.WATER||type===T.BRIDGE||type===T.SWAMP)?frame:0,k=type+'_'+f;
   return TILE[k]||(TILE[k]=tileCanvas(type,f));
 }
