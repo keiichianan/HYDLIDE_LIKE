@@ -8,12 +8,12 @@ const SAVE_KEY='valhyde_save_v3',OLD_KEYS=['valhyde_save_v2','valhyde_save_v1'];
 
 const maxHP=()=>30+(G.lv-1)*12+(G.items.ruby?25:0);
 const maxMP=()=>10+(G.lv-1)*4+(G.items.magic_ring?16:0);
-const pAtk=()=>3+(G.lv-1)*2+(G.items.flame_sword?12:G.items.steel_sword?9:G.items.sword?6:0)+(G.items.bracer?4:0);
+const pAtk=()=>3+(G.lv-1)*2+(G.items.flame_sword?11:G.items.steel_sword?9:G.items.sword?6:0)+(G.items.bracer?4:0);
 const pDef=()=>(G.lv-1)+(G.items.shield?6:G.items.iron_shield?3:0);
 const hasAllGems=()=>Boolean(G.items.gem_blue&&G.items.gem_yellow&&G.items.gem_red);
 const needExp=lv=>Math.floor(6*Math.pow(lv,1.6));
 const lerp=(a,b,t)=>a+(b-a)*t;
-const unlockedSpells=()=>SPELLS.filter(s=>G.lv>=s.lv);
+const unlockedSpells=()=>SPELLS.filter(s=>G.lv>=s.lv&&(!s.req||G.items[s.req]));
 const currentSpell=()=>{const u=unlockedSpells();if(!u.length)return null;return u.find(s=>s.id===G.spell)||u[0]};
 const isDarkMap=()=>G.map==='wisp_cave'||G.map==='tunnel';
 
@@ -23,7 +23,7 @@ function newState(){
     mode:'attack',spell:'turn',
     items:{
       sword:0,steel_sword:0,flame_sword:0,bow:0,silver_bow:0,
-      iron_shield:0,shield:0,warrior_stone:0,lamp:0,cross:0,ruby:0,bracer:0,magic_ring:0,
+      iron_shield:0,shield:0,warrior_stone:0,lamp:0,cross:0,ruby:0,bracer:0,magic_ring:0,tome_flash:0,
       gem_blue:0,gem_yellow:0,gem_red:0
     },
     keys:0,med:0,fairies:[0,0,0],
@@ -342,7 +342,7 @@ function hint(){
   else if(!f[2])h='「南の海岸」でウィザードを倒して3人目の妖精を助けよう(呪文をDEFENDで3回受けると障壁が弱まる!)。';
   else if(!G.items.gem_red)h='南東の果て「隠し宝の崖」の枯れ木を FIRE で燃やすと、最後の赤い宝石が手に入る!';
   else if(G.map==='world'&&!(cur.sx===4&&cur.sy===0))h='「北の平原」(最上段・右から2番目)の砂の道を東へ! 光の橋を渡って魔竜ヴァルガを倒せ!';
-  else h='魔竜ヴァルガは超強敵! 3つの宝石で結界を破り、炎の剣・銀の弓・戦士の石・メディスンを駆使して挑め!';
+  else h='魔竜の島の城の東脇に伝説の「炎の剣」が眠るという。また南東の崖の施錠宝箱には「雷光の書」がある。万全の準備で魔竜ヴァルガに挑め!';
   msg('ヒント: '+h,'#a7f3d0');
 }
 
@@ -424,11 +424,11 @@ function castSpell(){
     projs.push({team:'player',kind:'ice',x:ppx+8,y:ppy+8,vx:dx*0.2,vy:dy*0.2,dmg:11+G.lv*2,armorPierce:1.0,pierceWall:1,col:'#7dd3fc',life:2000,r:3.5});
   }else if(sp.id==='flash'){
     sfx('flash');flashFx=360;shake=160;
-    const base=16+G.lv*2;
+    const base=12+Math.round(G.lv*1.4);
     let cnt=0;
     for(const e of enemies.slice()){
       if(e.hp<=0||e.burrowed)continue;
-      const dmg=e.d.boss?Math.max(4,Math.round(base*0.4)):base;
+      const dmg=e.d.boss?Math.max(3,Math.round(base*0.35)):base;
       damageEnemy(e,dmg,'#fef08a',true);cnt++;
     }
     msg(cnt?`FLASH! 閃光が${cnt}体の敵を貫いた!`:'FLASHを唱えた!','#fef08a');
@@ -443,8 +443,9 @@ function fireRanged(){
   P.shootCd=G.items.warrior_stone?210:360;P.lastAct=now;P.atkAnim=90;
   const[ppx,ppy]=playerPix(),[dx,dy]=DIRV[P.dir];
   if(G.items.flame_sword){
+    P.shootCd=G.items.warrior_stone?230:380;
     sfx('fire');
-    projs.push({team:'player',kind:'flame',x:ppx+8,y:ppy+8,vx:dx*0.21,vy:dy*0.21,dmg:Math.max(5,Math.round(pAtk()*0.82)),armorPierce:0.35,col:'#f97316',life:1500,r:3.5});
+    projs.push({team:'player',kind:'flame',x:ppx+8,y:ppy+8,vx:dx*0.21,vy:dy*0.21,dmg:Math.max(4,Math.round(pAtk()*0.72)),armorPierce:0.3,col:'#f97316',life:1450,r:3.5});
   }else if(G.items.silver_bow){
     sfx('bow');
     projs.push({team:'player',kind:'sarrow',x:ppx+8,y:ppy+8,vx:dx*0.27,vy:dy*0.27,dmg:Math.max(4,Math.round(pAtk()*0.88)),armorPierce:0.4,col:'#e0f2fe',life:1500,r:3});
@@ -590,7 +591,7 @@ function gainExp(base,elv){
     G.exp-=needExp(G.lv);G.lv++;G.hp=maxHP();G.mp=maxMP();
     msg(`レベルアップ! LV${G.lv} になった!`,'#ffe066');sfx('level');
     for(const sp of SPELLS){
-      if(sp.lv===G.lv){
+      if(sp.lv===G.lv&&(!sp.req||G.items[sp.req])){
         G.spell=sp.id;
         msg(`新しい魔法「${sp.n}」を覚えた! (Cで発動 / Vで切替)`,sp.col);
       }
@@ -684,6 +685,10 @@ function openChest(x,y){
   else G.items[c.item]=1;
   if(c.item==='ruby')G.hp+=25;
   if(c.item==='magic_ring')G.mp=maxMP();
+  if(c.item==='tome_flash'){
+    if(G.lv>=10){G.spell='flash';msg('雷光の書を読み解いた! 魔法「FLASH」が使えるようになった!','#fef08a')}
+    else msg('雷光の書を手に入れた! LV10以上になると魔法「FLASH」が使える!','#fef08a');
+  }
   const isGem=c.item.startsWith('gem_');
   puff(x*TS+8,y*TS+8,isGem?'#38bdf8':'#ffe066');
   sfx(isGem?'gem':'item');
@@ -1201,7 +1206,7 @@ function hud(){
   const swordK=G.items.flame_sword?'flame_sword':G.items.steel_sword?'steel_sword':'sword';
   const bowK=G.items.silver_bow?'silver_bow':'bow';
   const shK=G.items.shield?'shield':'iron_shield';
-  const showKeys=[swordK,bowK,shK,'warrior_stone','lamp','cross','ruby','bracer','magic_ring'];
+  const showKeys=[swordK,bowK,shK,'warrior_stone','lamp','cross','ruby','bracer','magic_ring','tome_flash'];
   setHTML('items',
     showKeys.map(k=>`<span class="chip ${G.items[k]?'on':''}" title="${ITEMS[k].d}">${ITEMS[k].n}</span>`).join('')+
     `<span class="chip ${G.keys?'on':''}" title="${ITEMS.key.d}">鍵×${G.keys}</span>`+

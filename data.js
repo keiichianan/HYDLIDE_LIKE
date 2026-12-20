@@ -23,7 +23,7 @@ function mulberry32(a){
 const ITEMS={
   sword:{n:'勇者の剣',d:'攻撃力+6'},
   steel_sword:{n:'鋼の剣',d:'攻撃力+9'},
-  flame_sword:{n:'炎の剣',d:'攻撃力+12・Xで炎弾発射'},
+  flame_sword:{n:'炎の剣',d:'攻撃力+11・Xで炎弾発射'},
   bow:{n:'狩人の弓',d:'Xキーで矢を放つ'},
   silver_bow:{n:'銀の弓',d:'Xキーで高威力の銀の矢を放つ'},
   iron_shield:{n:'鉄の盾',d:'防御力+3'},
@@ -34,6 +34,7 @@ const ITEMS={
   ruby:{n:'ルビー',d:'最大LIFE+25'},
   bracer:{n:'力の腕輪',d:'攻撃力+4'},
   magic_ring:{n:'魔力の指輪',d:'最大MP+16・MP回復2倍'},
+  tome_flash:{n:'雷光の書',d:'LV10以上で魔法「FLASH」を解放'},
   key:{n:'魔法の鍵',d:'施錠宝箱を開ける (消耗品)'},
   medicine:{n:'メディスン',d:'倒れた時に1度復活 (最大3)'},
   gem_blue:{n:'青い宝石',d:'3つの宝石の1つ (魔竜の結界を破る)'},
@@ -53,11 +54,11 @@ const SHOP_ITEMS=[
 ];
 
 const SPELLS=[
-  {id:'turn',  n:'TURN',  lv:2, mp:6,  col:'#67e8f9', d:'周囲の敵を反転・ひるませ背後を取りやすくする (魔竜には無効)'},
-  {id:'fire',  n:'FIRE',  lv:3, mp:8,  col:'#fb923c', d:'前方へ火球。敵に高ダメージ＆枯れ木を燃やす'},
-  {id:'search',n:'SEARCH',lv:4, mp:6,  col:'#fde047', d:'6秒間、隠し宝箱・枯れ木・蜂の木・潜伏敵を光らせる'},
-  {id:'ice',   n:'ICE',   lv:5, mp:10, col:'#7dd3fc', d:'壁貫通の氷弾。防御が硬い敵にもダメージが通る'},
-  {id:'flash', n:'FLASH', lv:8, mp:18, col:'#fef08a', d:'画面内の全敵に雷光ダメージ（ボスは軽減）'},
+  {id:'turn',  n:'TURN',  lv:2,  mp:6,  col:'#67e8f9', d:'周囲の敵を反転・ひるませ背後を取りやすくする (魔竜には無効)'},
+  {id:'fire',  n:'FIRE',  lv:3,  mp:8,  col:'#fb923c', d:'前方へ火球。敵に高ダメージ＆枯れ木を燃やす'},
+  {id:'search',n:'SEARCH',lv:4,  mp:6,  col:'#fde047', d:'6秒間、隠し宝箱・枯れ木・蜂の木・潜伏敵を光らせる'},
+  {id:'ice',   n:'ICE',   lv:5,  mp:10, col:'#7dd3fc', d:'壁貫通の氷弾。防御が硬い敵にもダメージが通る'},
+  {id:'flash', n:'FLASH', lv:10, mp:24, req:'tome_flash', col:'#fef08a', d:'画面内の全敵に雷光ダメージ（要:雷光の書・LV10・ボスは軽減）'},
 ];
 
 const ET={

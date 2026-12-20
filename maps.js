@@ -2,15 +2,17 @@
 const CHESTS=[
   // フィールド宝箱
   {id:'cross',      map:'world',    x:15,y:14,item:'cross',      base:T.GRASS},
-  {id:'flame_sword',map:'world',    x:25,y:2, item:'flame_sword',base:T.GRASS},
+  {id:'bracer',     map:'world',    x:25,y:2, item:'bracer',     base:T.GRASS},
   {id:'med_tower',  map:'world',    x:44,y:4, item:'medicine',   base:T.GRASS},
   {id:'magic_ring', map:'world',    x:43,y:18,item:'magic_ring', base:T.GRASS,hidden:1},
   {id:'bow',        map:'world',    x:72,y:18,item:'bow',        base:T.GRASS},
   {id:'gem_yellow', map:'world',    x:3, y:26,item:'gem_yellow', base:T.GRASS,locked:1},
   {id:'ruby',       map:'world',    x:15,y:32,item:'ruby',       base:T.GRASS},
-  {id:'bracer',     map:'world',    x:93,y:42,item:'bracer',     base:T.GRASS},
+  {id:'key_mtn',    map:'world',    x:93,y:42,item:'key',        base:T.GRASS},
   {id:'med_desert', map:'world',    x:4, y:54,item:'medicine',   base:T.SAND},
   {id:'gem_red',    map:'world',    x:90,y:50,item:'gem_red',    base:T.GRASS},
+  {id:'tome_flash', map:'world',    x:95,y:55,item:'tome_flash', base:T.GRASS,locked:1},
+  {id:'flame_sword',map:'world',    x:97,y:4, item:'flame_sword',base:T.SAND},
   // ダンジョン宝箱
   {id:'lamp',       map:'church',   x:34,y:5, item:'lamp',       base:T.FLOOR,spawnFlag:'vampireDead'},
   {id:'sword',      map:'wisp_cave',x:35,y:5, item:'sword',      base:T.FLOOR},
@@ -21,8 +23,9 @@ const CHESTS=[
 
 const FAIRY_TREE={x:5,y:15};
 const DEAD_TREES=[
-  {id:'dt_north',map:'world',x:25,y:4, base:T.GRASS},
-  {id:'dt_cliff',map:'world',x:90,y:52,base:T.GRASS},
+  {id:'dt_north', map:'world',x:25,y:4, base:T.GRASS},
+  {id:'dt_cliff', map:'world',x:90,y:52,base:T.GRASS},
+  {id:'dt_island',map:'world',x:97,y:6, base:T.SAND},
 ];
 const BEE_TREES=[
   {id:'bt1',map:'world',x:24,y:15,reward:null},
@@ -91,11 +94,14 @@ function buildWorld(){
   // [3,0] 北の平原 (魔竜の島への砂の道)
   region(m,60,1,79,11,(x,y,v)=>R()<0.05?T.TREE:v);
   path(m,[[70,11],[70,6],[79,6]],T.SAND);rect(m,76,5,79,7,T.SAND);
-  // [4,0] 魔竜の島
+  // [4,0] 魔竜の島 (城の東脇に枯れ木で塞がれた「炎の剣」の祠)
   region(m,83,1,98,11,()=>R()<0.08?T.TREE:T.SAND);
   rect(m,80,1,82,14,T.WATER);rect(m,80,12,98,14,T.WATER);
   rect(m,86,2,95,8,T.WALL);setT(m,90,8,T.DOOR);rect(m,88,9,92,10,T.SAND);
   rect(m,83,5,85,7,T.SAND);path(m,[[85,6],[85,9],[88,9]],T.SAND);
+  rect(m,96,1,98,1,T.ROCK);rect(m,96,2,98,5,T.SAND);
+  setT(m,96,6,T.ROCK);setT(m,98,6,T.ROCK);setT(m,97,6,T.DEAD_TREE);
+  path(m,[[92,9],[97,9],[97,7]],T.SAND);
 
   // --- ROW 1 ---
   // [0,1] ローパーの森 (十字架＋妖精1)
@@ -178,9 +184,10 @@ function buildWorld(){
   // [3,4] 湿地帯
   region(m,60,48,79,58,()=>R()<0.12?T.TREE:T.SWAMP);
   path(m,[[59,51],[79,51]],T.SWAMP);
-  // [4,4] 隠し宝の崖 (枯れ木 -> 赤い宝石)
+  // [4,4] 隠し宝の崖 (枯れ木 -> 赤い宝石 / 奥の施錠宝箱 -> 雷光の書)
   region(m,80,48,98,58,()=>R()<0.4?T.ROCK:T.GRASS);
-  path(m,[[80,51],[88,51],[88,47]],T.GRASS);path(m,[[88,51],[90,54]],T.GRASS);
+  path(m,[[80,51],[88,51],[88,47]],T.GRASS);path(m,[[88,51],[90,54],[95,54],[95,55]],T.GRASS);
+  rect(m,94,54,96,56,T.GRASS);
   rect(m,88,49,92,52,T.ROCK);rect(m,89,50,91,51,T.GRASS);setT(m,90,52,T.DEAD_TREE);rect(m,89,53,91,54,T.GRASS);
 
   // 孤立エリア（西南 2x2: col 0-1, row 3-4）を岩山壁でしっかり封鎖!
