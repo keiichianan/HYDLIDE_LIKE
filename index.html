@@ -4,68 +4,120 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>VALHYDE ～三人の妖精～</title>
-<script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23121218'/%3E%3Cpath d='M8 2l2 4 4 2-4 2-2 4-2-4-4-2 4-2z' fill='%23ffd54a'/%3E%3C/svg%3E">
 <style>
-  canvas{image-rendering:pixelated;image-rendering:crisp-edges}
+  *{box-sizing:border-box}
+  body{margin:0;padding:0;background:#11131a;color:#e8e8f0;font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:820px;margin:0 auto;padding:8px;display:flex;flex-direction:column;gap:8px}
+  @media(min-width:640px){.wrap{padding:16px}}
+  canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;width:100%;height:auto}
   .pix{font-family:ui-monospace,"MS Gothic","Osaka-Mono","Noto Sans Mono CJK JP",monospace}
-  .bar{height:10px;background:#1a1a1a;border:1px solid #555;position:relative}
+  .panel{background:#000;color:#e8e8e8;border:1px solid #3c4054;border-radius:6px}
+  #frame{position:relative;overflow:hidden;user-select:none;outline:none}
+  #frame:focus{box-shadow:0 0 0 2px #ffd54a}
+  #overlay{position:absolute;inset:0;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px;overflow:auto}
+  .hud{padding:8px;font-size:12px;display:grid;gap:8px}
+  @media(min-width:640px){.hud{grid-template-columns:1fr auto}}
+  .hud-left{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .hud-right{display:flex;align-items:center;gap:12px}
+  @media(min-width:640px){.hud-right{flex-direction:column;align-items:flex-end;gap:8px}}
+  .stat-row{display:flex;align-items:center;gap:8px}
+  .stat-lbl{width:40px;flex-shrink:0}
+  .stat-val{width:76px;text-align:right;font-variant-numeric:tabular-nums;flex-shrink:0}
+  .bar{height:10px;background:#1a1a1a;border:1px solid #555;position:relative;flex:1}
   .bar>div{height:100%;transition:width .12s}
+  .meta-row{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+  .mode-badge{padding:0 8px;border-radius:4px;font-weight:700}
+  .items-row{display:flex;flex-wrap:wrap;gap:4px}
   .chip{border:1px solid #444;padding:0 6px;border-radius:3px;color:#555}
   .chip.on{color:#ffe9a8;border-color:#b08a2e;background:#2a2108}
+  .fairies-val{font-size:16px;letter-spacing:.1em}
+  #minimap{display:grid;gap:2px}
   .mm{width:14px;height:10px;background:#1b1b1b;border:1px solid #333}
   .mm.v{background:#3d4a5c}
   .mm.c{background:#ffd54a;border-color:#fff}
   .mm.d{border-color:#ff5252;box-shadow:0 0 4px #ff5252}
-  .gbtn{background:var(--card,#2a2a33);border:1px solid var(--border,#555);color:var(--foreground,#eee);border-radius:6px;touch-action:none;user-select:none;-webkit-user-select:none}
-  .gbtn:active{background:var(--accent,#444)}
+  #msg{padding:8px;font-size:12px;line-height:20px;min-height:88px}
+  .controls{display:flex;align-items:center;justify-content:space-between;gap:12px;user-select:none}
+  .dpad{display:grid;grid-template-columns:repeat(3,44px);gap:4px}
+  .dpad .gbtn{width:44px;height:44px;font-size:16px}
+  .actions{display:grid;grid-template-columns:repeat(2,auto);gap:4px;font-size:12px}
+  @media(min-width:640px){.actions{grid-template-columns:repeat(3,auto)}}
+  .actions .gbtn{padding:8px 12px}
+  .span2{grid-column:span 2}
+  @media(min-width:640px){.span2{grid-column:span 1}}
+  .gbtn{background:#232634;border:1px solid #4c516b;color:#eef0f8;border-radius:6px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;font:inherit}
+  .gbtn:hover:not(:disabled){background:#2e3245}
+  .gbtn:active:not(:disabled){background:#3f455e}
+  .gbtn:disabled{cursor:default}
+  .kbd{color:#9aa0b8;margin-left:2px}
+  .help{font-size:12px;color:#9aa0b8;line-height:1.6}
+  .help summary{cursor:pointer}
+  .help ul{margin:4px 0 0;padding-left:20px}
+  .ov-title{color:#ffd54a;font-size:30px;font-weight:700;letter-spacing:.25em;text-shadow:3px 3px 0 #7a3b00}
+  .ov-sub{color:#9ad0ff;font-size:12px;margin-top:4px}
+  .ov-story{display:none;font-size:12px;line-height:1.6;margin:12px 0 0;max-width:440px;color:#ddd}
+  .ov-btns{display:flex;gap:8px;margin-top:14px}
+  .ov-btn{padding:8px 16px;font-size:14px}
+  .ov-hint{font-size:12px;color:#aaa;margin-top:12px}
+  .ov-over{color:#ff5252;font-size:30px;font-weight:700;letter-spacing:.1em}
+  .ov-win{color:#ffd54a;font-size:24px;font-weight:700;letter-spacing:.1em;text-shadow:3px 3px 0 #7a3b00}
+  .ov-text{font-size:12px;line-height:1.8;margin:12px 0 0;max-width:440px;color:#eee}
+  .ov-stat{font-size:12px;color:#9ad0ff;margin-top:8px}
+  @media(min-width:640px){
+    .ov-title{font-size:46px}
+    .ov-sub,.ov-text{font-size:14px}
+    .ov-story{display:block}
+    .ov-over,.ov-win{font-size:36px}
+  }
 </style>
 </head>
-<body class="bg-[var(--background,#111)] text-[var(--foreground)] antialiased m-0 p-0">
-<div class="max-w-[820px] mx-auto p-2 sm:p-4 space-y-2">
-  <div id="frame" tabindex="0" class="relative bg-black rounded-md border border-[var(--border)] overflow-hidden select-none outline-none focus:ring-2 focus:ring-[var(--primary)]">
-    <canvas id="cv" width="320" height="192" class="block w-full h-auto"></canvas>
-    <div id="overlay" class="absolute inset-0 bg-black/85 flex flex-col items-center justify-center text-center p-3 overflow-auto pix text-[#e8e8e8]"></div>
+<body>
+<div class="wrap">
+  <div id="frame" tabindex="0" class="panel">
+    <canvas id="cv" width="320" height="192"></canvas>
+    <div id="overlay" class="pix"></div>
   </div>
 
-  <div class="bg-black text-[#e8e8e8] pix rounded-md border border-[var(--border)] p-2 text-xs grid gap-2 sm:grid-cols-[1fr_auto]">
-    <div class="space-y-1 min-w-0">
-      <div class="flex items-center gap-2"><span class="w-10 text-[#ff8a8a]">LIFE</span><div class="bar flex-1"><div id="hpbar" style="background:#e53935;width:100%"></div></div><span id="hptxt" class="w-20 text-right tabular-nums"></span></div>
-      <div class="flex items-center gap-2"><span class="w-10 text-[#ffe066]">EXP</span><div class="bar flex-1"><div id="expbar" style="background:#fbc02d;width:0"></div></div><span id="exptxt" class="w-20 text-right tabular-nums"></span></div>
-      <div class="flex flex-wrap gap-x-3 gap-y-1 items-center">
-        <span>LV <b id="lv" class="text-[#ffe066]"></b></span>
+  <div class="panel pix hud">
+    <div class="hud-left">
+      <div class="stat-row"><span class="stat-lbl" style="color:#ff8a8a">LIFE</span><div class="bar"><div id="hpbar" style="background:#e53935;width:100%"></div></div><span id="hptxt" class="stat-val"></span></div>
+      <div class="stat-row"><span class="stat-lbl" style="color:#ffe066">EXP</span><div class="bar"><div id="expbar" style="background:#fbc02d;width:0"></div></div><span id="exptxt" class="stat-val"></span></div>
+      <div class="meta-row">
+        <span>LV <b id="lv" style="color:#ffe066"></b></span>
         <span>ATK <b id="atk"></b></span>
         <span>DEF <b id="def"></b></span>
-        <span id="mode" class="px-2 rounded font-bold"></span>
-        <span id="loc" class="text-[#9ad0ff]"></span>
+        <span id="mode" class="mode-badge"></span>
+        <span id="loc" style="color:#9ad0ff"></span>
       </div>
-      <div id="items" class="flex flex-wrap gap-1"></div>
+      <div id="items" class="items-row"></div>
     </div>
-    <div class="flex sm:flex-col items-center sm:items-end gap-3 sm:gap-2">
-      <div>妖精 <span id="fairies" class="text-base tracking-widest"></span></div>
-      <div id="minimap" class="grid gap-[2px]"></div>
-    </div>
-  </div>
-
-  <div id="msg" class="bg-black pix rounded-md border border-[var(--border)] p-2 text-xs leading-5 min-h-[88px]"></div>
-
-  <div class="flex items-center justify-between gap-3 select-none">
-    <div class="grid grid-cols-3 gap-1">
-      <span></span><button class="gbtn w-11 h-11" data-dir="up">▲</button><span></span>
-      <button class="gbtn w-11 h-11" data-dir="left">◀</button><span></span><button class="gbtn w-11 h-11" data-dir="right">▶</button>
-      <span></span><button class="gbtn w-11 h-11" data-dir="down">▼</button><span></span>
-    </div>
-    <div class="grid grid-cols-2 sm:grid-cols-3 gap-1 text-xs">
-      <button id="bMode" class="gbtn px-3 py-2 col-span-2 sm:col-span-1">攻撃/防御 <span class="text-[var(--muted-foreground)]">Space</span></button>
-      <button id="bHint" class="gbtn px-3 py-2">ヒント <span class="text-[var(--muted-foreground)]">H</span></button>
-      <button id="bSound" class="gbtn px-3 py-2">音 <span class="text-[var(--muted-foreground)]">M</span></button>
-      <button id="bSave" class="gbtn px-3 py-2">セーブ <span class="text-[var(--muted-foreground)]">K</span></button>
-      <button id="bLoad" class="gbtn px-3 py-2">ロード <span class="text-[var(--muted-foreground)]">L</span></button>
+    <div class="hud-right">
+      <div>妖精 <span id="fairies" class="fairies-val"></span></div>
+      <div id="minimap"></div>
     </div>
   </div>
 
-  <details class="text-xs text-[var(--muted-foreground)] leading-5">
-    <summary class="cursor-pointer">遊び方</summary>
-    <ul class="list-disc pl-5 mt-1 space-y-0.5">
+  <div id="msg" class="panel pix"></div>
+
+  <div class="controls">
+    <div class="dpad">
+      <span></span><button class="gbtn" data-dir="up">▲</button><span></span>
+      <button class="gbtn" data-dir="left">◀</button><span></span><button class="gbtn" data-dir="right">▶</button>
+      <span></span><button class="gbtn" data-dir="down">▼</button><span></span>
+    </div>
+    <div class="actions">
+      <button id="bMode" class="gbtn span2">攻撃/防御 <span class="kbd">Space</span></button>
+      <button id="bHint" class="gbtn">ヒント <span class="kbd">H</span></button>
+      <button id="bSound" class="gbtn">音 <span class="kbd">M</span></button>
+      <button id="bSave" class="gbtn">セーブ <span class="kbd">K</span></button>
+      <button id="bLoad" class="gbtn">ロード <span class="kbd">L</span></button>
+    </div>
+  </div>
+
+  <details class="help">
+    <summary>遊び方</summary>
+    <ul>
       <li>移動: 矢印キー / WASD。敵に向かって歩くと<b>体当たり攻撃</b>。</li>
       <li><b>Space</b>で攻撃モード⇔防御モード切替。攻撃=与ダメ大・被ダメ大 / 防御=与ダメ半減・被ダメ大幅減。</li>
       <li>フィールドで<b>じっとしているとLIFEが回復</b>(地下迷宮・城では回復しない)。</li>
@@ -662,30 +714,30 @@ function buildMinimap(){
 const ov=$('overlay');
 function hideOverlay(){ov.style.display='none';$('frame').focus({preventScroll:true})}
 function showOverlay(html){ov.innerHTML=html;ov.style.display='flex'}
-const btnCls='gbtn px-4 py-2 text-sm';
+const btnCls='gbtn ov-btn';
 function showTitle(){
   state='title';
   showOverlay(`
-    <div class="text-[#ffd54a] text-3xl sm:text-5xl font-bold tracking-[0.25em]" style="text-shadow:3px 3px 0 #7a3b00">VALHYDE</div>
-    <div class="text-[#9ad0ff] text-xs sm:text-sm mt-1">ヴァルハイド ～三人の妖精～</div>
-    <p class="hidden sm:block text-xs leading-5 mt-3 max-w-md text-[#ddd]">魔竜ヴァルガの呪いにより、王女リーナは三人の妖精に姿を変えられ、地の果てに散らされた。<br>勇者よ、剣を取り、妖精を探し出し、魔竜を討て!</p>
-    <div class="flex gap-2 mt-3"><button id="oNew" class="${btnCls}">はじめから</button><button id="oCont" class="${btnCls}" ${getSave()?'':'disabled style="opacity:.4"'}>つづきから</button></div>
-    <div class="text-xs text-[#aaa] mt-3">移動: 矢印/WASD ・ 攻守切替: Space ・ ヒント: H</div>`);
+    <div class="ov-title">VALHYDE</div>
+    <div class="ov-sub">ヴァルハイド ～三人の妖精～</div>
+    <p class="ov-story">魔竜ヴァルガの呪いにより、王女リーナは三人の妖精に姿を変えられ、地の果てに散らされた。<br>勇者よ、剣を取り、妖精を探し出し、魔竜を討て!</p>
+    <div class="ov-btns"><button id="oNew" class="${btnCls}">はじめから</button><button id="oCont" class="${btnCls}" ${getSave()?'':'disabled style="opacity:.4"'}>つづきから</button></div>
+    <div class="ov-hint">移動: 矢印/WASD ・ 攻守切替: Space ・ ヒント: H</div>`);
   $('oNew').onclick=()=>{initAudio();startNew()};
   $('oCont').onclick=()=>{initAudio();load()};
 }
 function showGameOver(){
-  showOverlay(`<div class="text-[#ff5252] text-3xl sm:text-4xl font-bold tracking-widest">GAME OVER</div>
-    <div class="text-xs text-[#ccc] mt-2">勇者は力尽きた…</div>
-    <div class="flex gap-2 mt-4"><button id="oLoad" class="${btnCls}" ${getSave()?'':'disabled style="opacity:.4"'}>ロード</button><button id="oNew" class="${btnCls}">はじめから</button></div>`);
+  showOverlay(`<div class="ov-over">GAME OVER</div>
+    <div class="ov-hint" style="color:#ccc">勇者は力尽きた…</div>
+    <div class="ov-btns"><button id="oLoad" class="${btnCls}" ${getSave()?'':'disabled style="opacity:.4"'}>ロード</button><button id="oNew" class="${btnCls}">はじめから</button></div>`);
   $('oNew').onclick=()=>startNew();$('oLoad').onclick=()=>load();
 }
 function showWin(){
   const s=Math.floor(G.time/1000),t=`${Math.floor(s/60)}分${String(s%60).padStart(2,'0')}秒`;
-  showOverlay(`<div class="text-[#ffd54a] text-2xl sm:text-4xl font-bold tracking-widest" style="text-shadow:3px 3px 0 #7a3b00">CONGRATULATIONS</div>
-    <p class="text-xs sm:text-sm leading-6 mt-3 max-w-md text-[#eee]">魔竜ヴァルガは倒れた。<br>三人の妖精はひとつの光となり、王女リーナが姿を現した。<br>フェアリーランドに平和が戻った──</p>
-    <div class="text-xs text-[#9ad0ff] mt-2">LV ${G.lv} ・ 倒した敵 ${G.kills} ・ プレイ時間 ${t}</div>
-    <div class="flex gap-2 mt-4"><button id="oNew" class="${btnCls}">もう一度遊ぶ</button></div>`);
+  showOverlay(`<div class="ov-win">CONGRATULATIONS</div>
+    <p class="ov-text">魔竜ヴァルガは倒れた。<br>三人の妖精はひとつの光となり、王女リーナが姿を現した。<br>フェアリーランドに平和が戻った──</p>
+    <div class="ov-stat">LV ${G.lv} ・ 倒した敵 ${G.kills} ・ プレイ時間 ${t}</div>
+    <div class="ov-btns"><button id="oNew" class="${btnCls}">もう一度遊ぶ</button></div>`);
   $('oNew').onclick=()=>startNew();
 }
 
