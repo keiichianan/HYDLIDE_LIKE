@@ -236,18 +236,18 @@ const DIRS=[[0,-1],[0,1],[-1,0],[1,0]];
 const DIRV={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 const ITEMS={sword:{n:'剣',d:'攻撃力+6'},shield:{n:'盾',d:'防御力+4'},lamp:{n:'ランプ',d:'地下迷宮を照らす'},cross:{n:'十字架',d:'不死の魔物に効く'},ruby:{n:'ルビー',d:'最大LIFE+20'},bracer:{n:'力の腕輪',d:'攻撃力+3'},medicine:{n:'メディスン',d:'倒れた時に1度復活'}};
 const ET={
-  slime:{n:'スライム',hp:6,atk:3,def:0,exp:3,lv:1,spd:700,chase:.25,spr:'slime',pal:{g:'#5be36b',w:'#fff'}},
-  bslime:{n:'ブルースライム',hp:12,atk:5,def:1,exp:6,lv:2,spd:600,chase:.35,spr:'slime',pal:{g:'#4aa3ff',w:'#fff'}},
-  roper:{n:'ローパー',hp:20,atk:7,def:2,exp:11,lv:3,spd:800,chase:.3,spr:'roper',pal:{r:'#e2611c',y:'#fde047'}},
-  hyper:{n:'ハイパー',hp:15,atk:8,def:1,exp:13,lv:3,spd:300,chase:.45,spr:'hyper',pal:{w:'#e0f2fe',y:'#facc15',k:'#333'}},
-  kobold:{n:'コボルド',hp:30,atk:11,def:3,exp:20,lv:5,spd:480,chase:.6,spr:'kobold',pal:{b:'#b7791f',r:'#ef4444',w:'#fff'}},
-  eel:{n:'イール',hp:26,atk:12,def:3,exp:24,lv:5,spd:520,chase:.5,spr:'eel',pal:{e:'#2dd4bf',y:'#fde047'},water:1},
-  zombie:{n:'ゾンビ',hp:40,atk:13,def:4,exp:28,lv:6,spd:750,chase:.7,spr:'zombie',pal:{g:'#a3e635',k:'#111',p:'#7c5ca6'}},
-  skeleton:{n:'スケルトン',hp:50,atk:16,def:6,exp:38,lv:7,spd:450,chase:.7,spr:'skeleton',pal:{w:'#f5f5f4',k:'#111'}},
-  knight:{n:'ダークナイト',hp:70,atk:19,def:9,exp:55,lv:8,spd:520,chase:.7,spr:'knight',pal:{a:'#71717a',k:'#ef4444'}},
-  wizard:{n:'ウィザード',hp:120,atk:17,def:7,exp:140,lv:9,spd:600,chase:.4,spr:'wizard',pal:{p:'#8b5cf6',s:'#fcd9b6',k:'#fde047'},boss:1},
-  vampire:{n:'ヴァンパイア',hp:140,atk:21,def:8,exp:170,lv:9,spd:420,chase:.8,spr:'vampire',pal:{k:'#2b2b40',s:'#e5e7eb',w:'#ef4444',r:'#b91c1c'},boss:1},
-  dragon:{n:'魔竜ヴァルガ',hp:320,atk:26,def:10,exp:0,lv:12,spd:900,chase:.5,spr:'dragon',pal:{r:'#c62828',y:'#fbbf24',o:'#7f1d1d',w:'#fff'},boss:1,size:2},
+  slime:{n:'スライム',hp:6,atk:3,def:0,exp:3,lv:1,spd:700,chase:.25,spr:'slime',pal:{"o":"#0d3b18","d":"#1b8732","g":"#4ade80","l":"#bbf7d0","w":"#ffffff","e":"#09111a"}},
+  bslime:{n:'ブルースライム',hp:12,atk:5,def:1,exp:6,lv:2,spd:600,chase:.35,spr:'slime',pal:{"o":"#0c234d","d":"#1d55b8","g":"#3b9eff","l":"#bae6fd","w":"#ffffff","e":"#09111a"}},
+  roper:{n:'ローパー',hp:20,atk:7,def:2,exp:11,lv:3,spd:800,chase:.3,spr:'roper',pal:{"o":"#381005","d":"#9a2c0a","r":"#ea580c","l":"#fdba74","y":"#fef08a","k":"#1c0904"}},
+  hyper:{n:'ハイパー',hp:15,atk:8,def:1,exp:13,lv:3,spd:300,chase:.45,spr:'hyper',pal:{"o":"#1c1917","w":"#f0f9ff","c":"#7dd3fc","y":"#facc15","d":"#ca8a04","k":"#1e1b18","r":"#ef4444"}},
+  kobold:{n:'コボルド',hp:30,atk:11,def:3,exp:20,lv:5,spd:480,chase:.6,spr:'kobold',pal:{"o":"#24140a","b":"#b46b24","l":"#e09f52","d":"#6b3b10","r":"#dc2626","w":"#f8fafc","g":"#94a3b8"}},
+  eel:{n:'イール',hp:26,atk:12,def:3,exp:24,lv:5,spd:520,chase:.5,spr:'eel',pal:{"o":"#082f36","e":"#14b8a6","l":"#5eead4","d":"#0f766e","y":"#fde047","f":"#fb7185","w":"#e0f2fe"},water:1},
+  zombie:{n:'ゾンビ',hp:40,atk:13,def:4,exp:28,lv:6,spd:750,chase:.7,spr:'zombie',pal:{"o":"#131711","g":"#84cc16","l":"#d9f99d","d":"#4d7c0f","p":"#7c56b3","P":"#472c70","r":"#ef4444","k":"#111111"}},
+  skeleton:{n:'スケルトン',hp:50,atk:16,def:6,exp:38,lv:7,spd:450,chase:.7,spr:'skeleton',pal:{"o":"#141418","w":"#f5f5f4","g":"#a8a29e","k":"#09090b","r":"#ef4444","s":"#e2e8f0","b":"#64748b","y":"#eab308"}},
+  knight:{n:'ダークナイト',hp:70,atk:19,def:9,exp:55,lv:8,spd:520,chase:.7,spr:'knight',pal:{"o":"#09090e","a":"#52525b","l":"#d4d4d8","d":"#27272a","r":"#ef4444","R":"#991b1b","y":"#facc15"}},
+  wizard:{n:'ウィザード',hp:120,atk:17,def:7,exp:140,lv:9,spd:600,chase:.4,spr:'wizard',pal:{"o":"#140a24","p":"#7c3aed","l":"#c4b5fd","d":"#4c1d95","y":"#fde047","c":"#38bdf8","w":"#ffffff","k":"#090514","b":"#92400e"},boss:1},
+  vampire:{n:'ヴァンパイア',hp:140,atk:21,def:8,exp:170,lv:9,spd:420,chase:.8,spr:'vampire',pal:{"o":"#0b0912","k":"#27273b","d":"#141422","s":"#e5e7eb","S":"#9ca3af","r":"#dc2626","R":"#7f1d1d","w":"#ffffff","y":"#facc15"},boss:1},
+  dragon:{n:'魔竜ヴァルガ',hp:320,atk:26,def:10,exp:0,lv:12,spd:900,chase:.5,spr:'dragon',pal:{"o":"#1a0606","r":"#dc2626","l":"#f87171","d":"#7f1d1d","m":"#450a0a","M":"#991b1b","y":"#facc15","Y":"#ca8a04","w":"#fef3c7","g":"#d6d3d1","f":"#fb923c"},boss:1,size:2},
 };
 const SPAWN={
   'world:0,0':[['slime',3],['bslime',1]],'world:1,0':[['kobold',3]],'world:2,0':[['kobold',2],['hyper',2]],'world:3,0':[['knight',2]],
@@ -259,44 +259,51 @@ const SPAWN={
 };
 const LOCNAME={'world:0,0':'暗い森','world:1,0':'北の岩山','world:2,0':'北の平原','world:3,0':'魔竜の島','world:0,1':'ローパーの森','world:1,1':'草原','world:2,1':'妖精の湖','world:3,1':'東の川岸','world:0,2':'古い墓地','world:1,2':'始まりの草原','world:2,2':'東の草原','world:3,2':'森の祠','world:0,3':'西の砂漠','world:1,3':'岩の丘','world:2,3':'南の砂漠','world:3,3':'南の山脈'};
 
-// ================= スプライト =================
+// ================= スプライト (16x16 / 魔竜 32x32) =================
 const SPR={
-  pD1:["...hh...","..hhhh..","..hssh..",".abbbba.","s.bbbb.s","..bbbb..","..b..b..",".kk..kk."],
-  pD2:["...hh...","..hhhh..","..hssh..",".abbbba.","s.bbbb.s","..bbbb..","..b...b.",".kk...kk"],
-  pU1:["...hh...","..hhhh..","..hhhh..",".abbbba.","s.bbbb.s","..bbbb..","..b..b..",".kk..kk."],
-  pU2:["...hh...","..hhhh..","..hhhh..",".abbbba.","s.bbbb.s","..bbbb..",".b...b..","kk...kk."],
-  pS1:["...hh...","..hhhh..","..hhss..",".abbbb..","..bbbbs.","..bbbb..","..b..b..",".kk..kk."],
-  pS2:["...hh...","..hhhh..","..hhss..",".abbbb..","..bbbbs.","..bbbb..","...bb...","..kkkk.."],
-  slime:["........","...gg...","..gggg..",".gggggg.",".gwgwgg.","gggggggg","gggggggg",".gggggg."],
-  slime2:["........","........","...gg...","..gggg..",".gwggwg.","gggggggg","gggggggg","gggggggg"],
-  roper:["..rrrr..",".rrrrrr.",".ryrryr.",".rrrrrr.","..rrrr..",".r.rr.r.","r..rr..r","..r..r.."],
-  roper2:["..rrrr..",".rrrrrr.",".ryrryr.",".rrrrrr.","..rrrr..","r..rr..r",".r.rr.r.",".r....r."],
-  hyper:["w......w","ww....ww",".ww..ww.","..ykky..","..yyyy..","...kk...","...yy...","....k..."],
-  hyper2:["........","w......w",".wwwwww.","..ykky..","..yyyy..","...kk...","...yy...","...k...."],
-  kobold:[".b....b.",".bbbbbb.",".brbbrb.",".bbwwbb.","..bbbb..",".bbbbbb.",".b.bb.b.","..b..b.."],
-  eel:["..eee...",".eyee...",".eeee...","...ee...","....ee..","...ee...","..ee....","...ee..."],
-  eel2:["..eee...",".eyee...",".eeee...","..ee....","...ee...","....ee..","...ee...","..ee...."],
-  zombie:["..gggg..","..kgkg..","..gggg..",".pppppg.","g.ppp...","..ppp...","..p.p...",".gg.gg.."],
-  skeleton:["..wwww..","..kwkw..","..wwww..","...ww...",".wwwwww.","w.wkww.w","..w..w..",".ww..ww."],
-  knight:["..aaaa..","..akka..","..aaaa..",".aaaaaa.","a.aaaa.a","a.aaaa.a","..a..a..",".aa..aa."],
-  wizard:["...pp...","..pppp..",".pppppp.","..skks..",".pppppp.","pppppppp",".pppppp.",".pp..pp."],
-  vampire:["..kkkk..","..swsw..","..ssss..",".rkkkkr.","rkkkkkkr","rkkkkkkr",".kk..kk.",".kk..kk."],
-  fairy:["w..pp..w","ww.ss.ww","wwppppww",".w.pp.w.","...pp...","..p..p..","........","........"],
-  chest:["........",".kkkkkk.","kyyyyyyk","kbbbbbbk","kkkyykkk","kbbbbbbk","kbbbbbbk",".kkkkkk."],
-  dragon:["....rr....rr....","...rrrr..rrrr...","..rr.rrrrrr.rr..","..r..ryrryr..r..",".....rrrrrr.....","..oo.rwwwwr.oo..",".ooo..rrrr..ooo.","oooo.rrrrrr.oooo","ooo.rrrrrrrr.ooo","oo..rrryyrrr..oo","o...rryyyyrr...o","....rryyyyrr....","....rrryyrrr....","...rrr.rr.rrr...","..rrr..rr..rrr..","..rr...rr...rr.."],
-  dragon2:["....rr....rr....","...rrrr..rrrr...","..rr.rrrrrr.rr..","..r..ryrryr..r..",".....rrrrrr.....",".....rwwwwr.....","oo....rrrr....oo","ooo..rrrrrr..ooo","oooorrrrrrrroooo",".ooorrryyrrrooo.","..oorryyyyrroo..","....rryyyyrr....","....rrryyrrr....","...rrr.rr.rrr...","..rrr..rr..rrr..","..rr...rr...rr.."],
+  pD1:["......occo......",".....ocCcco.....","....oohhhhoo....","...ohwhhhhHho...","..oohhhHHhhhoo..","..oHssessessHo..","..oHssssssssHo..","...ooSssssSoo...","..oaaobbbboaao..",".oahabbbbBbahao.",".os.oBbbbbBo.so.",".oo.oKkyykKo.oo.","....oBbbbbBo....","...oBbo..oBbo...","...okko..okko...","..oKKko..oKKko.."],
+  pD2:["......occo......",".....ocCcco.....","....oohhhhoo....","...ohwhhhhHho...","..oohhhHHhhhoo..","..oHssessessHo..","..oHssssssssHo..","...ooSssssSoo...","..oaaobbbboaao..",".oahabbbbBbahao.",".oo.oBbbbbBo.so.","....oKkyykKo.oo.","...oBbobbbBo....","...okko..oBbo...","...oKKo..okko...","...ooo...oKKko.."],
+  pU1:["......occo......",".....ocCcco.....","....oohhhhoo....","...ohwhhhHHho...","..ohhhHHHHhhho..","..oHHHhhhhHHHo..","...ooHHHHHHoo...","..oaaobbbboaao..",".oahabBbbBBahao.",".os.obBBBBbo.so.",".oo.oKkkkkKo.oo.","....obBBBBbo....","...oBbo..oBbo...","...okko..okko...","..oKKko..oKKko..","..oooo....oooo.."],
+  pU2:["......occo......",".....ocCcco.....","....oohhhhoo....","...ohwhhhHHho...","..ohhhHHHHhhho..","..oHHHhhhhHHHo..","...ooHHHHHHoo...","..oaaobbbboaao..",".oahabBbbBBahao.",".oo.obBBBBbo.so.","....oKkkkkKo.oo.","...oBboBBBbo....","...okko..oBbo...","...oKKo..okko...","...ooo...oKKko..",".........oooo..."],
+  pS1:[".....occo.......","...oocCcco......","...oohhhhhoo....","..ohHwhhhhHho...","..oHHhhhhHHhoo..","..oHHhsssseso...","...oHssssssso...","....ooSsssSo....","...oaaobbbboo...","..oahabbbbbBo...","..oBhabbbbsso...","...ooKkyykKoo...","....obbbbbBo....","...oBbo..oBbo...","..okKko..okKko..","..oooo....oooo.."],
+  pS2:[".....occo.......","...oocCcco......","...oohhhhhoo....","..ohHwhhhhHho...","..oHHhhhhHHhoo..","..oHHhsssseso...","...oHssssssso...","....ooSsssSo....","...oaaobbbboo...","..oahabbbbbBo...","..oBhabbbbsso...","...ooKkyykKoo...","....obbbbbBo....",".....oBbbBo.....","....okKkkKo.....","....ooooooo....."],
+  slime:["................","................","......oooo......","....oolllgoo....","...olwwlggggo...","..olwlgggggggo..","..olggggggggdo..",".oogggggggggdoo.",".ogggweegweegdo.",".ogggweegweegdo.",".oggggggggggddo.",".odggggggggdddo.",".ooddggggddddoo.","..ooddddddddoo..","....oooooooo....","................"],
+  slime2:["................","................","................","................",".....oooooo.....","...oollllggoo...","..olwwlggggggo..",".oollggggggggoo.",".ogggweegweegdo.",".ogggweegweegdo.",".oggggggggggddo.","ooggggggggggddoo","ooddggggggggddoo",".ooddddddddddoo.","..oooooooooooo..","................"],
+  roper:["................","....oooooooo....","...olllrrrrdo...","..olllrrrrrrdo..",".ollrrrrrrrrddo.",".ororykrrkyrldo.",".oroyykrrkyyrdo.",".orrrrrrrrrdddo.","..odrrkrrkrrdo..","...oodrrrrdoo...","..oroodrrdooro..",".ordoorrroodro..",".odo.ororo.odo..","oo...od.do...oo.",".....oo.oo......","................"],
+  roper2:["................","....oooooooo....","...olllrrrrdo...","..olllrrrrrrdo..",".ollrrrrrrrrddo.",".ororykrrkyrldo.",".oroyykrrkyyrdo.",".orrrrrrrrrdddo.","..odrrkrrkrrdo..","...oodrrrrdoo...",".oroodrrrdoodro.","ordo.ororo.odro.",".oo..or.ro..oo..","....odo.odo.....","....oo...oo.....","................"],
+  hyper:[".ooo........ooo.","owwwo......owwwo","owcwwo....owwcwo",".owccwo..owccwo.","..oocwoooowcoo..","....ooyyyyoo....","...oyryyyyryo...","...oykyyyykyo...","....ooyyyyoo....","....ookkkkoo....","....ooydddyo....",".....ookkoo.....",".....ooydyo.....","......okko......",".......oo.......","................"],
+  hyper2:["................","................","................",".....oooooo.....","....ooyyyyoo....",".ooooyryyryoooo.","owwwoykyykyowwwo","owccwoyyyyowccwo",".ooccokkkkoocoo.","..oo.oyddyo.oo..",".....ookkoo.....",".....ooydyo.....","......okko......",".......oo.......","................","................"],
+  kobold:["..oo......oo..w.",".obbo....obbowgo",".obloooooobbowgo","..oblbbbbblbo.o.","..obbrbbbrbbo.d.","..oblbloolblo.d.","...oowllwloo..d.","....oobbbboo..d.","..ooorrrrrooo.d.",".obborrbrrobood.",".ob.orrrrro.bbd.","..o.obbbbbo.o.d.","....obboobo...d.","...obbo.obbo..d.","...oddo.oddo..o.","...ooo...ooo...."],
+  kobold2:["..oo......oo....",".obbo....obbo.w.",".obloooooobbowgo","..oblbbbbblbowgo","..obbrbbbrbbo.o.","..oblbloolblo.d.","...oowllwloo..d.","....oobbbboo..d.","..ooorrrrrooo.d.",".obborrbrrobood.",".oo.orrrrro.bbd.","....obbbbbo.o.d.","...obbo.obo...d.","...oddo.obbo..d.","...ooo..oddo..o.","........ooo....."],
+  eel:["......offo......",".....oflloo.....","....ooleeeoo....","...ooleyeeeeo...","...oleeeeeedo...","...oooddeeedo...",".......oeedffo..","......ooledoo...",".......oleedo...","......oleedoo...",".....oleedoo....","....oleedoo.....","....oeeedoo.....","..wwoeeedooww...",".w..ooodooo..w..","................"],
+  eel2:[".......offo.....","......oflloo....",".....ooleeeoo...","....ooleyeeeeo..","....oleeeeeedo..","....oooddeeedo..","........oeedffo.",".....ooleedoo...","....oleedoo.....",".....oleedoo....","......oleedo....",".....oleedoo....","....oeeedoo.....",".ww.oeeedoo.ww..","....ooodooo.....","................"],
+  zombie:[".....oooooo.....","....olggggdo....","...olggggggdo...","...ogkrggkrgo...","...ogkkggkkgo...","...odggkkggdo...","....oodggdoo....","..ooooppppooo...",".olggoppppgglo..",".ogddoppPppddo..",".ooo.opPPppo.o..",".....opPPppo....","....opPo.oPpo...","....odgo.odgo...","...odggo.odggo..","...oooo...oooo.."],
+  zombie2:[".....oooooo.....","....olggggdo....","...olggggggdo...","...ogkrggkrgo...","...ogkkggkkgo...","...odggkkggdo...","....oodggdoo....","..ooooppppooo...",".ogddoppppgdlo..",".ooo.oppPppggo..",".....opPPppo.o..","....opPPPppo....","....odgo.oPpo...","...odggo.odgo...","...oooo..odggo..",".........oooo..."],
+  skeleton:[".....oooooo...s.","....owwwwwgo.osb","...owwwwwwwgoosb","...owkrwwkrwoosb","...owkkwwkkwoosb","....owwkwwwo.osb","....owkwkwwo..o.",".....oowwoo...y.","...oowwwwwwoo.o.","..owgowkwwogwwo.","..ow.owkwwow.oo.","..oo.oowwwoo....",".....owwoowwo...","....owgo..owgo..","...owggo..owggo.","...oooo....oooo."],
+  skeleton2:[".....oooooo.....","....owwwwwgo..s.","...owwwwwwwgoosb","...owkrwwkrwoosb","...owkkwwkkwoosb","....owwkwwwo.osb","....owkwkwwo.osb",".....oowwoo...o.","...oowwwwwwoo.y.","..owgowkwwogwwo.","..oo.owkwwow.oo.",".....oowwwoo....","....owgo.owwo...","...owggo..owgo..","...oooo...owggo.","..........oooo.."],
+  knight:["...oo.orro.oo.l.","..olooaRRaoolola","..olllaaaaallola","...ooalddlaoo.la","...oaadrrdaao.la","...oalddddlao.la","....ooaaaaao..y.","..olaoayyaaaloa.",".olllaaaaaalalo.",".oR.oaaayaaa.ao.",".oR.oaaaaaaaoo..",".oR.oaaaddaa....","..o.oalaoalao...","....oadao.adao..","...oodddo.odddo.","...ooooo..ooooo."],
+  knight2:["...oo.orro.oo...","..olooaRRaool.l.","..olllaaaaallola","...ooalddlaoo.la","...oaadrrdaao.la","...oalddddlao.la","....ooaaaaao..la","..olaoayyaaalo.y",".olllaaaaaalalo.",".oR.oaaayaaa.ao.",".oR.oaaaaaaaoo..",".oR.oaaaddaa....","..o.oadaoalao...","...oodddo.adao..","...ooooo..odddo.","..........ooooo."],
+  wizard:[".......ooo...o..","......opllo.oco.",".....oplpppoocwo","....oplppppooco.","...oplpppppo.ob.",".oooyyyyyyyooob.","ooookkkkkkkooob.","..okyykkyyko.ob.","....okkkkko..ob.","...ooplpppoooob.","..oplpppppppoob.","..oppppyppppbob.","..oppppypppp.ob.",".odppppyppppdob.",".odddddydddddob.",".ooooooooooooo.."],
+  wizard2:[".......ooo...w..","......opllo.oco.",".....oplpppoowco","....oplppppooco.","...oplpppppo.ob.",".oooyyyyyyyooob.","ooookkkkkkkooob.","..okyykkyyko.ob.","....okkkkko..ob.","...ooplpppoooob.","..oplpppppppoob.","..oppppyppppbob.",".odppppypppp.ob.",".odppppyppppdob.",".odddddydddddob.",".ooooooooooooo.."],
+  vampire:["....oooooooo....","...okkkkkkkko...","..okksskksskko..","..oksrssssrsko..","..okssssssssko..",".oorksswwsskrro.","orRrkoSssSokrrRo","orRrkoywwyokrrRo","orRrkdkwwkdkrrRo","orRrkdkkkkdkrrRo","orRrkdkkkkdkrrRo",".orRkdkkkkdkrRo.",".orRkdk..kdkrRo.","..orkdk..kdkro..","..ookko..okkoo..","....ooo..ooo...."],
+  vampire2:["....oooooooo....","...okkkkkkkko...","..okksskksskko..","..oksrssssrsko..","..okssssssssko..","oorkksswwsskkroo","orRrkoSssSokrrRo","orRrkoywwyokrrRo","orRrkdkwwkdkrrRo","orRrkdkkkkdkrrRo",".orRkdkkkkdkrRo.",".orRkdkkkkdkrRo.","..orkdk..kdkro..","..orkdk..kdkro..","...okko..okko...","...oooo..oooo..."],
+  fairy:[".bb...oooo...bb.","bcwb.ohhhho.bwcb","bwwbohhsshhobwwb",".bwwbosessobwwb.","..bwboosssobwbb.","..bcbooppoobcb..",".bwwboppppobwwb.","..bb.oppppo.bb..",".....oppPpo.....","....opppPppo....","....opPppPpo....",".....ooppoo.....","......os.so.....","......oo.oo.....","................","................"],
+  fairy2:["......oooo......",".....ohhhho.....","..b.ohhsshh.b...",".bcwosessoswcb..","bwwwboosssobwwwb","bwwwbooppoobwwwb",".bwwboppppobwwb.","..bb.oppppo.bb..",".....oppPpo.....","....opppPppo....","....opPppPpo....",".....ooppoo.....",".....os..so.....",".....oo..oo.....","................","................"],
+  chest:["................","................","..oooooooooooo..",".oywwyyyyyyyyYo.",".oyllbbbbbbllYo.",".oybbbbbbbbbbYo.",".oyddddddddddYo.",".oyyyyywwyyyyYo.",".oooooooooooooo.",".oybbboyyobbbyo.",".oybbboyyobbbyo.",".oybbboooobbbyo.",".oyddddddddddYo.",".oyYYYYYYYYYYYo.","..oooooooooooo..","................"],
+  dragon:["..........oo........oo..........",".........owgo......ogwo.........","..........owgoooooogwo..........",".woo.......owollllowo.......oow.",".olrooMM....odlllldo....MMoorlo.",".mMMlrooMM.odrllllrdo.MMoorlMMm.","oMMmMMlromodoodrrdoodomorlMMmMMo","oMmMdmMMloodyworrowydoolMMmdMmMo","omMMdMMmMrodrrllllrrdorMmMMdMMmo","oMMmdMmMdmlodofrrfodolmdMmMdmMMo",".omMdmMMdMModwowwowdoMMdMMmdMmo.",".oMMmdMmdMmMoowoowooMmMdmMdmMMo.","..omMdmMdmModdddddddoMmdMmdMmo..","..oMMmMMdModlrrrrrrldoMdMMmMMo..","...omMMmModlrYYYYYYrldoMmMMmo...","....oMmMModlrYyyyyYrldoMMmMo....",".....oMMorllrYYYYYYrllroMMo.....","......oorrdlrYyyyyYrldrroo......",".......odrdlrYYYYYYrldrdo.......","......owdworrYyyyyYrrowdwo......",".......owoodrYYYYYYrdoowo.......","..........odrYyyyyYrdo....dd....","..........odrYYYYYYrdo...drrdo..",".........orldYyyyyYdlro.droorwo.",".........orrdYYYYYYdrrodro..oo..","........orrdodrrrrdodrroo.......","........odrdoooooooodrdo........",".......orrddo......oddrro.......","......owdwdwo......owdwdwo......",".......ooooo........ooooo.......","................................","................................"],
+  dragon2:["..........oo........oo..........",".........owgo......ogwo.........","..........owgoooooogwo..........","...........owollllowo...........","............odlllldo............","...........odrllllrdo...........","..........odoodrrdoodo..........","..........odyworrowydo..........","..........odrrllllrrdo..........","....MMmooorodofrrfodorooomMM....","..mMooolrlModwfwwfwdoMlrloooMm..","omoorlrmMMmMoowyywooMmMMmrlroomo","worlMMmMdmModdddddddoMmdMmMMlrow","olmMMdMMdModlrrrrrrldoMdMMdMMmlo","omMMmdMmdodlrYYYYYYrldodmMdmMMmo","oMMmMdmMdodlrYyyyyYrldodMmdMmMMo",".omMMdMMorllrYYYYYYrllroMMdMMmo.",".oMMmdMorrdlrYyyyyYrldrroMdmMMo.","..omMMmodrdlrYYYYYYrldrdomMMmo..","..oMMmowdworrYyyyyYrrowdwomMMo..","...omMMowoodrYYYYYYrdoowoMMmo...","....oMmMo.odrYyyyyYrdo.oMmMo....",".....ooo.orlrYYYYYYrlro.ooo.....",".........orrdYyyyyYdrro..dd.....","........orrddYYYYYYddrrodrrd....","........odrdodrrrrdodrdoroordo..",".......orrddooooooooddrro..orwo.","......owdwdwo......owdwdwo..oo..",".......ooooo........ooooo.......","................................","................................","................................"],
 };
-const PAL_PLAYER={h:'#d9d9e3',s:'#f1c27d',b:'#3567d6',a:'#a5c0ff',k:'#7a4a22'};
+const PAL_PLAYER={"o":"#141824","h":"#e2e8f0","H":"#94a3b8","c":"#ef4444","C":"#991b1b","s":"#f5c694","S":"#c98f5c","e":"#1e293b","b":"#2563eb","B":"#1d4ed8","d":"#1e3a8a","a":"#93c5fd","y":"#facc15","k":"#854d0e","K":"#451a03","w":"#ffffff"};
 function mkCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
-function makeSprite(rows,pal,scale=2){const h=rows.length,w=rows[0].length,c=mkCanvas(w*scale,h*scale),g=c.getContext('2d');for(let y=0;y<h;y++)for(let x=0;x<w;x++){const ch=rows[y][x];if(ch&&ch!=='.'&&pal[ch]){g.fillStyle=pal[ch];g.fillRect(x*scale,y*scale,scale,scale)}}return c}
+function makeSprite(rows,pal,scale=1){const h=rows.length,w=rows[0].length,c=mkCanvas(w*scale,h*scale),g=c.getContext('2d');for(let y=0;y<h;y++)for(let x=0;x<w;x++){const ch=rows[y][x];if(ch&&ch!=='.'&&pal[ch]){g.fillStyle=pal[ch];g.fillRect(x*scale,y*scale,scale,scale)}}return c}
 function flashOf(c){const d=mkCanvas(c.width,c.height),g=d.getContext('2d');g.drawImage(c,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#fff';g.fillRect(0,0,d.width,d.height);return d}
 const IMG={};
 function buildImages(){
   const p=r=>makeSprite(SPR[r],PAL_PLAYER);
   IMG.player={down:[p('pD1'),p('pD2')],up:[p('pU1'),p('pU2')],side:[p('pS1'),p('pS2')]};
   for(const k in ET){const d=ET[k];const f=[makeSprite(SPR[d.spr],d.pal)];if(SPR[d.spr+'2'])f.push(makeSprite(SPR[d.spr+'2'],d.pal));IMG[k]={f,w:f.map(flashOf)}}
-  IMG.fairy=makeSprite(SPR.fairy,{w:'#bfe9ff',p:'#ff9ad5',s:'#ffe0c0'});
-  IMG.chest=makeSprite(SPR.chest,{k:'#2b1a0a',y:'#f5c542',b:'#a0522d'});
+  IMG.fairy=[makeSprite(SPR.fairy,{"o":"#3b1d4a","w":"#ffffff","c":"#a5f3fc","b":"#38bdf8","h":"#fde047","s":"#ffe4c4","p":"#f472b6","P":"#db2777","e":"#1e293b"}),makeSprite(SPR.fairy2,{"o":"#3b1d4a","w":"#ffffff","c":"#a5f3fc","b":"#38bdf8","h":"#fde047","s":"#ffe4c4","p":"#f472b6","P":"#db2777","e":"#1e293b"})];
+  IMG.chest=makeSprite(SPR.chest,{"o":"#1c0f05","b":"#a1551c","l":"#d4863c","d":"#5e2d0a","y":"#facc15","Y":"#b45309","w":"#fef9c3"});
 }
 
 // ================= タイル描画 =================
@@ -629,7 +636,7 @@ function render(){
     else ctx.drawImage(tileImg(t,frame),lx*TS,ly*TS);
   }
   // 妖精
-  for(const p of pickups){const bob=Math.sin(now/180+p.i)*2;ctx.fillStyle='rgba(255,154,213,0.25)';ctx.beginPath();ctx.arc((p.x-ox)*TS+8,(p.y-oy)*TS+8,8+Math.sin(now/120)*1.5,0,7);ctx.fill();drawSpr(IMG.fairy,(p.x-ox)*TS,(p.y-oy)*TS-2+bob,Math.floor(now/250)%2)}
+  for(const p of pickups){const bob=Math.sin(now/180+p.i)*2;ctx.fillStyle='rgba(255,154,213,0.25)';ctx.beginPath();ctx.arc((p.x-ox)*TS+8,(p.y-oy)*TS+8,8+Math.sin(now/120)*1.5,0,7);ctx.fill();drawSpr(IMG.fairy[Math.floor(now/220+p.i)%2],(p.x-ox)*TS,(p.y-oy)*TS-2+bob,0)}
   // キャラ (y順)
   const list=enemies.map(e=>({y:lerp(e.fy,e.y,e.t)+e.size-1,e}));
   list.push({y:lerp(P.fy,P.y,P.t),p:1});
@@ -666,10 +673,12 @@ function drawPlayer(ox,oy){
   if(P.inv>0&&Math.floor(now/60)%2)return;
   const set=P.dir==='up'?'up':P.dir==='down'?'down':'side',flip=P.dir==='left',anim=P.moving?P.anim:0;
   const o=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(px+(flip?16-x-w:x),py+y,w,h)};
-  if(G.items.shield&&P.dir!=='up'){o(0,7,4,6,'#1e3a8a');o(1,8,2,4,'#60a5fa')}
+  const drawShield=()=>{o(0,7,5,6,'#141824');o(1,13,3,1,'#141824');o(1,8,3,4,'#2563eb');o(2,12,1,1,'#2563eb');o(1,8,1,3,'#93c5fd');o(2,9,1,2,'#facc15')};
+  const drawSword=()=>{o(13,0,2,9,'#141824');o(14,1,1,7,'#cbd5e1');o(13,1,1,7,'#ffffff');o(11,8,5,2,'#141824');o(12,8,3,1,'#facc15');o(13,9,2,3,'#78350f');o(13,11,2,1,'#facc15')};
+  if(G.items.shield&&P.dir!=='up')drawShield();
   drawSpr(IMG.player[set][anim],px,py,flip);
-  if(G.items.sword){o(13,1,2,8,'#e5e7eb');o(13,1,1,8,'#ffffff');o(11,9,6,1,'#f5c542');o(13,10,2,2,'#7a4a22')}
-  if(G.items.shield&&P.dir==='up'){o(0,7,4,6,'#1e3a8a');o(1,8,2,4,'#60a5fa')}
+  if(G.items.sword)drawSword();
+  if(G.items.shield&&P.dir==='up')drawShield();
 }
 function drawDark(px,py){
   const r=G.items.lamp?80:24;
