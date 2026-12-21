@@ -1172,13 +1172,177 @@ function drawDark(px,py){
   ctx.drawImage(dark,0,0);
 }
 
-let titleMap=null;
+let titleStars=null,titleSkyCache=null;
+function buildTitleStatic(){
+  const c=mkCanvas(VW,VH),g=c.getContext('2d');
+  // 1. PC-88 / 16-bit風ディザリング黄昏空 (y=0..122)
+  const bands=[
+    [0,  '#070a1c'],[22,'#0d1433'],[44,'#19204d'],[66,'#2d2158'],
+    [84, '#4c2659'],[99,'#7d3450'],[111,'#b55442'],[118,'#de8247']
+  ];
+  for(let y=0;y<124;y++){
+    let bi=0;
+    while(bi+1<bands.length&&y>=bands[bi+1][0])bi++;
+    const colA=bands[bi][1];
+    const colB=bi+1<bands.length?bands[bi+1][1]:colA;
+    const y0=bands[bi][0],y1=bi+1<bands.length?bands[bi+1][0]:124;
+    const t=(y-y0)/Math.max(1,y1-y0);
+    g.fillStyle=colA;g.fillRect(0,y,VW,1);
+    if(t>0.62&&colB!==colA){
+      g.fillStyle=colB;
+      const step=t>0.82?2:4,off=(y&1)*(step>>1);
+      for(let x=off;x<VW;x+=step)g.fillRect(x,y,1,1);
+    }
+  }
+
+  // 2. 満月と淡い光輪 (右上の空・魔竜と重ならない位置)
+  const mx=286,my=32;
+  g.fillStyle='rgba(254,243,199,0.08)';g.beginPath();g.arc(mx,my,26,0,7);g.fill();
+  g.fillStyle='rgba(254,243,199,0.16)';g.beginPath();g.arc(mx,my,17,0,7);g.fill();
+  g.fillStyle='#fef3c7';g.beginPath();g.arc(mx,my,11,0,7);g.fill();
+  g.fillStyle='#ffffff';g.fillRect(mx-5,my-6,5,3);g.fillRect(mx-7,my-3,3,4);
+  g.fillStyle='#e5cf93';g.fillRect(mx+2,my-2,4,3);g.fillRect(mx-1,my+4,5,3);g.fillRect(mx+4,my+2,2,3);
+
+  // 3. 遠景の山脈シルエット (2層)
+  const mtn1=(x)=>116-Math.round(Math.sin(x*0.025)*14+Math.sin(x*0.067+1)*9+Math.cos(x*0.013)*8);
+  g.fillStyle='#1f1a3d';
+  for(let x=0;x<VW;x++){const y=mtn1(x);g.fillRect(x,y,1,124-y)}
+  const mtn2=(x)=>120-Math.round(Math.sin(x*0.038+2.2)*10+Math.cos(x*0.085)*6);
+  g.fillStyle='#14132b';
+  for(let x=0;x<VW;x++){const y=mtn2(x);g.fillRect(x,y,1,124-y)}
+
+  // 4. 魔竜の島＆ゴシック古城シルエット (右寄り x=204..292)
+  const rect=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
+  // 岩礁島
+  rect(198,116,98,8,'#0e0e1f');rect(206,110,82,8,'#131229');rect(214,104,66,8,'#191733');
+  rect(218,104,20,2,'#3c2d52');rect(256,108,18,2,'#3c2d52');
+  // 城本体
+  rect(222,82,50,24,'#0d0e1e');rect(225,84,44,20,'#17162e');
+  // 左右の尖塔
+  rect(214,72,12,34,'#0d0e1e');rect(216,74,8,30,'#1c1a36');
+  rect(268,72,12,34,'#0d0e1e');rect(270,74,8,30,'#1c1a36');
+  // 中央主塔
+  rect(238,60,18,46,'#0c0d1c');rect(240,62,14,42,'#1e1c3a');
+  // 尖がり屋根
+  const spire=(cx,topY,halfW,h,col)=>{g.fillStyle=col;for(let i=0;i<h;i++){const w=Math.max(1,Math.round(halfW*2*i/h));g.fillRect(cx-(w>>1),topY+i,w,1)}};
+  spire(220,58,7,14,'#14122a');spire(274,58,7,14,'#14122a');spire(247,42,10,18,'#121026');
+  // 城壁の凹凸 (銃眼)
+  for(let x=222;x<=268;x+=6)rect(x,79,3,3,'#0d0e1e');
+  // 暖かい窓明かり＆赤い城門
+  for(const [wx,wy] of [[219,80],[219,90],[273,80],[273,90],[245,69],[248,69],[245,78],[248,78],[232,89],[260,89]]){
+    rect(wx,wy,2,4,'#f59e0b');rect(wx,wy,1,2,'#fef08a');
+  }
+  rect(244,96,6,8,'#7f1d1d');rect(245,98,4,6,'#ef4444');rect(246,100,2,4,'#fde047');
+
+  // 5. 湖のベースグラデーション (y=124..192)
+  for(let y=124;y<VH;y++){
+    const t=(y-124)/(VH-124);
+    g.fillStyle=t<0.22?'#2c1f47':t<0.5?'#171c40':t<0.78?'#0e1533':'#090d22';
+    g.fillRect(0,y,VW,1);
+  }
+  // 城の逆さ影 (湖面)
+  g.fillStyle='rgba(8,10,24,0.55)';
+  g.fillRect(216,124,62,16);g.fillRect(236,140,22,12);
+
+  // 6. 手前の岩崖シルエット (左前景 x=0..108)
+  for(let y=120;y<VH;y++){
+    const edge=Math.round(92+(y-120)*0.32+Math.sin(y*0.18)*4);
+    g.fillStyle='#0c1120';g.fillRect(0,y,edge,1);
+    g.fillStyle='#192238';g.fillRect(Math.max(0,edge-10),y,7,1);
+  }
+  // 崖の上の草縁＆松シルエット
+  for(let x=0;x<92;x++){
+    const gy=118+Math.round(Math.sin(x*0.09)*2);
+    g.fillStyle='#143022';g.fillRect(x,gy,1,5);
+    g.fillStyle='#245735';g.fillRect(x,gy,1,2);
+  }
+  // 左端のシルエット松の木
+  spire(16,84,12,24,'#0c1a1c');spire(16,96,15,24,'#0a1518');rect(14,116,4,6,'#080e12');
+  spire(34,94,8,16,'#0e1f22');spire(34,104,10,16,'#0b181b');rect(33,117,3,5,'#080e12');
+
+  titleSkyCache=c;
+  const R=mulberry32(7777);
+  titleStars=[];
+  for(let i=0;i<36;i++)titleStars.push({x:R()*VW|0,y:4+(R()*74|0),p:R()*6.28,big:R()<0.25});
+}
+
 function drawTitleBg(){
-  if(!titleMap){const sv=G;G=newState();titleMap=buildWorld();G=sv}
-  const frame=Math.floor(now/500)%2,off=(now/120)%(SW*3),ox=Math.floor(off),sub=(off-ox)*TS;
-  for(let ly=0;ly<SH;ly++)for(let lx=0;lx<=SW;lx++){
-    const tx=(20+ox+lx)%100,ty=24+ly,t=getT(titleMap,tx,ty);
-    drawTile(ctx,titleMap,tx,ty,Math.round(lx*TS-sub),ly*TS,frame,t<0?T.GRASS:t);
+  if(!titleSkyCache)buildTitleStatic();
+  ctx.drawImage(titleSkyCache,0,0);
+
+  // 1. きらめく星々
+  for(const s of titleStars){
+    const b=0.35+0.65*Math.sin(now/420+s.p);
+    ctx.fillStyle=`rgba(255,250,220,${b.toFixed(2)})`;
+    ctx.fillRect(s.x,s.y,1,1);
+    if(s.big&&b>0.75){
+      ctx.fillStyle=`rgba(186,230,253,${(b*0.5).toFixed(2)})`;
+      ctx.fillRect(s.x-1,s.y,3,1);ctx.fillRect(s.x,s.y-1,1,3);
+    }
+  }
+
+  // 2. ゆっくり流れるピクセル雲
+  ctx.fillStyle='rgba(196,181,253,0.13)';
+  for(let i=0;i<4;i++){
+    const cx=((now*(0.008+i*0.002)+i*95)%(VW+80))-40;
+    const cy=24+i*16;
+    ctx.fillRect(Math.round(cx),cy,34+i*6,3);
+    ctx.fillRect(Math.round(cx)+6,cy-2,20+i*4,2);
+  }
+
+  // 3. 湖面の月光＆城の灯りの揺らめき
+  for(let i=0;i<14;i++){
+    const y=126+i*4;
+    const sway=Math.round(Math.sin(now/340+i*0.9)*3);
+    // 月の反射
+    const mw=Math.max(4,18-i);
+    ctx.fillStyle=i%2?'rgba(254,243,199,0.28)':'rgba(253,224,71,0.18)';
+    ctx.fillRect(286-(mw>>1)+sway,y,mw,1);
+    // 城門の赤い反射
+    if(i<8){
+      ctx.fillStyle='rgba(248,113,113,0.25)';
+      ctx.fillRect(243+sway,y,8,1);
+    }
+    // 全体のさざ波
+    const wx=((i*47+Math.floor(now/180)*3)%210)+105;
+    ctx.fillStyle='rgba(147,197,253,0.18)';
+    ctx.fillRect(wx,y+1,10,1);
+  }
+
+  // 4. 城の上空を舞う魔竜ヴァルガ (ロゴ・月と重ならない位置)
+  const dImg=IMG.dragon.f[Math.floor(now/420)%2];
+  const dx=246+Math.round(Math.sin(now/1100)*6),dy=48+Math.round(Math.cos(now/650)*3);
+  ctx.save();ctx.globalAlpha=0.94;
+  ctx.drawImage(dImg,dx,dy);
+  ctx.restore();
+
+  // 5. 崖の上に立つ勇者 (16x16、城を見つめる)
+  const hx=56,hy=104;
+  ctx.fillStyle='rgba(0,0,0,0.45)';ctx.fillRect(hx+2,hy+15,12,2);
+  drawSpr(IMG.player.side[0],hx,hy,false);
+  // 剣を構えて佇む
+  ctx.fillStyle='#141824';ctx.fillRect(hx+13,hy+1,2,9);
+  ctx.fillStyle='#ffffff';ctx.fillRect(hx+13,hy+2,1,7);
+  ctx.fillStyle='#cbd5e1';ctx.fillRect(hx+14,hy+2,1,7);
+  ctx.fillStyle='#facc15';ctx.fillRect(hx+11,hy+9,5,1);
+
+  // 6. 夜空を優雅に舞う3人の妖精 (120度間隔の同期軌道で重ならない)
+  const fairyCols=['#ff9ad5','#67e8f9','#fde047'];
+  const fi=Math.floor(now/200)%2;
+  for(let i=0;i<3;i++){
+    const ang=now/1350+i*(Math.PI*2/3);
+    const fx=Math.round(142+Math.cos(ang)*32);
+    const fy=Math.round(98+Math.sin(ang)*14);
+    const col=fairyCols[i];
+    for(let k=1;k<=3;k++){
+      const pa=ang-k*0.18;
+      ctx.fillStyle=col;ctx.globalAlpha=0.45-k*0.12;
+      ctx.fillRect(Math.round(142+Math.cos(pa)*32)+7,Math.round(98+Math.sin(pa)*14)+7,2,2);
+    }
+    ctx.globalAlpha=0.22;ctx.fillStyle=col;
+    ctx.beginPath();ctx.arc(fx+8,fy+8,9,0,7);ctx.fill();
+    ctx.globalAlpha=1;
+    drawSpr(IMG.fairy[fi],fx,fy,Math.sin(ang)>0);
   }
 }
 
@@ -1231,18 +1395,59 @@ function buildMinimap(){
 
 // ================= オーバーレイ =================
 const ov=$('overlay');
-function hideOverlay(){ov.style.display='none';$('frame').focus({preventScroll:true})}
-function showOverlay(html){ov.innerHTML=html;ov.style.display='flex'}
+function hideOverlay(){ov.classList.remove('title-mode');ov.style.display='none';$('frame').focus({preventScroll:true})}
+function showOverlay(html,isTitle=false){ov.classList.toggle('title-mode',isTitle);ov.innerHTML=html;ov.style.display='flex'}
 const btnCls='gbtn ov-btn';
+
+const TITLE_LOGO_SVG=`
+<svg class="title-logo" viewBox="0 0 420 96" xmlns="http://www.w3.org/2000/svg" aria-label="VALHYDE">
+  <defs>
+    <linearGradient id="vg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fffbeb"/>
+      <stop offset="32%" stop-color="#fde047"/>
+      <stop offset="68%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#7c2d12"/>
+    </linearGradient>
+    <linearGradient id="blade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="18%" stop-color="#e2e8f0"/>
+      <stop offset="50%" stop-color="#ffffff"/>
+      <stop offset="82%" stop-color="#94a3b8"/>
+      <stop offset="100%" stop-color="#334155"/>
+    </linearGradient>
+  </defs>
+  <!-- 背後を貫く装飾剣 -->
+  <polygon points="18,48 56,42 384,45 404,48 384,51 56,54" fill="url(#blade)" stroke="#0f172a" stroke-width="2"/>
+  <rect x="64" y="34" width="7" height="28" rx="2" fill="#facc15" stroke="#451a03" stroke-width="2"/>
+  <circle cx="67.5" cy="48" r="4.5" fill="#ef4444" stroke="#451a03" stroke-width="1.5"/>
+  <!-- 上部の紋章と3つの宝石 -->
+  <path d="M160,16 L210,7 L260,16 L210,22 Z" fill="#1e1b4b" stroke="#facc15" stroke-width="1.5"/>
+  <polygon points="190,14 195,9 200,14 195,19" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1"/>
+  <polygon points="205,13 210,7 215,13 210,19" fill="#fde047" stroke="#713f12" stroke-width="1"/>
+  <polygon points="220,14 225,9 230,14 225,19" fill="#f87171" stroke="#7f1d1d" stroke-width="1"/>
+  <!-- タイトル文字 (影＋金属グラデーション) -->
+  <text x="210" y="72" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="56" font-weight="900" letter-spacing="8" fill="#1e0b05" stroke="#1e0b05" stroke-width="9" stroke-linejoin="round" transform="translate(0,3)">VALHYDE</text>
+  <text x="210" y="72" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="56" font-weight="900" letter-spacing="8" fill="url(#vg)" stroke="#451a03" stroke-width="2.5" stroke-linejoin="round">VALHYDE</text>
+  <!-- 下部の飾りライン -->
+  <path d="M96,84 L198,84 L210,90 L222,84 L324,84" fill="none" stroke="#facc15" stroke-width="1.6" opacity="0.85"/>
+  <circle cx="210" cy="84" r="2.5" fill="#fef08a"/>
+</svg>`;
 
 function showTitle(){
   state='title';
+  const hasSave=Boolean(getSave());
   showOverlay(`
-    <div class="ov-title">VALHYDE</div>
-    <div class="ov-sub">ヴァルハイド ～三人の妖精と三つの宝石～</div>
-    <p class="ov-story">魔竜ヴァルガの呪いにより、王女リーナは三人の妖精に姿を変えられ、三つの宝石も奪われた。<br>勇者よ、村を拠点に世界を巡り、妖精と宝石を集めて魔竜を討て!</p>
-    <div class="ov-btns"><button id="oNew" class="${btnCls}">はじめから</button><button id="oCont" class="${btnCls}" ${getSave()?'':'disabled style="opacity:.4"'}>つづきから</button></div>
-    <div class="ov-hint">移動: 矢印/WASD ・ 攻守: Space ・ 射撃: X ・ 魔法: C/V ・ ヒント: H</div>`);
+    <div class="title-top">
+      ${TITLE_LOGO_SVG}
+      <div class="title-sub">── ヴァルハイド　三人の妖精と三つの宝石 ──</div>
+    </div>
+    <div class="title-bottom">
+      <div class="title-menu">
+        <button id="oNew" class="tbtn"><span class="cur">▶</span>はじめから</button>
+        <button id="oCont" class="tbtn" ${hasSave?'':'disabled'}><span class="cur">▶</span>つづきから</button>
+      </div>
+      <div class="title-foot">ACTIVE RPG  ・  ARROW / WASD: 移動  ・  SPACE: 攻守  ・  X: 射撃  ・  C/V: 魔法</div>
+    </div>`,true);
   $('oNew').onclick=()=>{initAudio();startNew()};
   $('oCont').onclick=()=>{initAudio();load()};
 }

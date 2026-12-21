@@ -55,6 +55,18 @@
   .help{font-size:12px;color:#9aa0b8;line-height:1.6}
   .help summary{cursor:pointer}
   .help ul{margin:4px 0 0;padding-left:20px}
+  #overlay.title-mode{background:linear-gradient(180deg,rgba(6,8,20,.28) 0%,rgba(6,8,20,0) 42%,rgba(5,7,18,.15) 68%,rgba(5,7,18,.82) 100%);justify-content:space-between;padding:10px 14px 12px;overflow:hidden}
+  .title-top{display:flex;flex-direction:column;align-items:center;width:100%;pointer-events:none}
+  .title-logo{width:min(92%,460px);height:auto;filter:drop-shadow(0 4px 10px rgba(0,0,0,.85))}
+  .title-sub{margin-top:-2px;padding:2px 12px;border-radius:999px;background:rgba(8,11,26,.65);border:1px solid rgba(250,204,21,.35);color:#fde68a;font-size:11px;letter-spacing:.14em;text-shadow:0 1px 3px #000}
+  .title-bottom{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
+  .title-menu{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .tbtn{position:relative;padding:7px 20px;font-size:13px;font-weight:700;letter-spacing:.12em;color:#fef3c7;background:linear-gradient(180deg,rgba(26,31,56,.88),rgba(12,15,30,.94));border:1px solid #b48a2c;border-radius:4px;box-shadow:0 2px 10px rgba(0,0,0,.7),inset 0 1px 0 rgba(254,240,138,.3);cursor:pointer;transition:transform .08s,border-color .12s,box-shadow .12s}
+  .tbtn:hover:not(:disabled){border-color:#fde047;color:#fff;box-shadow:0 0 14px rgba(250,204,21,.45),inset 0 1px 0 rgba(255,255,255,.5);transform:translateY(-1px)}
+  .tbtn:active:not(:disabled){transform:translateY(0)}
+  .tbtn:disabled{opacity:.38;cursor:default}
+  .tbtn .cur{color:#facc15;margin-right:4px}
+  .title-foot{font-size:10px;color:rgba(218,226,255,.78);letter-spacing:.06em;text-shadow:0 1px 2px #000}
   .ov-title{color:#ffd54a;font-size:28px;font-weight:700;letter-spacing:.25em;text-shadow:3px 3px 0 #7a3b00}
   .ov-sub{color:#9ad0ff;font-size:12px;margin-top:4px}
   .ov-story{display:none;font-size:12px;line-height:1.6;margin:10px 0 0;max-width:460px;color:#ddd}
@@ -73,6 +85,10 @@
   .shop-desc{color:#9aa0b8;font-size:11px}
   .shop-buy{padding:4px 10px;font-size:12px;flex-shrink:0}
   @media(min-width:640px){
+    #overlay.title-mode{padding:16px 20px 18px}
+    .title-sub{font-size:12px}
+    .tbtn{padding:8px 26px;font-size:14px}
+    .title-foot{font-size:11px}
     .ov-title{font-size:44px}
     .ov-sub,.ov-text{font-size:14px}
     .ov-story{display:block}
