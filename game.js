@@ -976,14 +976,14 @@ function render(){
     const x=ox+lx,y=oy+ly,t=getT(m,x,y);
     if(t===T.CHEST||t===T.LOCKED_CHEST){
       const c=CHESTS.find(c=>c.map===G.map&&c.x===x&&c.y===y);
-      ctx.drawImage(tileImg(c?c.base:T.GRASS,frame),lx*TS,ly*TS);
+      drawTile(ctx,m,x,y,lx*TS,ly*TS,frame,c?c.base:T.GRASS);
       ctx.drawImage(t===T.LOCKED_CHEST?IMG.lchest:IMG.chest,lx*TS,ly*TS);
     }else if(t===T.BEE_TREE){
       const wob=(Math.floor(now/240+x+y)%9===0)?1:0;
-      ctx.drawImage(tileImg(T.GRASS,frame),lx*TS,ly*TS);
-      ctx.drawImage(tileImg(T.BEE_TREE,frame),lx*TS+wob,ly*TS);
+      drawTile(ctx,m,x,y,lx*TS,ly*TS,frame,T.GRASS);
+      ctx.drawImage(tileImg(T.BEE_TREE,frame,x,y),lx*TS+wob,ly*TS);
     }else{
-      ctx.drawImage(tileImg(t,frame),lx*TS,ly*TS);
+      drawTile(ctx,m,x,y,lx*TS,ly*TS,frame);
     }
   }
 
@@ -1034,7 +1034,7 @@ function render(){
     if(it.p){drawPlayer(ox,oy);continue}
     const e=it.e,ex=(lerp(e.fx,e.x,e.t)-ox)*TS,ey=(lerp(e.fy,e.y,e.t)-oy)*TS,im=IMG[e.type],w=e.size*TS;
     if(e.disguised){
-      ctx.drawImage(tileImg(T.TREE,frame),Math.round(ex),Math.round(ey));
+      ctx.drawImage(tileImg(T.TREE,frame,e.x,e.y),Math.round(ex),Math.round(ey));
       if(e.type==='fairy_treant'&&Math.floor(now/300)%3===0){ctx.fillStyle='rgba(255,154,213,0.7)';ctx.fillRect(ex+7,ey+4,2,2)}
       if(searchTimer>0){ctx.strokeStyle='#fde047';ctx.strokeRect(ex+1,ey+1,14,14)}
       continue;
@@ -1177,8 +1177,8 @@ function drawTitleBg(){
   if(!titleMap){const sv=G;G=newState();titleMap=buildWorld();G=sv}
   const frame=Math.floor(now/500)%2,off=(now/120)%(SW*3),ox=Math.floor(off),sub=(off-ox)*TS;
   for(let ly=0;ly<SH;ly++)for(let lx=0;lx<=SW;lx++){
-    const t=getT(titleMap,(20+ox+lx)%100,24+ly);
-    ctx.drawImage(tileImg(t<0?T.GRASS:t,frame),lx*TS-sub,ly*TS);
+    const tx=(20+ox+lx)%100,ty=24+ly,t=getT(titleMap,tx,ty);
+    drawTile(ctx,titleMap,tx,ty,Math.round(lx*TS-sub),ly*TS,frame,t<0?T.GRASS:t);
   }
 }
 
