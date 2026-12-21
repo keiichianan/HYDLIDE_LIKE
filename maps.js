@@ -1,4 +1,4 @@
-// ================= 5x5 野外マップ・複数ダンジョン生成 (Phase 2) =================
+// ================= 5x5 野外マップ・複数ダンジョン・天空の浮島 (Phase 3) =================
 const CHESTS=[
   // フィールド宝箱
   {id:'cross',      map:'world',    x:15,y:14,item:'cross',      base:T.GRASS},
@@ -13,12 +13,52 @@ const CHESTS=[
   {id:'gem_red',    map:'world',    x:90,y:50,item:'gem_red',    base:T.GRASS},
   {id:'tome_flash', map:'world',    x:95,y:55,item:'tome_flash', base:T.GRASS,locked:1},
   {id:'flame_sword',map:'world',    x:97,y:4, item:'flame_sword',base:T.SAND},
-  // ダンジョン宝箱
+  // ダンジョン宝箱 (Phase 2)
   {id:'lamp',       map:'church',   x:34,y:5, item:'lamp',       base:T.FLOOR,spawnFlag:'vampireDead'},
   {id:'sword',      map:'wisp_cave',x:35,y:5, item:'sword',      base:T.FLOOR},
   {id:'key_cave',   map:'wisp_cave',x:35,y:7, item:'key',        base:T.FLOOR},
   {id:'shield',     map:'tunnel',   x:18,y:6, item:'shield',     base:T.FLOOR,spawnFlag:'ladyReward'},
   {id:'gem_blue',   map:'tunnel',   x:22,y:6, item:'gem_blue',   base:T.FLOOR,spawnFlag:'goldReward'},
+  // 幻の表裏迷宮 (Phase 3)
+  {id:'key_lab1',   map:'labyrinth',x:16,y:3, item:'key',        base:T.FLOOR},
+  {id:'sky_key',    map:'labyrinth',x:30,y:8, item:'sky_key',    base:T.FLOOR,realOf7:1},
+  {id:'gold_lab',   map:'labyrinth',x:16,y:15,gold:200,          base:T.FLOOR},
+  {id:'key_lab2',   map:'labyrinth',x:16,y:20,item:'key',        base:T.FLOOR},
+  {id:'sun_amulet', map:'labyrinth',x:36,y:19,item:'sun_amulet', base:T.FLOOR},
+  {id:'med_lab',    map:'labyrinth',x:36,y:15,item:'medicine',   base:T.FLOOR,hidden:1},
+  // 天空の塔 & 雲の浮島 (Phase 3)
+  {id:'gold_tower', map:'tower',    x:33,y:3, gold:250,          base:T.FLOOR},
+  {id:'key_tower',  map:'tower',    x:33,y:8, item:'key',        base:T.FLOOR},
+  {id:'med_sky',    map:'sky',      x:9, y:2, item:'medicine',   base:T.SKY_FLOOR},
+  {id:'sky_armor',  map:'sky',      x:30,y:2, item:'sky_armor',  base:T.SKY_FLOOR,spawnFlag:'madDragonDead'},
+];
+
+// 幻の表裏迷宮: 7宝箱のうち6つはダミー (SEARCHで見破れる!)
+const DUMMY_CHESTS=[
+  {id:'dum1',map:'labyrinth',x:26,y:3,base:T.FLOOR},
+  {id:'dum2',map:'labyrinth',x:30,y:3,base:T.FLOOR},
+  {id:'dum3',map:'labyrinth',x:34,y:3,base:T.FLOOR},
+  {id:'dum4',map:'labyrinth',x:30,y:6,base:T.FLOOR},
+  {id:'dum5',map:'labyrinth',x:26,y:8,base:T.FLOOR},
+  {id:'dum6',map:'labyrinth',x:34,y:8,base:T.FLOOR},
+];
+
+// 押せる人面岩 (1マス押し込むと隠し宝物庫への道が開く!)
+const FACE_ROCKS=[
+  {id:'fr_lab1',map:'labyrinth',x:15,y:3,tx:15,ty:2,dx:0,dy:-1,base:T.FLOOR},
+  {id:'fr_lab2',map:'labyrinth',x:33,y:18,tx:34,ty:18,dx:1,dy:0,base:T.FLOOR},
+];
+
+// 表裏切替スイッチ & エレベーター起動スイッチ
+const SWITCHES=[
+  {id:'sw_lab1', map:'labyrinth',x:6, y:6, kind:'mirror'},
+  {id:'sw_lab2', map:'labyrinth',x:13,y:6, kind:'mirror'},
+  {id:'sw_lab3', map:'labyrinth',x:36,y:5, kind:'mirror'},
+  {id:'sw_lab4', map:'labyrinth',x:5, y:18,kind:'mirror'},
+  {id:'sw_lab5', map:'labyrinth',x:11,y:18,kind:'mirror'},
+  {id:'sw_lab6', map:'labyrinth',x:24,y:18,kind:'mirror'},
+  {id:'sw_twr2', map:'tower',    x:26,y:5, kind:'mirror'},
+  {id:'sw_elev', map:'tower',    x:43,y:2, kind:'elevator'},
 ];
 
 const FAIRY_TREE={x:5,y:15};
@@ -41,15 +81,31 @@ const NPCS=[
 ];
 
 const SIGNS=[
-  {map:'world',x:47,y:7, text:'「天空の塔」── 古の封印で閉ざされている。(今後のアップデートで解放予定!)'},
-  {map:'world',x:42,y:31,text:'← 西: 始まりの草原・古い墓地 ／ 東: 東の草原・廃教会 →'},
-  {map:'world',x:68,y:41,text:'「砂漠への地下連絡道」── 岩山に囲まれた西の砂漠へ通じる。黄金と白銀の騎士に注意。'},
+  {map:'world',    x:47,y:7, text:'「天空の塔」── 古の封印を解くには「天空の鍵」が必要。鍵はローパーの森の『幻の表裏迷宮』にあるという。'},
+  {map:'world',    x:4, y:14,text:'「幻の表裏迷宮」── 水晶スイッチで表裏の壁が反転する。人面岩は正面から押せるぞ。'},
+  {map:'world',    x:42,y:31,text:'← 西: 始まりの草原・古い墓地 ／ 東: 東の草原・廃教会 →'},
+  {map:'world',    x:68,y:41,text:'「砂漠への地下連絡道」── 岩山に囲まれた西の砂漠へ通じる。黄金と白銀の騎士に注意。'},
+  {map:'labyrinth',x:23,y:5, text:'「七つの宝箱の試練」── 本物はたったひとつ! 偽物には亡霊が潜む。SEARCHで見破れ!'},
+  {map:'tower',    x:45,y:3, text:'「天空の昇降機」── 上の水晶を起動すれば、1Fと3Fを瞬時に行き来できる!'},
 ];
 
 const PORTALS=[
   // ウィスプの洞窟 ([0,0])
   {from:'world',    x:4, y:3,  to:'wisp_cave',tx:3, ty:6, dir:'right',msgDark:1,msg:'ウィスプの洞窟に入った! 壁をすり抜ける鬼火に気をつけろ!'},
   {from:'wisp_cave',x:2, y:6,  to:'world',    tx:4, ty:4, dir:'down', msg:'暗い森へ戻った。'},
+  // 幻の表裏迷宮 ([0,1] ローパーの森 北西)
+  {from:'world',    x:2, y:13, to:'labyrinth',tx:3, ty:2, dir:'right',msg:'幻の表裏迷宮に入った! 青と赤の水晶壁はスイッチで切り替わるぞ!'},
+  {from:'labyrinth',x:2, y:2,  to:'world',    tx:2, ty:14,dir:'down', msg:'ローパーの森へ戻った。'},
+  // 天空の塔 ([2,0] 天空の塔前)
+  {from:'world',    x:50,y:6,  to:'tower',    tx:10,ty:9, dir:'up',   msg:'天空の塔 1Fに入った! 最上階には雲の上の世界が広がっているという…'},
+  {from:'tower',    x:10,y:10, to:'world',    tx:50,ty:7, dir:'down', msg:'天空の塔の外に出た。'},
+  // 天空の塔 階段 (1F <-> 2F <-> 3F <-> 雲の浮島)
+  {from:'tower',    x:17,y:2,  to:'tower',    tx:23,ty:9, dir:'right',msg:'天空の塔 2Fへ上がった!'},
+  {from:'tower',    x:22,y:9,  to:'tower',    tx:16,ty:2, dir:'left', msg:'天空の塔 1Fへ降りた。'},
+  {from:'tower',    x:37,y:2,  to:'tower',    tx:43,ty:9, dir:'right',msg:'天空の塔 3Fへ上がった! 昇降機を起動すれば1Fと直通になるぞ!'},
+  {from:'tower',    x:42,y:9,  to:'tower',    tx:36,ty:2, dir:'left', msg:'天空の塔 2Fへ降りた。'},
+  {from:'tower',    x:50,y:2,  to:'sky',      tx:4, ty:6, dir:'right',msg:'雲の上の別世界「雲の浮島」に出た! 澄んだ空気が満ちている…!'},
+  {from:'sky',      x:3, y:6,  to:'tower',    tx:50,ty:3, dir:'down', msg:'天空の塔 3Fへ戻った。'},
   // ヴァンパイアの廃教会 ([4,2])
   {from:'world',    x:90,y:29, to:'church',   tx:3, ty:6, dir:'right',msg:'ヴァンパイアの廃教会に入った…不気味な気配が漂う。'},
   {from:'church',   x:2, y:6,  to:'world',    tx:90,ty:30,dir:'down', msg:'廃教会の外に出た。'},
@@ -82,14 +138,14 @@ function buildWorld(){
   path(m,[[10,11],[10,7],[4,7],[4,4]],T.GRASS);
   path(m,[[10,7],[19,7]],T.GRASS);
   rect(m,3,2,5,2,T.ROCK);setT(m,3,3,T.ROCK);setT(m,5,3,T.ROCK);setT(m,4,3,T.CAVE);setT(m,4,4,T.GRASS);
-  // [1,0] 北の岩山 (枯れ木 -> 炎の剣)
+  // [1,0] 北の岩山 (枯れ木 -> 力の腕輪)
   region(m,20,1,39,4,()=>R()<0.7?T.ROCK:T.GRASS);
   region(m,20,5,39,6,(x,y,v)=>R()<0.25?T.ROCK:v);
   rect(m,20,7,21,7,T.GRASS);
   rect(m,23,1,27,4,T.ROCK);rect(m,24,2,26,3,T.GRASS);setT(m,25,4,T.DEAD_TREE);rect(m,24,5,26,6,T.GRASS);
   // [2,0] 天空の塔前
   region(m,40,1,59,11,(x,y,v)=>R()<0.05?T.TREE:v);
-  rect(m,47,2,53,6,T.WALL);setT(m,50,6,T.TOWER_DOOR);rect(m,44,4,55,9,T.GRASS);
+  rect(m,44,4,55,9,T.GRASS);
   rect(m,47,2,53,6,T.WALL);setT(m,50,6,T.TOWER_DOOR);setT(m,47,7,T.SIGN);
   // [3,0] 北の平原 (魔竜の島への砂の道)
   region(m,60,1,79,11,(x,y,v)=>R()<0.05?T.TREE:v);
@@ -104,11 +160,14 @@ function buildWorld(){
   path(m,[[92,9],[97,9],[97,7]],T.SAND);
 
   // --- ROW 1 ---
-  // [0,1] ローパーの森 (十字架＋妖精1)
+  // [0,1] ローパーの森 (十字架＋妖精1＋幻の表裏迷宮入口!)
   region(m,1,12,19,23,()=>R()<0.35?T.TREE:T.GRASS);
   path(m,[[10,12],[10,23]],T.GRASS);path(m,[[1,18],[19,18]],T.GRASS);path(m,[[5,18],[5,16]],T.GRASS);
   path(m,[[10,14],[15,14]],T.GRASS);rect(m,14,13,16,15,T.GRASS);
   setT(m,FAIRY_TREE.x,FAIRY_TREE.y,T.TREE);
+  // 幻の表裏迷宮への洞窟入口 (2,13)
+  rect(m,1,12,3,12,T.ROCK);setT(m,1,13,T.ROCK);setT(m,3,13,T.ROCK);setT(m,2,13,T.CAVE);
+  path(m,[[2,14],[2,18],[5,18]],T.GRASS);setT(m,4,14,T.SIGN);setT(m,3,14,T.GRASS);
   // [1,1] 北の草原 (蜂の木)
   for(const bt of BEE_TREES){rect(m,bt.x-1,bt.y-1,bt.x+1,bt.y+1,T.GRASS);setT(m,bt.x,bt.y,T.BEE_TREE)}
   // [2,1] 妖精の湖 (隠し宝箱: 魔力の指輪)
@@ -130,16 +189,13 @@ function buildWorld(){
   // [2,2] ★ 始まりの村 (宿屋・ショップ・長老・看板)
   rect(m,40,24,59,35,T.GRASS);
   outline(m,41,25,58,34,T.TREE);
-  setT(m,41,29,T.SAND);setT(m,41,30,T.SAND); // 西門
-  setT(m,58,29,T.SAND);setT(m,58,30,T.SAND); // 東門
-  setT(m,49,25,T.SAND);setT(m,50,25,T.SAND); // 北門
-  setT(m,49,34,T.SAND);setT(m,50,34,T.SAND); // 南門
+  setT(m,41,29,T.SAND);setT(m,41,30,T.SAND);
+  setT(m,58,29,T.SAND);setT(m,58,30,T.SAND);
+  setT(m,49,25,T.SAND);setT(m,50,25,T.SAND);
+  setT(m,49,34,T.SAND);setT(m,50,34,T.SAND);
   path(m,[[40,30],[59,30]],T.SAND);path(m,[[50,24],[50,35]],T.SAND);
-  // 宿屋 (左側)
   rect(m,43,26,47,27,T.ROOF);rect(m,43,28,47,29,T.HOUSE);rect(m,44,28,46,29,T.FLOOR);setT(m,45,29,T.FLOOR);
-  // ショップ (右側)
   rect(m,52,26,56,27,T.ROOF);rect(m,52,28,56,29,T.HOUSE);rect(m,53,28,55,29,T.FLOOR);setT(m,54,29,T.FLOOR);
-  // 中央花壇 & 看板
   setT(m,48,28,T.FLOWER);setT(m,51,28,T.FLOWER);setT(m,42,31,T.SIGN);
   path(m,[[42,29],[45,30]],T.SAND);path(m,[[41,29],[43,29]],T.SAND);
   // [3,2] 東の草原
@@ -151,46 +207,36 @@ function buildWorld(){
   path(m,[[80,30],[90,30]],T.SAND);setT(m,84,28,T.GRAVE);setT(m,96,28,T.GRAVE);
 
   // --- ROW 3 ---
-  // [0,3] 西の砂漠 (孤立エリア!)
   region(m,1,36,19,47,()=>R()<0.07?T.CACTUS:T.SAND);
-  // [1,3] 岩の丘 (西: 地下連絡道出口)
   region(m,20,36,38,47,()=>R()<0.3?T.ROCK:T.SAND);
   rect(m,26,39,30,43,T.SAND);rect(m,27,40,29,40,T.ROCK);setT(m,27,41,T.ROCK);setT(m,29,41,T.ROCK);setT(m,28,41,T.CAVE);
   path(m,[[28,42],[28,47]],T.SAND);path(m,[[19,42],[28,42]],T.SAND);
-  // [2,3] 南の草原
   region(m,40,36,59,47,(x,y,v)=>R()<0.06?T.TREE:v);
   path(m,[[50,36],[50,47]],T.GRASS);
-  // [3,3] 地下道入口 (東側)
   region(m,60,36,79,47,()=>R()<0.35?T.ROCK:T.GRASS);
   path(m,[[60,40],[70,40],[70,36]],T.GRASS);path(m,[[70,40],[79,40]],T.GRASS);
   rect(m,69,42,71,42,T.ROCK);setT(m,69,41,T.ROCK);setT(m,71,41,T.ROCK);setT(m,70,41,T.CAVE);setT(m,68,41,T.SIGN);
-  // [4,3] 南の山脈 (力の腕輪)
   region(m,80,36,98,47,()=>R()<0.45?T.ROCK:T.GRASS);
   path(m,[[80,40],[88,40],[88,42],[93,42]],T.GRASS);path(m,[[88,42],[88,47]],T.GRASS);
   rect(m,92,41,94,43,T.GRASS);
 
   // --- ROW 4 ---
-  // [0,4] 砂漠の遺跡 (孤立エリア: 妖精2の古トレント + メディスン)
   region(m,1,48,19,58,()=>R()<0.06?T.CACTUS:T.SAND);
   rect(m,3,52,16,56,T.SAND);
   for(const [rx,ry] of [[6,50],[12,50],[6,56],[12,56]])setT(m,rx,ry,T.WALL);
-  // [1,4] 大砂漠 (孤立エリア)
   region(m,20,48,38,58,()=>R()<0.07?T.CACTUS:T.SAND);
   path(m,[[19,53],[34,53]],T.SAND);
-  // [2,4] 南の海岸 (ウィザードの祭壇: 妖精3)
   region(m,40,48,59,58,(x,y,v)=>y>=56?T.WATER:v);
   rect(m,45,50,55,54,T.SAND);path(m,[[50,47],[50,51]],T.SAND);
   for(const [px,py] of [[46,50],[54,50],[46,54],[54,54]])setT(m,px,py,T.WALL);
-  // [3,4] 湿地帯
   region(m,60,48,79,58,()=>R()<0.12?T.TREE:T.SWAMP);
   path(m,[[59,51],[79,51]],T.SWAMP);
-  // [4,4] 隠し宝の崖 (枯れ木 -> 赤い宝石 / 奥の施錠宝箱 -> 雷光の書)
   region(m,80,48,98,58,()=>R()<0.4?T.ROCK:T.GRASS);
   path(m,[[80,51],[88,51],[88,47]],T.GRASS);path(m,[[88,51],[90,54],[95,54],[95,55]],T.GRASS);
   rect(m,94,54,96,56,T.GRASS);
   rect(m,88,49,92,52,T.ROCK);rect(m,89,50,91,51,T.GRASS);setT(m,90,52,T.DEAD_TREE);rect(m,89,53,91,54,T.GRASS);
 
-  // 孤立エリア（西南 2x2: col 0-1, row 3-4）を岩山壁でしっかり封鎖!
+  // 孤立エリア（西南 2x2: col 0-1, row 3-4）を岩山壁で封鎖
   for(let x=1;x<=39;x++)setT(m,x,35,T.ROCK);
   for(let y=35;y<=58;y++)setT(m,39,y,T.ROCK);
 
@@ -222,8 +268,90 @@ function buildTunnel(){
   [[1,1,8,7],[12,2,27,9],[31,2,38,8],[2,14,10,21],[14,13,26,20],[30,14,38,21]].forEach(r=>rect(m,r[0],r[1],r[2],r[3],T.FLOOR));
   [[[8,4],[12,4]],[[27,5],[31,5]],[[5,7],[5,14]],[[10,17],[14,17]],[[20,9],[20,13]],[[26,17],[30,17]],[[35,8],[35,14]]].forEach(c=>path(m,c,T.FLOOR));
   for(const [x,y] of [[16,5],[23,5],[18,16],[22,16]])setT(m,x,y,T.WALL);
-  setT(m,2,2,T.STAIRS);   // 西出口 -> 孤立エリア(岩の丘)
-  setT(m,37,20,T.STAIRS); // 東出口 -> 地下道入口
+  setT(m,2,2,T.STAIRS);
+  setT(m,37,20,T.STAIRS);
+  return m;
+}
+
+function buildLabyrinth(){
+  const m=makeMap(40,24,T.WALL);
+  // (0,0) 入口の間: 表裏スイッチ入門 + 人面岩1 (15,3)->(15,2) で (16,3) 魔法の鍵
+  rect(m,2,2,17,9,T.FLOOR);
+  for(let y=2;y<=9;y++)setT(m,10,y,T.MIRROR_A);
+  // 人面岩1の宝物小部屋 (14..17, 2..4)
+  rect(m,14,2,17,4,T.WALL);
+  setT(m,15,2,T.FLOOR); // 押し込み先
+  setT(m,15,3,T.FLOOR); // 初期位置 (applyFlagsでFACE_ROCK配置)
+  setT(m,16,3,T.FLOOR); // 宝箱(key_lab1)
+  setT(m,15,4,T.FLOOR); // 押し入口
+  setT(m,2,2,T.STAIRS);
+  // 東通路 -> (1,0) (MIRROR_B)
+  rect(m,18,6,21,6,T.FLOOR);setT(m,18,6,T.MIRROR_B);
+  // 南通路 -> (0,1) (MIRROR_A)
+  rect(m,6,10,6,13,T.FLOOR);setT(m,6,10,T.MIRROR_A);
+
+  // (1,0) 七宝箱のダミー広間 (本物: sky_key at 30,8)
+  rect(m,22,2,37,9,T.FLOOR);
+  for(const [x,y] of [[24,3],[24,8],[36,3],[36,8]])setT(m,x,y,T.WALL);
+  setT(m,23,5,T.SIGN);
+  // 南通路 -> (1,1) (MIRROR_A)
+  rect(m,30,10,30,13,T.FLOOR);setT(m,30,10,T.MIRROR_A);
+
+  // (0,1) 表裏パズルの回廊
+  rect(m,2,14,17,21,T.FLOOR);
+  for(let y=14;y<=21;y++){setT(m,9,y,T.MIRROR_B);setT(m,14,y,T.MIRROR_A)}
+  // 東通路 -> (1,1)
+  rect(m,18,18,21,18,T.FLOOR);
+
+  // (1,1) 人面岩の隠し宝物庫 (fr_lab2: 33,18 -> 34,18 で太陽の護符 & 隠しメディスン)
+  rect(m,22,14,37,21,T.FLOOR);
+  for(let y=14;y<=21;y++)setT(m,33,y,T.WALL);
+  for(let y=14;y<=18;y++)setT(m,35,y,T.WALL);
+  setT(m,33,18,T.FLOOR); // 人面岩2初期位置
+  setT(m,34,18,T.FLOOR); // 押し込み先
+  setT(m,33,19,T.FLOOR); // 押し込み後の通り道 (33,18 -> 33,19 -> 34,19 -> 36,19 -> 36,15)
+  setT(m,34,17,T.WALL);  // 上逃げ防止
+  setT(m,27,16,T.WALL);setT(m,27,19,T.WALL);
+  return m;
+}
+
+function buildTower(){
+  const m=makeMap(60,12,T.WALL);
+  // 1F (0..19)
+  rect(m,2,2,17,9,T.FLOOR);
+  for(const [x,y] of [[6,4],[6,7],[13,4],[13,7]])setT(m,x,y,T.WALL);
+  setT(m,10,10,T.STAIRS);
+  setT(m,3,3,T.ELEVATOR);
+  setT(m,17,2,T.STAIRS);
+
+  // 2F (20..39)
+  rect(m,22,2,37,9,T.FLOOR);
+  for(let y=2;y<=9;y++)setT(m,29,y,T.MIRROR_A);
+  for(const [x,y] of [[24,3],[24,8],[35,5],[35,6]])setT(m,x,y,T.WALL);
+  setT(m,22,9,T.STAIRS);
+  setT(m,37,2,T.STAIRS);
+
+  // 3F (40..59)
+  rect(m,42,2,57,9,T.FLOOR);
+  for(const [x,y] of [[46,4],[46,7],[54,4],[54,7]])setT(m,x,y,T.WALL);
+  setT(m,42,9,T.STAIRS);
+  setT(m,43,4,T.ELEVATOR);
+  setT(m,45,3,T.SIGN);
+  setT(m,50,2,T.STAIRS);
+  return m;
+}
+
+function buildSky(){
+  const m=makeMap(40,12,T.CLOUD);
+  // (0,0) 雲の参道
+  rect(m,2,2,16,9,T.SKY_FLOOR);
+  for(const [x,y] of [[6,3],[6,8],[12,3],[12,8]])setT(m,x,y,T.WALL);
+  setT(m,3,6,T.STAIRS);
+  // 雲の架け橋
+  rect(m,17,5,22,6,T.BRIDGE);
+  // (1,0) 天空の祭壇 (三つ首マッドドラゴン決戦場)
+  rect(m,23,1,37,10,T.SKY_FLOOR);
+  for(const [x,y] of [[25,2],[35,2],[25,9],[35,9]])setT(m,x,y,T.WALL);
   return m;
 }
 

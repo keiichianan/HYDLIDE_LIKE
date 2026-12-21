@@ -1,10 +1,16 @@
-// ================= 定数・ゲームデータ (Phase 2) =================
+// ================= 定数・ゲームデータ (Phase 3) =================
 const T={
   GRASS:0,TREE:1,WATER:2,ROCK:3,SAND:4,BRIDGE:5,WALL:6,FLOOR:7,
   CAVE:8,GRAVE:9,FLOWER:10,CHEST:11,DOOR:12,STAIRS:13,HOUSE:14,CACTUS:15,
-  DEAD_TREE:16,BEE_TREE:17,LOCKED_CHEST:18,SWAMP:19,CHURCH_DOOR:20,TOWER_DOOR:21,ROOF:22,SIGN:23
+  DEAD_TREE:16,BEE_TREE:17,LOCKED_CHEST:18,SWAMP:19,CHURCH_DOOR:20,TOWER_DOOR:21,ROOF:22,SIGN:23,
+  SWITCH_OFF:24,SWITCH_ON:25,MIRROR_A:26,MIRROR_B:27,FACE_ROCK:28,CLOUD:29,SKY_FLOOR:30,ELEVATOR:31
 };
-const PASS=new Set([T.GRASS,T.SAND,T.SWAMP,T.BRIDGE,T.FLOOR,T.CAVE,T.FLOWER,T.CHEST,T.DOOR,T.CHURCH_DOOR,T.STAIRS]);
+const PASS=new Set([T.GRASS,T.SAND,T.SWAMP,T.BRIDGE,T.FLOOR,T.CAVE,T.FLOWER,T.CHEST,T.DOOR,T.CHURCH_DOOR,T.STAIRS,T.SKY_FLOOR,T.ELEVATOR]);
+function isPassable(t){
+  if(t===T.MIRROR_A)return Boolean(typeof G!=='undefined'&&G&&G.flags&&G.flags.labyrinthFlip);
+  if(t===T.MIRROR_B)return !Boolean(typeof G!=='undefined'&&G&&G.flags&&G.flags.labyrinthFlip);
+  return PASS.has(t);
+}
 const SW=20,SH=12,TS=16,MOVE_MS=130,MAXLV=15,VW=SW*TS,VH=SH*TS;
 const DIRS=[[0,-1],[0,1],[-1,0],[1,0]];
 const DIR_NAMES=['up','down','left','right'];
@@ -28,12 +34,15 @@ const ITEMS={
   silver_bow:{n:'銀の弓',d:'Xキーで高威力の銀の矢を放つ'},
   iron_shield:{n:'鉄の盾',d:'防御力+3'},
   shield:{n:'正義の盾',d:'防御力+6'},
+  sun_amulet:{n:'太陽の護符',d:'防御力+2・敵の魔法/炎ダメージ20%軽減'},
+  sky_armor:{n:'天空の鎧',d:'防御力+5・ブレスと魔法ダメージ35%軽減!'},
   warrior_stone:{n:'戦士の石',d:'攻撃・射撃の連射速度UP!'},
   lamp:{n:'永遠のランプ',d:'暗い洞窟や地下道を照らす'},
   cross:{n:'十字架',d:'ヴァンパイアに効く'},
   ruby:{n:'ルビー',d:'最大LIFE+25'},
   bracer:{n:'力の腕輪',d:'攻撃力+4'},
   magic_ring:{n:'魔力の指輪',d:'最大MP+16・MP回復2倍'},
+  sky_key:{n:'天空の鍵',d:'天空の塔の古の封印を解く鍵'},
   tome_flash:{n:'雷光の書',d:'LV10以上で魔法「FLASH」を解放'},
   key:{n:'魔法の鍵',d:'施錠宝箱を開ける (消耗品)'},
   medicine:{n:'メディスン',d:'倒れた時に1度復活 (最大3)'},
@@ -54,10 +63,10 @@ const SHOP_ITEMS=[
 ];
 
 const SPELLS=[
-  {id:'turn',  n:'TURN',  lv:2,  mp:6,  col:'#67e8f9', d:'周囲の敵を反転・ひるませ背後を取りやすくする (魔竜には無効)'},
+  {id:'turn',  n:'TURN',  lv:2,  mp:6,  col:'#67e8f9', d:'周囲の敵を反転・ひるませ背後を取りやすくする (大型ボスには無効)'},
   {id:'fire',  n:'FIRE',  lv:3,  mp:8,  col:'#fb923c', d:'前方へ火球。敵に高ダメージ＆枯れ木を燃やす'},
-  {id:'search',n:'SEARCH',lv:4,  mp:6,  col:'#fde047', d:'6秒間、隠し宝箱・枯れ木・蜂の木・潜伏敵を光らせる'},
-  {id:'ice',   n:'ICE',   lv:5,  mp:10, col:'#7dd3fc', d:'壁貫通の氷弾。防御が硬い敵にもダメージが通る'},
+  {id:'search',n:'SEARCH',lv:4,  mp:6,  col:'#fde047', d:'6秒間、隠し宝箱・本物の宝箱・枯れ木・人面岩・潜伏敵を光らせる'},
+  {id:'ice',   n:'ICE',   lv:5,  mp:10, col:'#7dd3fc', d:'壁貫通の氷弾。ゴーレム等・硬い敵に特効!'},
   {id:'flash', n:'FLASH', lv:10, mp:24, req:'tome_flash', col:'#fef08a', d:'画面内の全敵に雷光ダメージ（要:雷光の書・LV10・ボスは軽減）'},
 ];
 
@@ -76,15 +85,20 @@ const ET={
   ghoul:{n:'グール',hp:34,atk:13,def:2,exp:28,gold:36,lv:5,spd:600,chase:.65,spr:'ghoul',pal:{o:'#14151c',l:'#d6d3d1',s:'#9ca3af',d:'#52525b',r:'#ef4444',k:'#09090b',b:'#57534e',B:'#3f3f46',m:'#785432'},burrow:1},
   zombie:{n:'ゾンビ',hp:42,atk:14,def:4,exp:30,gold:40,lv:6,spd:740,chase:.7,spr:'zombie',pal:{o:'#131711',g:'#84cc16',l:'#d9f99d',d:'#4d7c0f',p:'#7c56b3',P:'#472c70',r:'#ef4444',k:'#111111'}},
   wisp:{n:'ウィスプ',hp:38,atk:15,def:3,exp:36,gold:46,lv:6,spd:560,chase:.75,spr:'wisp',pal:{b:'#2563eb',c:'#67e8f9',w:'#ffffff',e:'#1e1b4b'},ghost:1},
+  ghost:{n:'ゴースト',hp:44,atk:16,def:3,exp:44,gold:56,lv:7,spd:540,chase:.68,spr:'ghost',pal:{o:'#1e293b',w:'#f8fafc',l:'#e0f2fe',c:'#7dd3fc',k:'#0f172a'},ghost:1},
   gold_armor:{n:'ゴールドアーマー',hp:54,atk:17,def:6,exp:46,gold:75,lv:7,spd:560,chase:.65,spr:'gold_armor',pal:{o:'#1c1406',y:'#facc15',Y:'#ca8a04',w:'#fef9c3',k:'#18181b',r:'#ef4444',K:'#713f12'}},
   lady_armor:{n:'レディアーマー',hp:48,atk:16,def:5,exp:44,gold:70,lv:7,spd:460,chase:.7,spr:'lady_armor',pal:{o:'#18141f',h:'#e2e8f0',H:'#94a3b8',w:'#ffffff',r:'#e11d48',a:'#fda4af',s:'#f5c694',S:'#c98f5c',e:'#1e293b'}},
   darkeye:{n:'ダークアイ',hp:46,atk:17,def:5,exp:44,gold:55,lv:7,spd:560,chase:.6,spr:'darkeye',pal:{o:'#140a24',p:'#6d28d9',l:'#a78bfa',d:'#3b0764',w:'#f8fafc',r:'#ef4444',k:'#09090b'},blink:1},
   skeleton:{n:'スケルトン',hp:52,atk:17,def:6,exp:42,gold:52,lv:7,spd:450,chase:.7,spr:'skeleton',pal:{o:'#141418',w:'#f5f5f4',g:'#a8a29e',k:'#09090b',r:'#ef4444',s:'#e2e8f0',b:'#64748b',y:'#eab308'}},
   scorpion:{n:'スコーピオン',hp:56,atk:20,def:6,exp:58,gold:78,lv:8,spd:290,chase:.75,spr:'scorpion',pal:{o:'#240d06',r:'#b45309',y:'#facc15',k:'#111111'}},
   hslime:{n:'ヘビースライム',hp:8,atk:17,def:18,exp:105,gold:160,lv:8,spd:520,chase:.2,spr:'hslime',pal:{o:'#18181b',l:'#f8fafc',s:'#94a3b8',d:'#475569',w:'#ffffff',e:'#dc2626'},heavy:1},
+  golem:{n:'ゴーレム',hp:74,atk:22,def:15,exp:76,gold:100,lv:9,spd:740,chase:.6,spr:'golem',pal:{o:'#18181b',l:'#a8a29e',s:'#78716c',d:'#44403c',y:'#facc15'},weakIce:1},
+  other:{n:'アザー',hp:56,atk:20,def:6,exp:68,gold:90,lv:9,spd:1200,chase:0,spr:'other',pal:{o:'#1c0a0a',r:'#b91c1c',l:'#ef4444',d:'#7f1d1d',k:'#09090b',y:'#facc15',f:'#f97316',w:'#fef9c3'},immobile:1,shooter:'fire'},
   knight:{n:'ダークナイト',hp:78,atk:22,def:10,exp:68,gold:95,lv:9,spd:500,chase:.72,spr:'knight',pal:{o:'#09090e',a:'#52525b',l:'#d4d4d8',d:'#27272a',r:'#ef4444',R:'#991b1b',y:'#facc15'}},
+  sky_knight:{n:'スカイナイト',hp:94,atk:25,def:11,exp:95,gold:135,lv:11,spd:430,chase:.72,spr:'sky_knight',pal:{o:'#0f172a',w:'#f8fafc',c:'#bae6fd',b:'#38bdf8',B:'#0369a1',y:'#facc15',k:'#1e293b'}},
   vampire:{n:'ヴァンパイア',hp:150,atk:19,def:7,exp:140,gold:200,lv:7,spd:440,chase:.8,spr:'vampire',pal:{o:'#0b0912',k:'#27273b',d:'#141422',s:'#e5e7eb',S:'#9ca3af',r:'#dc2626',R:'#7f1d1d',w:'#ffffff',y:'#facc15'},boss:1},
   wizard:{n:'ウィザード',hp:180,atk:21,def:8,exp:190,gold:260,lv:9,spd:560,chase:.45,spr:'wizard',pal:{o:'#140a24',p:'#7c3aed',l:'#c4b5fd',d:'#4c1d95',y:'#fde047',c:'#38bdf8',w:'#ffffff',k:'#090514',b:'#92400e'},boss:1},
+  mad_dragon:{n:'三つ首マッドドラゴン',hp:440,atk:28,def:10,exp:360,gold:500,lv:12,spd:780,chase:.4,spr:'mad_body',pal:{o:'#0a1f10',g:'#16a34a',l:'#4ade80',d:'#14532d',G:'#15803d',m:'#052e16',y:'#fde047',Y:'#ca8a04',w:'#fef9c3'},boss:1,size:2,multiHead:1,immuneTurn:1},
   dragon:{n:'魔竜ヴァルガ',hp:760,atk:36,def:14,exp:0,gold:0,lv:14,spd:600,chase:.65,spr:'dragon',pal:{o:'#1a0606',r:'#dc2626',l:'#f87171',d:'#7f1d1d',m:'#450a0a',M:'#991b1b',y:'#facc15',Y:'#ca8a04',w:'#fef3c7',g:'#d6d3d1',f:'#fb923c'},boss:1,size:2,immuneTurn:1},
 };
 
@@ -122,6 +136,15 @@ const SPAWN={
   'tunnel:1,0':[['gold_armor',2],['lady_armor',2]],
   'tunnel:0,1':[['gold_armor',2],['lady_armor',2]],
   'tunnel:1,1':[['gold_armor',2],['lady_armor',2]],
+  'labyrinth:0,0':[['ghost',2]],
+  'labyrinth:1,0':[['ghost',2],['golem',1]],
+  'labyrinth:0,1':[['ghost',2],['golem',2]],
+  'labyrinth:1,1':[['golem',2],['darkeye',2]],
+  'tower:0,0':[['golem',2],['skeleton',2]],
+  'tower:1,0':[['other',2],['darkeye',2]],
+  'tower:2,0':[['golem',2],['knight',2]],
+  'sky:0,0':[['sky_knight',3],['other',1]],
+  'sky:1,0':[],
   'castle:0,0':[['knight',2]],
 };
 
@@ -137,5 +160,8 @@ const MAP_TITLE={
   church:'ヴァンパイアの廃教会',
   wisp_cave:'ウィスプの洞窟',
   tunnel:'砂漠への地下連絡道',
+  labyrinth:'幻の表裏迷宮',
+  tower:'天空の塔',
+  sky:'雲の浮島',
   castle:'魔竜の城',
 };

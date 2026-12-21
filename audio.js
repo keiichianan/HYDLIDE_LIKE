@@ -1,4 +1,4 @@
-// ================= サウンド・BGM (Phase 2) =================
+// ================= サウンド・BGM (Phase 3 + エンディング) =================
 let AC=null,soundOn=true,bgmTrack=null,bgmStep=0,bgmNext=0;
 const midi=n=>440*Math.pow(2,(n-69)/12);
 
@@ -27,13 +27,18 @@ function sfx(k){
     case 'tink':tone(1300,0.05,'square',0.03);break;
     case 'hurt':tone(170,0.16,'sawtooth',0.06,-90);break;
     case 'kill':tone(520,0.06,'square',0.05,200);tone(260,0.14,'square',0.05,-180,0.06);break;
+    case 'head':tone(300,0.12,'sawtooth',0.07,-120);arp([72,76,79,84],0.06,'triangle',0.06);break;
     case 'item':arp([72,76,79,84],0.07);break;
     case 'gem':arp([74,78,81,86,93],0.07,'triangle',0.07);break;
     case 'buy':arp([76,83],0.06,'triangle',0.06);break;
     case 'inn':arp([64,67,72,76,79],0.09,'triangle',0.06);break;
     case 'unlock':arp([69,73,76],0.06,'square',0.05);break;
+    case 'switch':arp([71,78,83],0.045,'triangle',0.06);break;
+    case 'push':tone(140,0.16,'sawtooth',0.05,-40);tone(110,0.14,'triangle',0.06,-20,0.05);break;
+    case 'elevator':arp([60,67,72,79,84,91],0.05,'triangle',0.06);break;
     case 'level':arp([60,64,67,72,76,79,84],0.06);break;
     case 'fairy':arp([84,88,91,96,91,96],0.08,'triangle',0.07);break;
+    case 'win':arp([60,64,67,72,76,79,84,88,91,96],0.08,'triangle',0.07);break;
     case 'shoot':tone(620,0.14,'sawtooth',0.03,-420);break;
     case 'bow':tone(540,0.07,'triangle',0.05,-240);break;
     case 'fire':tone(340,0.18,'sawtooth',0.05,-200);tone(500,0.12,'square',0.03,-300,0.03);break;
@@ -54,7 +59,9 @@ const BGM={
   field:{tempo:0.15,mel:[69,0,73,76,81,0,80,78,76,0,73,0,74,76,78,0,76,0,74,73,71,0,73,74,76,0,0,73,69,0,0,0],bass:[45,0,57,0,45,0,57,0,42,0,54,0,50,0,52,0,49,0,61,0,47,0,59,0,52,0,64,0,45,0,57,0]},
   village:{tempo:0.19,mel:[72,0,76,79,84,0,79,0,77,76,74,0,72,0,74,76,79,0,76,72,74,0,71,0,72,0,0,0,76,74,72,0],bass:[48,0,55,0,48,0,55,0,53,0,57,0,48,0,55,0,55,0,59,0,50,0,55,0,48,0,55,0,48,0,52,0]},
   dungeon:{tempo:0.2,mel:[57,0,0,60,59,0,56,0,57,0,0,0,0,0,52,0,53,0,0,57,56,0,52,0,50,0,0,0,52,0,0,0],bass:[33,0,33,0,33,0,32,0,33,0,33,0,28,0,28,0,29,0,29,0,28,0,28,0,26,0,26,0,28,0,28,0]},
+  sky:{tempo:0.155,mel:[76,0,79,83,88,0,86,83,84,0,81,0,79,81,83,0,81,0,79,76,74,0,76,79,83,0,86,84,83,0,0,0],bass:[52,0,59,0,52,0,59,0,48,0,55,0,50,0,57,0,45,0,52,0,47,0,54,0,52,0,59,0,55,0,59,0]},
   castle:{tempo:0.11,mel:[62,0,62,65,69,0,68,65,62,0,62,67,65,64,62,0,60,0,60,63,67,0,65,63,62,64,65,67,69,0,0,0],bass:[38,38,50,38,38,38,50,38,36,36,48,36,36,36,48,36,34,34,46,34,34,34,46,34,33,33,45,33,37,37,49,37]},
+  ending:{tempo:0.21,mel:[72,0,76,79,84,0,83,84,86,0,84,83,79,0,0,0,77,0,81,84,83,0,79,76,74,0,76,79,76,0,0,0,72,0,76,79,84,0,86,88,89,0,88,86,84,0,79,0,81,0,83,84,86,0,83,79,84,0,0,0,0,0,0,0],bass:[48,0,55,0,52,0,55,0,50,0,57,0,55,0,59,0,53,0,60,0,52,0,55,0,50,0,55,0,48,0,55,0,48,0,55,0,52,0,55,0,53,0,60,0,52,0,55,0,53,0,57,0,55,0,59,0,48,0,55,0,48,0,0,0]},
 };
 function note(n,t,dur,type,vol){
   if(!n)return;
@@ -65,13 +72,14 @@ function note(n,t,dur,type,vol){
 }
 function setTrack(name){if(bgmTrack===name)return;bgmTrack=name;bgmStep=0;if(AC)bgmNext=AC.currentTime+0.05}
 setInterval(()=>{
-  if(!AC||!soundOn||!bgmTrack||typeof state==='undefined'||(state!=='play'&&state!=='shop'))return;
+  if(!AC||!soundOn||!bgmTrack||typeof state==='undefined'||(state!=='play'&&state!=='shop'&&state!=='win'))return;
   const tr=BGM[bgmTrack];if(!tr)return;
   if(bgmNext<AC.currentTime)bgmNext=AC.currentTime+0.02;
   while(bgmNext<AC.currentTime+0.25){
     const i=bgmStep%tr.mel.length;
-    note(tr.mel[i],bgmNext,tr.tempo*0.9,'square',0.018);
-    note(tr.bass[i],bgmNext,tr.tempo*0.95,'triangle',0.05);
+    const isEnd=bgmTrack==='ending';
+    note(tr.mel[i],bgmNext,tr.tempo*(isEnd?1.15:0.9),isEnd?'triangle':'square',isEnd?0.045:0.018);
+    note(tr.bass[i],bgmNext,tr.tempo*0.95,'triangle',isEnd?0.04:0.05);
     bgmNext+=tr.tempo;bgmStep++;
   }
 },50);

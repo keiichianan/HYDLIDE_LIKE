@@ -77,6 +77,21 @@
   .ov-win{color:#ffd54a;font-size:24px;font-weight:700;letter-spacing:.1em;text-shadow:3px 3px 0 #7a3b00}
   .ov-text{font-size:12px;line-height:1.8;margin:10px 0 0;max-width:460px;color:#eee}
   .ov-stat{font-size:12px;color:#9ad0ff;margin-top:8px}
+  #overlay.ending-mode{background:linear-gradient(180deg,rgba(8,12,28,.12) 0%,rgba(8,12,28,0) 48%,rgba(8,10,24,.88) 74%,rgba(6,8,20,.96) 100%);justify-content:space-between;padding:8px 12px 10px;overflow:hidden}
+  .end-top{display:flex;justify-content:space-between;align-items:flex-start;width:100%;pointer-events:none}
+  .end-skip{pointer-events:auto;padding:3px 10px;font-size:11px;color:#fde68a;background:rgba(12,15,30,.72);border:1px solid rgba(250,204,21,.45);border-radius:4px;cursor:pointer}
+  .end-skip:hover{background:rgba(30,36,64,.9);border-color:#fde047}
+  .end-banner{margin:0 auto;padding:2px 14px;border-radius:999px;background:rgba(12,15,30,.68);border:1px solid rgba(250,204,21,.5);color:#fde047;font-size:13px;font-weight:700;letter-spacing:.22em;text-shadow:0 2px 6px #000}
+  .end-subbox{width:min(96%,560px);background:rgba(8,11,26,.84);border:1px solid #c89d38;border-radius:6px;padding:8px 14px;box-shadow:0 4px 18px rgba(0,0,0,.75);text-align:left}
+  .end-speaker{color:#ff9ad5;font-size:11px;font-weight:700;letter-spacing:.08em;margin-bottom:2px}
+  .end-line{color:#f8fafc;font-size:12px;line-height:1.65;min-height:20px}
+  .end-card{width:min(96%,560px);background:rgba(8,11,26,.88);border:1px solid #d4a63c;border-radius:8px;padding:10px 14px;box-shadow:0 6px 24px rgba(0,0,0,.8)}
+  .end-head{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid rgba(250,204,21,.28);padding-bottom:5px;margin-bottom:6px}
+  .end-rank{display:inline-flex;align-items:center;gap:5px;padding:2px 10px;border-radius:999px;background:linear-gradient(180deg,#f59e0b,#b45309);color:#fffbeb;font-weight:900;font-size:13px;border:1px solid #fef08a}
+  .end-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;font-size:11px;color:#cbd5e1}
+  .end-badges{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:6px}
+  .end-badge{font-size:10px;padding:1px 7px;border-radius:3px;border:1px solid #475569;color:#64748b;background:rgba(15,23,42,.6)}
+  .end-badge.ok{border-color:#facc15;color:#fef08a;background:rgba(113,63,18,.45)}
   .shop-box{width:100%;max-width:540px;max-height:100%;display:flex;flex-direction:column;text-align:left;font-size:12px}
   .shop-head{display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;border-bottom:1px solid #444;font-weight:700;font-size:13px}
   .shop-list{overflow-y:auto;margin-top:6px;display:flex;flex-direction:column;gap:4px}
@@ -86,6 +101,9 @@
   .shop-buy{padding:4px 10px;font-size:12px;flex-shrink:0}
   @media(min-width:640px){
     #overlay.title-mode{padding:16px 20px 18px}
+    #overlay.ending-mode{padding:12px 18px 14px}
+    .end-banner{font-size:16px;padding:3px 20px}
+    .end-line{font-size:13px}
     .title-sub{font-size:12px}
     .tbtn{padding:8px 26px;font-size:14px}
     .title-foot{font-size:11px}
@@ -154,7 +172,8 @@
       <li><b>移動 / 体当たり攻撃</b>：矢印キー / WASD。敵の足元の点が向き。<b>背後から突くと反撃なし＆1.5倍</b>、側面は1.2倍!</li>
       <li><b>始まりの村</b>：スタート地点のすぐ東。宿屋（全回復＆セーブ）・武器道具屋（GOLDで購入）・長老のヒントあり。</li>
       <li><b>攻守切替 (Space / Z)</b>：ATTACK=攻撃重視 / DEFEND=防御重視。<b>射撃 (X)</b>：弓・銀の弓・炎の剣。<b>魔法 (C発動 / V切替)</b>：TURN/FIRE/SEARCH/ICE/FLASH。</li>
-      <li><b>目標</b>：<b>3人の妖精</b>で魔竜の島へ橋を架け、<b>3つの宝石（青・黄・赤）</b>で魔竜ヴァルガの結界を破って討伐せよ!</li>
+      <li><b>迷宮＆天空の塔</b>：ローパーの森の『幻の表裏迷宮』ではスイッチで表裏壁が反転、人面岩は正面から押せる。鍵を得て『天空の塔』を登れば雲の浮島と三つ首マッドドラゴンが待つ!</li>
+      <li><b>目標</b>：<b>3人の妖精</b>で魔竜の島へ橋を架け、<b>3つの宝石（青・黄・赤）</b>で魔竜ヴァルガの結界を破って王女リーナを救い出せ!</li>
       <li><b>ヒント</b>：困ったら <code>H</code> キー、または村の長老に話しかけよう。K でセーブ、L でロード。</li>
     </ul>
   </details>
