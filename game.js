@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
 const dark=mkCanvas(VW,VH),dctx=dark.getContext('2d');
 let G=null,P=null,MAPS={},cur={sx:0,sy:0},enemies=[],projs=[],pickups=[],fx=[],now=0,state='title';
-let fade=0,shake=0,flashFx=0,searchTimer=0,regenAcc=0,mpAcc=0,eid=0,memSave=null,msgs=[];
+let fade=0,shake=0,flashFx=0,searchTimer=0,regenAcc=0,mpAcc=0,knightSpawnCd=0,eid=0,memSave=null,msgs=[];
 let endT=0,endBeat=-1,endPetals=[],endCardShown=false,endDragonPos={x:144,y:48};
 const SAVE_KEY='valhyde_save_v4',OLD_KEYS=['valhyde_save_v3','valhyde_save_v2','valhyde_save_v1'];
 
@@ -53,6 +53,7 @@ function migrateState(s){
   if(typeof g.mp!=='number')g.mp=10+(g.lv-1)*4;
   if(typeof g.gold!=='number')g.gold=0;
   if(typeof g.keys!=='number')g.keys=0;
+  if(g.spell==='flash')g.spell='lightning';
   if(!g.spell)g.spell='turn';
   if(oldVer<3){g.map='world';g.x=30;g.y=30;g.visited={}}
   g.ver=4;
@@ -247,6 +248,7 @@ function enterScreen(){
     msg('(ヒント: 伸びてくる3本の首を1本ずつ攻撃・射撃・ICEで打ち砕け!)','#a7f3d0');
   }
   if(key==='castle:0,0'){
+    knightSpawnCd=3400;
     addEnemy('dragon',9,2);
     if(hasAllGems()){
       sfx('gem');sfx('roar');flashFx=260;
@@ -474,7 +476,7 @@ function castSpell(){
     msg(hit?`TURN! ${hit}体の敵が背を向けた! 今が背後攻撃のチャンス!`:'TURNは効かなかった。','#67e8f9');
   }else if(sp.id==='fire'){
     sfx('fire');
-    projs.push({team:'player',kind:'fire',x:ppx+8,y:ppy+8,vx:dx*0.18,vy:dy*0.18,dmg:10+G.lv*2,armorPierce:0.5,col:'#fb923c',life:1800,r:4});
+    projs.push({team:'player',kind:'fire',x:ppx+8,y:ppy+8,vx:dx*0.72,vy:dy*0.72,dmg:10+G.lv*2,armorPierce:0.5,col:'#fb923c',life:650,r:4});
   }else if(sp.id==='search'){
     sfx('search');searchTimer=6500;puff(ppx+8,ppy+8,'#fde047');
     let found=0;
@@ -490,22 +492,63 @@ function castSpell(){
     msg(found?'SEARCH! 隠された仕掛けや本物の宝箱が光って浮かび上がった!':'SEARCHを唱えた。周囲の怪しい場所を探っている…','#fde047');
   }else if(sp.id==='ice'){
     sfx('ice');
-    projs.push({team:'player',kind:'ice',x:ppx+8,y:ppy+8,vx:dx*0.2,vy:dy*0.2,dmg:11+G.lv*2,armorPierce:1.0,pierceWall:1,col:'#7dd3fc',life:2000,r:3.5});
-  }else if(sp.id==='flash'){
-    sfx('flash');flashFx=360;shake=160;
-    const base=12+Math.round(G.lv*1.4);
+    projs.push({team:'player',kind:'ice',x:ppx+8,y:ppy+8,vx:dx*0.80,vy:dy*0.80,dmg:11+G.lv*2,armorPierce:1.0,pierceWall:1,col:'#7dd3fc',life:600,r:3.5});
+  }else if(sp.id==='lightning'){
+    sfx('flash');flashFx=120;shake=140;
+    const sx=ppx+8,sy=ppy+8,bx=cur.sx*VW,by=cur.sy*VH;
+    const exEnd=dx>0?bx+VW:dx<0?bx:sx;
+    const eyEnd=dy>0?by+VH:dy<0?by:sy;
+    const len=Math.max(16,Math.hypot(exEnd-sx,eyEnd-sy));
+    const segs=Math.max(4,Math.round(len/18));
+    const pts=[[sx,sy]];
+    for(let i=1;i<segs;i++){
+      const t=i/segs,jit=(Math.random()*12-6);
+      pts.push([lerp(sx,exEnd,t)+(dy?jit:0),lerp(sy,eyEnd,t)+(dx?jit:0)]);
+    }
+    pts.push([exEnd,eyEnd]);
+    fx.push({k:'bolt',x:sx,y:sy,pts,life:280,max:280});
+
+    const base=17+Math.round(G.lv*1.7);
     let cnt=0;
+    const onRay=(tx,ty,rad)=>{
+      const rx=tx-sx,ry=ty-sy;
+      const along=rx*dx+ry*dy;
+      if(along<=4||along>len+rad)return false;
+      const perp=Math.abs(rx*dy-ry*dx);
+      return perp<=rad;
+    };
     for(const e of enemies.slice()){
       if(e.hp<=0||e.burrowed)continue;
       if(e.heads){
-        const dmg=Math.max(4,Math.round(base*0.35));
-        for(const h of e.heads){if(h.hp>0){damageMadHead(e,h,dmg,'#fef08a');cnt++}}
+        let hitAny=false;
+        for(const h of e.heads){
+          if(h.hp<=0)continue;
+          if(onRay(h.hx,h.hy,14)){
+            const effDef=Math.round(e.d.def*0.3);
+            const dmg=Math.max(4,Math.round((base*(0.9+Math.random()*0.2)-effDef)*0.65));
+            damageMadHead(e,h,dmg,'#fef08a');
+            puff(h.hx,h.hy,'#fef08a');cnt++;hitAny=true;
+          }
+        }
+        if(!hitAny){
+          const cx=(lerp(e.fx,e.x,e.t)+e.size/2)*TS,cy=(lerp(e.fy,e.y,e.t)+e.size/2)*TS;
+          if(onRay(cx,cy,18)){
+            const h=nearestLivingHead(e,cx,cy);
+            if(h){damageMadHead(e,h,Math.max(3,Math.round(base*0.4)),'#fef08a');puff(cx,cy,'#fef08a');cnt++}
+          }
+        }
       }else{
-        const dmg=e.d.boss?Math.max(3,Math.round(base*0.35)):base;
-        damageEnemy(e,dmg,'#fef08a',true);cnt++;
+        const cx=(lerp(e.fx,e.x,e.t)+e.size/2)*TS,cy=(lerp(e.fy,e.y,e.t)+e.size/2)*TS;
+        if(onRay(cx,cy,e.size*8+7)){
+          const effDef=Math.round(e.d.def*0.3);
+          const raw=Math.max(4,Math.round(base*(0.9+Math.random()*0.2)-effDef));
+          const dmg=(e.d.boss&&e.type!=='dragon')?Math.max(4,Math.round(raw*0.75)):raw;
+          damageEnemy(e,dmg,'#fef08a',true,false,'lightning');
+          puff(cx,cy,'#fef08a');cnt++;
+        }
       }
     }
-    msg(cnt?`FLASH! 閃光が${cnt}体の標的を貫いた!`:'FLASHを唱えた!','#fef08a');
+    msg(cnt?`LIGHTNING! 貫通イナズマが${cnt}体の標的を撃ち抜いた!`:'LIGHTNINGを放った!','#fef08a');
   }
 }
 
@@ -567,7 +610,8 @@ function die(){
 function applyBossModifiers(e,dmg,isRanged,kind){
   if(e.type==='dragon'){
     if(!hasAllGems())return{dmg:Math.max(1,Math.round(dmg*0.1)),tag:'BARRIER'};
-    if(isRanged)dmg=Math.max(1,Math.round(dmg*0.65));
+    if(isRanged)dmg=Math.max(1,Math.round(dmg*0.55));
+    else if(kind==='lightning'||kind==='fire'||kind==='ice')dmg=Math.max(2,Math.round(dmg*0.65));
   }
   if(e.type==='wizard'){
     if(e.barrier>0)dmg=Math.max(1,Math.round(dmg*0.5));
@@ -575,6 +619,21 @@ function applyBossModifiers(e,dmg,isRanged,kind){
   }
   if(e.d.weakIce&&kind==='ice')return{dmg:Math.round(dmg*1.65),tag:'WEAK!'};
   return{dmg,tag:null};
+}
+
+function summonCastleKnight(silent){
+  if(G.map!=='castle')return null;
+  let c=freeTiles('knight',null,5);
+  const edge=c.filter(([x,y])=>x<=3||x>=16||y<=2||y>=9);
+  if(edge.length)c=edge;
+  if(!c.length)c=freeTiles('knight',null,3);
+  if(!c.length)return null;
+  const[x,y]=c[Math.random()*c.length|0];
+  const k=addEnemy('knight',x,y);k.flash=160;
+  puff(x*TS+8,y*TS+8,'#ef4444');puff(x*TS+8,y*TS+8,'#c084fc');
+  sfx('warp');
+  if(!silent)msg('闇の奥から新たなダークナイトが駆けつけた!','#ff8a8a');
+  return k;
 }
 
 // 三つ首マッドドラゴン個別頭ダメージ
@@ -612,10 +671,11 @@ function checkDragonEnrage(e){
     e.enraged=true;sfx('roar');shake=420;flashFx=300;
     msg('魔竜ヴァルガ「グオオオ!! 貴様、本気で焼き尽くしてくれる!!」','#ff5252');
     const ex=(e.x+1)*TS,ey=(e.y+1)*TS;
-    for(let i=0;i<8;i++){
-      const a=i*Math.PI/4;
-      projs.push({team:'enemy',src:'breath',x:ex,y:ey,vx:Math.cos(a)*0.085,vy:Math.sin(a)*0.085,dmg:28,col:'#ff5252',life:3000,r:4});
+    for(let i=0;i<10;i++){
+      const a=i*Math.PI/5;
+      projs.push({team:'enemy',src:'breath',x:ex,y:ey,vx:Math.cos(a)*0.105,vy:Math.sin(a)*0.105,dmg:34,col:'#ff5252',life:3200,r:4});
     }
+    if(enemies.filter(x=>x.type==='knight'&&x.hp>0).length<2)summonCastleKnight(false);
   }
 }
 
@@ -836,8 +896,8 @@ function openChest(x,y){
   if(c.item==='ruby')G.hp+=25;
   if(c.item==='magic_ring')G.mp=maxMP();
   if(c.item==='tome_flash'){
-    if(G.lv>=10){G.spell='flash';msg('雷光の書を読み解いた! 魔法「FLASH」が使えるようになった!','#fef08a')}
-    else msg('雷光の書を手に入れた! LV10以上になると魔法「FLASH」が使える!','#fef08a');
+    if(G.lv>=10){G.spell='lightning';msg('雷光の書を読み解いた! 貫通魔法「LIGHTNING」が使えるようになった!','#fef08a')}
+    else msg('雷光の書を手に入れた! LV10以上になると貫通魔法「LIGHTNING」が使える!','#fef08a');
   }
   const isGem=c.item.startsWith('gem_')||c.item==='sky_key'||c.item==='sky_armor';
   puff(x*TS+8,y*TS+8,isGem?'#38bdf8':'#ffe066');
@@ -1143,24 +1203,29 @@ function specialAI(e,dt){
   }else if(e.type==='dragon'){
     const dist=Math.hypot(P.x-(e.x+0.5),P.y-(e.y+0.5));
     if(e.enraged){
-      e.cd=950+Math.random()*350;
+      e.cd=820+Math.random()*320;
       const r=Math.random();
-      if(dist<3&&r<0.4){
+      if(dist<3.2&&r<0.42){
         const ex=(e.x+1)*TS,ey=(e.y+1)*TS;
-        for(let i=0;i<8;i++){
-          const a=i*Math.PI/4+Math.random()*0.2;
-          projs.push({team:'enemy',src:'breath',x:ex,y:ey,vx:Math.cos(a)*0.09,vy:Math.sin(a)*0.09,dmg:30,col:'#ff5252',life:3200,r:4});
+        for(let i=0;i<10;i++){
+          const a=i*Math.PI/5+Math.random()*0.18;
+          projs.push({team:'enemy',src:'breath',x:ex,y:ey,vx:Math.cos(a)*0.105,vy:Math.sin(a)*0.105,dmg:36,col:'#ff5252',life:3200,r:4});
         }
         sfx('roar');
-      }else if(r<0.22){
+      }else if(r<0.24){
         teleport(e,5);
+        shoot(e,0.115,34,'#ff5252',[-0.32,0,0.32],'breath');
       }else{
-        shoot(e,0.105,30,'#ff5252',[-0.5,-0.25,0,0.25,0.5],'breath');
+        shoot(e,0.118,34,'#ff5252',[-0.6,-0.4,-0.2,0,0.2,0.4,0.6],'breath');
       }
     }else{
-      e.cd=1350+Math.random()*400;
-      if(Math.random()<0.2)teleport(e,5);
-      else shoot(e,0.095,25,'#ff7a1a',[-0.32,0,0.32],'breath');
+      e.cd=1050+Math.random()*350;
+      const r=Math.random();
+      if(r<0.22){
+        teleport(e,5);
+      }else{
+        shoot(e,0.108,29,'#ff7a1a',[-0.44,-0.22,0,0.22,0.44],'breath');
+      }
     }
   }
 }
@@ -1173,6 +1238,20 @@ function update(dt){
   if(P.moving){P.t+=dt/MOVE_MS;if(P.t>=1){P.t=1;P.moving=false;onArrive()}}
   if(!P.moving&&state==='play'){const d=dirStack[dirStack.length-1];if(d){P.dir=d;tryMove(...DIRV[d])}}
 
+  // 魔竜の城: お供のダークナイトは倒されても別の方角から増援が来て常に2体前後を維持
+  if(G.map==='castle'&&state==='play'&&enemies.some(e=>e.type==='dragon'&&e.hp>0)){
+    const knights=enemies.filter(e=>e.type==='knight'&&e.hp>0).length;
+    if(knights<2){
+      knightSpawnCd-=dt;
+      if(knightSpawnCd<=0){
+        summonCastleKnight(false);
+        knightSpawnCd=knights===0?2200:3800;
+      }
+    }else{
+      knightSpawnCd=3400;
+    }
+  }
+
   // 敵
   for(const e of enemies.slice()){
     if(e.flash>0)e.flash-=dt;
@@ -1180,52 +1259,56 @@ function update(dt){
     if(e.moving){e.t+=dt/e.mms;if(e.t>=1){e.t=1;e.moving=false}}
     specialAI(e,dt);
     e.timer-=dt;
-    const spd=e.enraged?e.d.spd*0.72:e.d.spd;
+    const spd=e.enraged?e.d.spd*0.68:e.d.spd;
     if(e.timer<=0&&!e.moving&&state==='play'){e.timer=spd*(0.7+Math.random()*0.6);enemyAct(e)}
   }
 
-  // 飛び道具
+  // 飛び道具 (高速弾のすり抜け防止のため6px単位でサブステップ判定)
   const m=MAPS[G.map],[ppx,ppy]=playerPix(),bx=cur.sx*VW,by=cur.sy*VH;
   for(const p of projs){
-    p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;
-    const tx=Math.floor(p.x/TS),ty=Math.floor(p.y/TS),t=getT(m,tx,ty);
-    if(p.x<bx||p.y<by||p.x>bx+VW||p.y>by+VH||t<0){p.life=0;continue}
-    if(p.team==='player'&&(p.kind==='fire'||p.kind==='flame')&&t===T.DEAD_TREE){
-      burnDeadTree(tx,ty);p.life=0;continue;
-    }
-    const blocked=(t===T.WALL||t===T.TREE||t===T.BEE_TREE||t===T.DEAD_TREE||t===T.ROCK||t===T.HOUSE||t===T.ROOF||t===T.FACE_ROCK||(t===T.MIRROR_A&&!G.flags.labyrinthFlip)||(t===T.MIRROR_B&&G.flags.labyrinthFlip));
-    if(blocked&&!p.pierceWall){p.life=0;puff(p.x,p.y,p.col);continue}
-
-    if(p.team==='player'){
-      let hitDone=false;
-      for(const e of enemies.slice()){
-        if(e.hp<=0||e.burrowed)continue;
-        // マッドドラゴン: 3本の首への直撃を最優先判定
-        if(e.heads){
-          for(const h of e.heads){
-            if(h.hp<=0)continue;
-            if(Math.hypot(p.x-h.hx,p.y-h.hy)<12){
-              const effDef=Math.round(e.d.def*0.75*(1-(p.armorPierce||0)));
-              let dmg=Math.max(2,Math.round(p.dmg*(0.9+Math.random()*0.2)-effDef));
-              if(p.kind==='ice')dmg=Math.round(dmg*1.35);
-              damageMadHead(e,h,dmg,p.kind==='ice'?'#7dd3fc':p.col);
-              sfx('hit');puff(p.x,p.y,p.col);p.life=0;hitDone=true;break;
-            }
-          }
-          if(hitDone)break;
-        }
-        const ex=(lerp(e.fx,e.x,e.t)+e.size/2)*TS,ey=(lerp(e.fy,e.y,e.t)+e.size/2)*TS;
-        if(Math.hypot(p.x-ex,p.y-ey)<(e.size*8+4)){
-          const isMag=p.kind==='fire'||p.kind==='ice';
-          const effDef=Math.round(e.d.def*(1-(p.armorPierce||0)));
-          const dmg=Math.max(1,Math.round(p.dmg*(0.9+Math.random()*0.2)-effDef));
-          damageEnemy(e,dmg,p.col,isMag,true,p.kind);
-          sfx('hit');puff(p.x,p.y,p.col);
-          p.life=0;break;
-        }
+    p.life-=dt;
+    const steps=Math.max(1,Math.ceil(Math.hypot(p.vx*dt,p.vy*dt)/6));
+    const sdt=dt/steps;
+    for(let st=0;st<steps&&p.life>0;st++){
+      p.x+=p.vx*sdt;p.y+=p.vy*sdt;
+      const tx=Math.floor(p.x/TS),ty=Math.floor(p.y/TS),t=getT(m,tx,ty);
+      if(p.x<bx||p.y<by||p.x>bx+VW||p.y>by+VH||t<0){p.life=0;break}
+      if(p.team==='player'&&(p.kind==='fire'||p.kind==='flame')&&t===T.DEAD_TREE){
+        burnDeadTree(tx,ty);p.life=0;break;
       }
-    }else{
-      if(Math.hypot(p.x-(ppx+8),p.y-(ppy+8))<9){hurt(incoming(p.dmg,p.src),p.src);p.life=0}
+      const blocked=(t===T.WALL||t===T.TREE||t===T.BEE_TREE||t===T.DEAD_TREE||t===T.ROCK||t===T.HOUSE||t===T.ROOF||t===T.FACE_ROCK||(t===T.MIRROR_A&&!G.flags.labyrinthFlip)||(t===T.MIRROR_B&&G.flags.labyrinthFlip));
+      if(blocked&&!p.pierceWall){p.life=0;puff(p.x,p.y,p.col);break}
+
+      if(p.team==='player'){
+        let hitDone=false;
+        for(const e of enemies.slice()){
+          if(e.hp<=0||e.burrowed)continue;
+          if(e.heads){
+            for(const h of e.heads){
+              if(h.hp<=0)continue;
+              if(Math.hypot(p.x-h.hx,p.y-h.hy)<12){
+                const effDef=Math.round(e.d.def*0.75*(1-(p.armorPierce||0)));
+                let dmg=Math.max(2,Math.round(p.dmg*(0.9+Math.random()*0.2)-effDef));
+                if(p.kind==='ice')dmg=Math.round(dmg*1.35);
+                damageMadHead(e,h,dmg,p.kind==='ice'?'#7dd3fc':p.col);
+                sfx('hit');puff(p.x,p.y,p.col);p.life=0;hitDone=true;break;
+              }
+            }
+            if(hitDone)break;
+          }
+          const ex=(lerp(e.fx,e.x,e.t)+e.size/2)*TS,ey=(lerp(e.fy,e.y,e.t)+e.size/2)*TS;
+          if(Math.hypot(p.x-ex,p.y-ey)<(e.size*8+4)){
+            const isMag=p.kind==='fire'||p.kind==='ice';
+            const effDef=Math.round(e.d.def*(1-(p.armorPierce||0)));
+            const dmg=Math.max(1,Math.round(p.dmg*(0.9+Math.random()*0.2)-effDef));
+            damageEnemy(e,dmg,p.col,isMag,true,p.kind);
+            sfx('hit');puff(p.x,p.y,p.col);
+            p.life=0;break;
+          }
+        }
+      }else{
+        if(Math.hypot(p.x-(ppx+8),p.y-(ppy+8))<9){hurt(incoming(p.dmg,p.src),p.src);p.life=0;break}
+      }
     }
   }
   projs=projs.filter(p=>p.life>0);
@@ -1426,6 +1509,21 @@ function render(){
       ctx.font='bold 9px monospace';ctx.textAlign='center';
       ctx.fillStyle='#000';ctx.fillText(f.text,x+1,y-(1-k)*12+1);
       ctx.fillStyle=f.col;ctx.fillText(f.text,x,y-(1-k)*12);
+    }else if(f.k==='bolt'){
+      ctx.save();
+      ctx.globalAlpha=Math.min(1,k*1.3);
+      const drawPath=(w,col)=>{
+        ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();
+        f.pts.forEach(([px,py],i)=>{
+          const sx=px-ox*TS,sy=py-oy*TS;
+          if(i===0)ctx.moveTo(sx,sy);else ctx.lineTo(sx,sy);
+        });
+        ctx.stroke();
+      };
+      drawPath(5,'rgba(56,189,248,0.55)');
+      drawPath(3,'#fde047');
+      drawPath(1.4,'#ffffff');
+      ctx.restore();
     }else{
       ctx.strokeStyle=f.col;ctx.globalAlpha=k;ctx.lineWidth=2;
       ctx.beginPath();ctx.arc(x,y,4+(1-k)*10,0,7);ctx.stroke();ctx.globalAlpha=1;
@@ -1449,6 +1547,12 @@ function render(){
       ctx.beginPath();ctx.moveTo(x-p.vx*16,y-p.vy*16);ctx.lineTo(x+p.vx*12,y+p.vy*12);ctx.stroke();
       ctx.fillStyle=p.kind==='sarrow'?'#38bdf8':'#facc15';ctx.fillRect(x-1,y-1,2,2);
     }else{
+      if(p.kind==='fire'||p.kind==='ice'){
+        ctx.strokeStyle=p.col;ctx.globalAlpha=0.55;ctx.lineWidth=p.r*1.5;
+        ctx.beginPath();ctx.moveTo(x-p.vx*24,y-p.vy*24);ctx.lineTo(x,y);ctx.stroke();
+        ctx.strokeStyle='#fff';ctx.globalAlpha=0.7;ctx.lineWidth=1.5;
+        ctx.beginPath();ctx.moveTo(x-p.vx*14,y-p.vy*14);ctx.lineTo(x,y);ctx.stroke();
+      }
       ctx.fillStyle=p.col;ctx.globalAlpha=0.35;ctx.beginPath();ctx.arc(x,y,p.r+3,0,7);ctx.fill();
       ctx.globalAlpha=1;ctx.beginPath();ctx.arc(x,y,p.r,0,7);ctx.fill();
       ctx.fillStyle='#fff';ctx.fillRect(x-1,y-1,2,2);

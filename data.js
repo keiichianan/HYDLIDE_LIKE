@@ -43,7 +43,7 @@ const ITEMS={
   bracer:{n:'力の腕輪',d:'攻撃力+4'},
   magic_ring:{n:'魔力の指輪',d:'最大MP+16・MP回復2倍'},
   sky_key:{n:'天空の鍵',d:'天空の塔の古の封印を解く鍵'},
-  tome_flash:{n:'雷光の書',d:'LV10以上で魔法「FLASH」を解放'},
+  tome_flash:{n:'雷光の書',d:'LV10以上で貫通魔法「LIGHTNING」を解放'},
   key:{n:'魔法の鍵',d:'施錠宝箱を開ける (消耗品)'},
   medicine:{n:'メディスン',d:'倒れた時に1度復活 (最大3)'},
   gem_blue:{n:'青い宝石',d:'3つの宝石の1つ (魔竜の結界を破る)'},
@@ -63,11 +63,11 @@ const SHOP_ITEMS=[
 ];
 
 const SPELLS=[
-  {id:'turn',  n:'TURN',  lv:2,  mp:6,  col:'#67e8f9', d:'周囲の敵を反転・ひるませ背後を取りやすくする (大型ボスには無効)'},
-  {id:'fire',  n:'FIRE',  lv:3,  mp:8,  col:'#fb923c', d:'前方へ火球。敵に高ダメージ＆枯れ木を燃やす'},
-  {id:'search',n:'SEARCH',lv:4,  mp:6,  col:'#fde047', d:'6秒間、隠し宝箱・本物の宝箱・枯れ木・人面岩・潜伏敵を光らせる'},
-  {id:'ice',   n:'ICE',   lv:5,  mp:10, col:'#7dd3fc', d:'壁貫通の氷弾。ゴーレム等・硬い敵に特効!'},
-  {id:'flash', n:'FLASH', lv:10, mp:24, req:'tome_flash', col:'#fef08a', d:'画面内の全敵に雷光ダメージ（要:雷光の書・LV10・ボスは軽減）'},
+  {id:'turn',     n:'TURN',     lv:2,  mp:6,  col:'#67e8f9', d:'周囲の敵を反転・ひるませ背後を取りやすくする (大型ボスには無効)'},
+  {id:'fire',     n:'FIRE',     lv:3,  mp:8,  col:'#fb923c', d:'前方へ高速火球。敵に高ダメージ＆枯れ木を燃やす'},
+  {id:'search',   n:'SEARCH',   lv:4,  mp:6,  col:'#fde047', d:'6秒間、隠し宝箱・本物の宝箱・枯れ木・人面岩・潜伏敵を光らせる'},
+  {id:'ice',      n:'ICE',      lv:5,  mp:10, col:'#7dd3fc', d:'壁貫通の高速氷弾。ゴーレム等・硬い敵に特効!'},
+  {id:'lightning',n:'LIGHTNING',lv:10, mp:18, req:'tome_flash', col:'#fef08a', d:'前方へ壁・敵貫通のイナズマを放つ（要:雷光の書・LV10）'},
 ];
 
 const ET={
@@ -99,7 +99,7 @@ const ET={
   vampire:{n:'ヴァンパイア',hp:150,atk:19,def:7,exp:140,gold:200,lv:7,spd:440,chase:.8,spr:'vampire',pal:{o:'#0b0912',k:'#27273b',d:'#141422',s:'#e5e7eb',S:'#9ca3af',r:'#dc2626',R:'#7f1d1d',w:'#ffffff',y:'#facc15'},boss:1},
   wizard:{n:'ウィザード',hp:180,atk:21,def:8,exp:190,gold:260,lv:9,spd:560,chase:.45,spr:'wizard',pal:{o:'#140a24',p:'#7c3aed',l:'#c4b5fd',d:'#4c1d95',y:'#fde047',c:'#38bdf8',w:'#ffffff',k:'#090514',b:'#92400e'},boss:1},
   mad_dragon:{n:'三つ首マッドドラゴン',hp:440,atk:28,def:10,exp:360,gold:500,lv:12,spd:780,chase:.4,spr:'mad_body',pal:{o:'#0a1f10',g:'#16a34a',l:'#4ade80',d:'#14532d',G:'#15803d',m:'#052e16',y:'#fde047',Y:'#ca8a04',w:'#fef9c3'},boss:1,size:2,multiHead:1,immuneTurn:1},
-  dragon:{n:'魔竜ヴァルガ',hp:760,atk:36,def:14,exp:0,gold:0,lv:14,spd:600,chase:.65,spr:'dragon',pal:{o:'#1a0606',r:'#dc2626',l:'#f87171',d:'#7f1d1d',m:'#450a0a',M:'#991b1b',y:'#facc15',Y:'#ca8a04',w:'#fef3c7',g:'#d6d3d1',f:'#fb923c'},boss:1,size:2,immuneTurn:1},
+  dragon:{n:'魔竜ヴァルガ',hp:1050,atk:44,def:18,exp:0,gold:0,lv:14,spd:500,chase:.72,spr:'dragon',pal:{o:'#1a0606',r:'#dc2626',l:'#f87171',d:'#7f1d1d',m:'#450a0a',M:'#991b1b',y:'#facc15',Y:'#ca8a04',w:'#fef3c7',g:'#d6d3d1',f:'#fb923c'},boss:1,size:2,immuneTurn:1},
 };
 
 const SPAWN={
