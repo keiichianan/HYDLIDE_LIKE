@@ -64,10 +64,10 @@ const SHOP_ITEMS=[
 
 const SPELLS=[
   {id:'turn',     n:'TURN',     lv:2,  mp:6,  col:'#67e8f9', d:'周囲の敵を反転・ひるませ背後を取りやすくする (大型ボスには無効)'},
-  {id:'fire',     n:'FIRE',     lv:3,  mp:8,  col:'#fb923c', d:'前方へ高速火球。敵に高ダメージ＆枯れ木を燃やす'},
+  {id:'fire',     n:'FIRE',     lv:3,  mp:8,  col:'#fb923c', d:'前方へ火球。敵に高ダメージ＆枯れ木を燃やす'},
   {id:'search',   n:'SEARCH',   lv:4,  mp:6,  col:'#fde047', d:'6秒間、隠し宝箱・本物の宝箱・枯れ木・人面岩・潜伏敵を光らせる'},
-  {id:'ice',      n:'ICE',      lv:5,  mp:10, col:'#7dd3fc', d:'壁貫通の高速氷弾。ゴーレム等・硬い敵に特効!'},
-  {id:'lightning',n:'LIGHTNING',lv:10, mp:18, req:'tome_flash', col:'#fef08a', d:'前方へ壁・敵貫通のイナズマを放つ（要:雷光の書・LV10）'},
+  {id:'ice',      n:'ICE',      lv:5,  mp:10, col:'#7dd3fc', d:'壁貫通の氷弾。ゴーレム等・硬い敵に特効!'},
+  {id:'lightning',n:'LIGHTNING',lv:10, mp:18, req:'tome_flash', col:'#fef08a', d:'唱えた瞬間に画面端まで届く壁・敵貫通のイナズマ（要:雷光の書・LV10）'},
 ];
 
 const ET={

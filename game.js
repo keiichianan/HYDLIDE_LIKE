@@ -476,7 +476,7 @@ function castSpell(){
     msg(hit?`TURN! ${hit}体の敵が背を向けた! 今が背後攻撃のチャンス!`:'TURNは効かなかった。','#67e8f9');
   }else if(sp.id==='fire'){
     sfx('fire');
-    projs.push({team:'player',kind:'fire',x:ppx+8,y:ppy+8,vx:dx*0.72,vy:dy*0.72,dmg:10+G.lv*2,armorPierce:0.5,col:'#fb923c',life:650,r:4});
+    projs.push({team:'player',kind:'fire',x:ppx+8,y:ppy+8,vx:dx*0.18,vy:dy*0.18,dmg:10+G.lv*2,armorPierce:0.5,col:'#fb923c',life:1800,r:4});
   }else if(sp.id==='search'){
     sfx('search');searchTimer=6500;puff(ppx+8,ppy+8,'#fde047');
     let found=0;
@@ -492,7 +492,7 @@ function castSpell(){
     msg(found?'SEARCH! 隠された仕掛けや本物の宝箱が光って浮かび上がった!':'SEARCHを唱えた。周囲の怪しい場所を探っている…','#fde047');
   }else if(sp.id==='ice'){
     sfx('ice');
-    projs.push({team:'player',kind:'ice',x:ppx+8,y:ppy+8,vx:dx*0.80,vy:dy*0.80,dmg:11+G.lv*2,armorPierce:1.0,pierceWall:1,col:'#7dd3fc',life:600,r:3.5});
+    projs.push({team:'player',kind:'ice',x:ppx+8,y:ppy+8,vx:dx*0.2,vy:dy*0.2,dmg:11+G.lv*2,armorPierce:1.0,pierceWall:1,col:'#7dd3fc',life:2000,r:3.5});
   }else if(sp.id==='lightning'){
     sfx('flash');flashFx=120;shake=140;
     const sx=ppx+8,sy=ppy+8,bx=cur.sx*VW,by=cur.sy*VH;
@@ -1547,12 +1547,6 @@ function render(){
       ctx.beginPath();ctx.moveTo(x-p.vx*16,y-p.vy*16);ctx.lineTo(x+p.vx*12,y+p.vy*12);ctx.stroke();
       ctx.fillStyle=p.kind==='sarrow'?'#38bdf8':'#facc15';ctx.fillRect(x-1,y-1,2,2);
     }else{
-      if(p.kind==='fire'||p.kind==='ice'){
-        ctx.strokeStyle=p.col;ctx.globalAlpha=0.55;ctx.lineWidth=p.r*1.5;
-        ctx.beginPath();ctx.moveTo(x-p.vx*24,y-p.vy*24);ctx.lineTo(x,y);ctx.stroke();
-        ctx.strokeStyle='#fff';ctx.globalAlpha=0.7;ctx.lineWidth=1.5;
-        ctx.beginPath();ctx.moveTo(x-p.vx*14,y-p.vy*14);ctx.lineTo(x,y);ctx.stroke();
-      }
       ctx.fillStyle=p.col;ctx.globalAlpha=0.35;ctx.beginPath();ctx.arc(x,y,p.r+3,0,7);ctx.fill();
       ctx.globalAlpha=1;ctx.beginPath();ctx.arc(x,y,p.r,0,7);ctx.fill();
       ctx.fillStyle='#fff';ctx.fillRect(x-1,y-1,2,2);
