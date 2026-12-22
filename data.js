@@ -64,10 +64,11 @@ const SHOP_ITEMS=[
 
 const SPELLS=[
   {id:'turn',     n:'TURN',     lv:2,  mp:6,  col:'#67e8f9', d:'周囲の敵を反転・ひるませ背後を取りやすくする (大型ボスには無効)'},
-  {id:'fire',     n:'FIRE',     lv:3,  mp:8,  col:'#fb923c', d:'前方へ火球。敵に高ダメージ＆枯れ木を燃やす'},
+  {id:'fire',     n:'FIRE',     lv:3,  mp:8,  col:'#fb923c', d:'前方へ火球。枯れ木を燃やす (炎を吐く敵・ゴーレムには無効)'},
   {id:'search',   n:'SEARCH',   lv:4,  mp:6,  col:'#fde047', d:'6秒間、隠し宝箱・本物の宝箱・枯れ木・人面岩・潜伏敵を光らせる'},
-  {id:'ice',      n:'ICE',      lv:5,  mp:10, col:'#7dd3fc', d:'壁貫通の氷弾。ゴーレム等・硬い敵に特効!'},
-  {id:'lightning',n:'LIGHTNING',lv:10, mp:18, req:'tome_flash', col:'#fef08a', d:'唱えた瞬間に画面端まで届く壁・敵貫通のイナズマ（要:雷光の書・LV10）'},
+  {id:'ice',      n:'ICE',      lv:5,  mp:10, col:'#7dd3fc', d:'氷弾。命中した敵を少し凍結させる (ゴーレムには凍結のみ)'},
+  {id:'ghost',    n:'GHOST',    lv:7,  mp:12, col:'#e0f2fe', d:'最も近い敵を自動追尾する幽霊を放つ (壁通過・ボスには無効)'},
+  {id:'lightning',n:'LIGHTNING',lv:10, mp:18, req:'tome_flash', col:'#fef08a', d:'唱えた瞬間に届く敵貫通のイナズマ (壁・岩で止まる・要:雷光の書・LV10)'},
 ];
 
 const ET={
@@ -92,14 +93,14 @@ const ET={
   skeleton:{n:'スケルトン',hp:52,atk:17,def:6,exp:42,gold:52,lv:7,spd:450,chase:.7,spr:'skeleton',pal:{o:'#141418',w:'#f5f5f4',g:'#a8a29e',k:'#09090b',r:'#ef4444',s:'#e2e8f0',b:'#64748b',y:'#eab308'}},
   scorpion:{n:'スコーピオン',hp:56,atk:20,def:6,exp:58,gold:78,lv:8,spd:290,chase:.75,spr:'scorpion',pal:{o:'#240d06',r:'#b45309',y:'#facc15',k:'#111111'}},
   hslime:{n:'ヘビースライム',hp:8,atk:17,def:18,exp:105,gold:160,lv:8,spd:520,chase:.2,spr:'hslime',pal:{o:'#18181b',l:'#f8fafc',s:'#94a3b8',d:'#475569',w:'#ffffff',e:'#dc2626'},heavy:1},
-  golem:{n:'ゴーレム',hp:74,atk:22,def:15,exp:76,gold:100,lv:9,spd:740,chase:.6,spr:'golem',pal:{o:'#18181b',l:'#a8a29e',s:'#78716c',d:'#44403c',y:'#facc15'},weakIce:1},
-  other:{n:'アザー',hp:56,atk:20,def:6,exp:68,gold:90,lv:9,spd:1200,chase:0,spr:'other',pal:{o:'#1c0a0a',r:'#b91c1c',l:'#ef4444',d:'#7f1d1d',k:'#09090b',y:'#facc15',f:'#f97316',w:'#fef9c3'},immobile:1,shooter:'fire'},
+  golem:{n:'ゴーレム',hp:74,atk:22,def:15,exp:76,gold:100,lv:9,spd:740,chase:.6,spr:'golem',pal:{o:'#18181b',l:'#a8a29e',s:'#78716c',d:'#44403c',y:'#facc15'},immuneFire:1,noIceDmg:1},
+  other:{n:'アザー',hp:56,atk:20,def:6,exp:68,gold:90,lv:9,spd:1200,chase:0,spr:'other',pal:{o:'#1c0a0a',r:'#b91c1c',l:'#ef4444',d:'#7f1d1d',k:'#09090b',y:'#facc15',f:'#f97316',w:'#fef9c3'},immobile:1,shooter:'fire',immuneFire:1},
   knight:{n:'ダークナイト',hp:78,atk:22,def:10,exp:68,gold:95,lv:9,spd:500,chase:.72,spr:'knight',pal:{o:'#09090e',a:'#52525b',l:'#d4d4d8',d:'#27272a',r:'#ef4444',R:'#991b1b',y:'#facc15'}},
   sky_knight:{n:'スカイナイト',hp:94,atk:25,def:11,exp:95,gold:135,lv:11,spd:430,chase:.72,spr:'sky_knight',pal:{o:'#0f172a',w:'#f8fafc',c:'#bae6fd',b:'#38bdf8',B:'#0369a1',y:'#facc15',k:'#1e293b'}},
   vampire:{n:'ヴァンパイア',hp:150,atk:19,def:7,exp:140,gold:200,lv:7,spd:440,chase:.8,spr:'vampire',pal:{o:'#0b0912',k:'#27273b',d:'#141422',s:'#e5e7eb',S:'#9ca3af',r:'#dc2626',R:'#7f1d1d',w:'#ffffff',y:'#facc15'},boss:1},
   wizard:{n:'ウィザード',hp:180,atk:21,def:8,exp:190,gold:260,lv:9,spd:560,chase:.45,spr:'wizard',pal:{o:'#140a24',p:'#7c3aed',l:'#c4b5fd',d:'#4c1d95',y:'#fde047',c:'#38bdf8',w:'#ffffff',k:'#090514',b:'#92400e'},boss:1},
-  mad_dragon:{n:'三つ首マッドドラゴン',hp:440,atk:28,def:10,exp:360,gold:500,lv:12,spd:780,chase:.4,spr:'mad_body',pal:{o:'#0a1f10',g:'#16a34a',l:'#4ade80',d:'#14532d',G:'#15803d',m:'#052e16',y:'#fde047',Y:'#ca8a04',w:'#fef9c3'},boss:1,size:2,multiHead:1,immuneTurn:1},
-  dragon:{n:'魔竜ヴァルガ',hp:1050,atk:44,def:18,exp:0,gold:0,lv:14,spd:500,chase:.72,spr:'dragon',pal:{o:'#1a0606',r:'#dc2626',l:'#f87171',d:'#7f1d1d',m:'#450a0a',M:'#991b1b',y:'#facc15',Y:'#ca8a04',w:'#fef3c7',g:'#d6d3d1',f:'#fb923c'},boss:1,size:2,immuneTurn:1},
+  mad_dragon:{n:'三つ首マッドドラゴン',hp:440,atk:28,def:10,exp:360,gold:500,lv:12,spd:780,chase:.4,spr:'mad_body',pal:{o:'#0a1f10',g:'#16a34a',l:'#4ade80',d:'#14532d',G:'#15803d',m:'#052e16',y:'#fde047',Y:'#ca8a04',w:'#fef9c3'},boss:1,size:2,multiHead:1,immuneTurn:1,immuneFire:1},
+  dragon:{n:'魔竜ヴァルガ',hp:1050,atk:44,def:18,exp:0,gold:0,lv:14,spd:500,chase:.72,spr:'dragon',pal:{o:'#1a0606',r:'#dc2626',l:'#f87171',d:'#7f1d1d',m:'#450a0a',M:'#991b1b',y:'#facc15',Y:'#ca8a04',w:'#fef3c7',g:'#d6d3d1',f:'#fb923c'},boss:1,size:2,immuneTurn:1,immuneFire:1},
 };
 
 const SPAWN={

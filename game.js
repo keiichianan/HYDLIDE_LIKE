@@ -191,7 +191,7 @@ function addEnemy(type,x,y){
     timer:400+Math.random()*600,flash:0,size:d.size||1,
     cd:1300+Math.random()*500,anim:0,face:1,
     dir:DIR_NAMES[Math.random()*4|0],
-    stun:0,burrowed:false,burrowCd:2200+Math.random()*1200,
+    stun:0,freeze:0,burrowed:false,burrowCd:2200+Math.random()*1200,
     disguised:Boolean(d.mimic),
     closed:false,blinkCd:1800+Math.random()*900,
     barrier:type==='wizard'?3:0,
@@ -454,6 +454,10 @@ function cycleSpell(){
   msg(`魔法選択: ${nxt.n} (MP${nxt.mp}) — ${nxt.d}`,nxt.col);
 }
 
+function isSolidBlock(t){
+  return t===T.WALL||t===T.TREE||t===T.BEE_TREE||t===T.DEAD_TREE||t===T.ROCK||t===T.HOUSE||t===T.ROOF||t===T.FACE_ROCK||(t===T.MIRROR_A&&!G.flags.labyrinthFlip)||(t===T.MIRROR_B&&G.flags.labyrinthFlip);
+}
+
 function castSpell(){
   const sp=currentSpell();
   if(!sp){msg('まだ魔法を覚えていない (LV2で「TURN」を習得)','#bbb');return}
@@ -492,14 +496,28 @@ function castSpell(){
     msg(found?'SEARCH! 隠された仕掛けや本物の宝箱が光って浮かび上がった!':'SEARCHを唱えた。周囲の怪しい場所を探っている…','#fde047');
   }else if(sp.id==='ice'){
     sfx('ice');
-    projs.push({team:'player',kind:'ice',x:ppx+8,y:ppy+8,vx:dx*0.2,vy:dy*0.2,dmg:11+G.lv*2,armorPierce:1.0,pierceWall:1,col:'#7dd3fc',life:2000,r:3.5});
+    projs.push({team:'player',kind:'ice',x:ppx+8,y:ppy+8,vx:dx*0.2,vy:dy*0.2,dmg:11+G.lv*2,armorPierce:0.75,col:'#7dd3fc',life:2000,r:3.5});
+  }else if(sp.id==='ghost'){
+    sfx('ghost');puff(ppx+8,ppy+8,'#e0f2fe');
+    projs.push({team:'player',kind:'ghost',x:ppx+8,y:ppy+8,vx:dx*0.115,vy:dy*0.115,spd:0.115,dmg:11+G.lv*2,armorPierce:0.75,pierceWall:1,col:'#e0f2fe',life:5200,r:6});
+    msg('GHOST! 幽霊が近くの敵を追尾して飛び出した!','#e0f2fe');
   }else if(sp.id==='lightning'){
     sfx('flash');flashFx=120;shake=140;
-    const sx=ppx+8,sy=ppy+8,bx=cur.sx*VW,by=cur.sy*VH;
-    const exEnd=dx>0?bx+VW:dx<0?bx:sx;
-    const eyEnd=dy>0?by+VH:dy<0?by:sy;
-    const len=Math.max(16,Math.hypot(exEnd-sx,eyEnd-sy));
-    const segs=Math.max(4,Math.round(len/18));
+    const m=MAPS[G.map],sx=ppx+8,sy=ppy+8,bx=cur.sx*VW,by=cur.sy*VH;
+    let exEnd=sx,eyEnd=sy,hitWall=false;
+    for(let dist=4;dist<=VW+VH;dist+=4){
+      const cx=sx+dx*dist,cy=sy+dy*dist;
+      if(cx<bx||cy<by||cx>bx+VW||cy>by+VH){
+        exEnd=clamp(cx,bx,bx+VW);eyEnd=clamp(cy,by,by+VH);break;
+      }
+      const t=getT(m,Math.floor(cx/TS),Math.floor(cy/TS));
+      if(t<0||isSolidBlock(t)){
+        exEnd=cx-dx*2;eyEnd=cy-dy*2;hitWall=true;break;
+      }
+      exEnd=cx;eyEnd=cy;
+    }
+    const len=Math.max(8,Math.hypot(exEnd-sx,eyEnd-sy));
+    const segs=Math.max(3,Math.round(len/18));
     const pts=[[sx,sy]];
     for(let i=1;i<segs;i++){
       const t=i/segs,jit=(Math.random()*12-6);
@@ -507,13 +525,14 @@ function castSpell(){
     }
     pts.push([exEnd,eyEnd]);
     fx.push({k:'bolt',x:sx,y:sy,pts,life:280,max:280});
+    if(hitWall)puff(exEnd,eyEnd,'#fef08a');
 
     const base=17+Math.round(G.lv*1.7);
     let cnt=0;
     const onRay=(tx,ty,rad)=>{
       const rx=tx-sx,ry=ty-sy;
       const along=rx*dx+ry*dy;
-      if(along<=4||along>len+rad)return false;
+      if(along<=4||along>len+rad*0.5)return false;
       const perp=Math.abs(rx*dy-ry*dx);
       return perp<=rad;
     };
@@ -681,11 +700,23 @@ function checkDragonEnrage(e){
 
 function damageEnemy(e,dmg,col='#ffffff',isMagic=false,isRanged=false,kind=null){
   const wx=(e.x+e.size/2)*TS,wy=e.y*TS;
+  if(e.d.immuneFire&&(kind==='fire'||kind==='flame')){
+    floatText(wx,wy,'NO FIRE','#fb923c');sfx('tink');return false;
+  }
+  if(kind==='ghost'&&e.d.boss){
+    floatText(wx,wy,'IMMUNE','#94a3b8');sfx('tink');return false;
+  }
+  if(e.d.noIceDmg&&kind==='ice'){
+    e.freeze=Math.max(e.freeze||0,2600);
+    puff(wx,wy+8,'#7dd3fc');sfx('freeze');
+    floatText(wx,wy,'FREEZE!','#7dd3fc');
+    return false;
+  }
   if(e.heads){
     const[px,py]=playerPix();
     const h=nearestLivingHead(e,px+8,py+8);
     if(h){
-      const mult=kind==='ice'?1.35:0.5;
+      const mult=kind==='ice'?1.2:0.5;
       return damageMadHead(e,h,Math.max(1,Math.round(dmg*mult)),kind==='ice'?'#7dd3fc':col);
     }
     return false;
@@ -701,7 +732,14 @@ function damageEnemy(e,dmg,col='#ffffff',isMagic=false,isRanged=false,kind=null)
   if(e.disguised){e.disguised=false;msg('木が突然動き出した! トレントだ!','#4ade80')}
   const mod=applyBossModifiers(e,dmg,isRanged,kind);
   e.hp-=mod.dmg;e.flash=120;
-  floatText(wx,wy,mod.tag?`${mod.dmg} ${mod.tag}`:mod.dmg,mod.tag==='BARRIER'?'#a78bfa':mod.tag==='WEAK!'?'#7dd3fc':col);
+  let tagTxt=mod.tag?`${mod.dmg} ${mod.tag}`:String(mod.dmg);
+  if(kind==='ice'&&!e.d.immuneTurn){
+    const fDur=e.d.boss?700:1800;
+    e.freeze=Math.max(e.freeze||0,fDur);
+    sfx('freeze');puff(wx,wy+8,'#7dd3fc');
+    if(!mod.tag)tagTxt=`${mod.dmg} ICE`;
+  }
+  floatText(wx,wy,tagTxt,mod.tag==='BARRIER'?'#a78bfa':kind==='ice'?'#7dd3fc':col);
   if(mod.tag==='BARRIER')sfx('tink');
   checkDragonEnrage(e);
   if(e.hp<=0){killEnemy(e);return true}
@@ -742,7 +780,7 @@ function playerAttack(e){
   const isSide=!isBack&&!isFront;
   const isDragon=e.type==='dragon';
   const mult=isDragon?(isBack?1.2:isSide?1.1:1.0):(isBack?1.5:isSide?1.2:1.0);
-  let counterChance=e.stun>0?0:(isDragon?(isBack?0.15:isSide?0.35:0.6):(isBack?0:isSide?0.15:0.45));
+  let counterChance=(e.stun>0||e.freeze>0)?0:(isDragon?(isBack?0.15:isSide?0.35:0.6):(isBack?0:isSide?0.15:0.45));
   const a=pAtk()*(G.mode==='attack'?1:0.5)*mult;
   let d=Math.max(1,Math.round(a*(0.85+Math.random()*0.3)-e.d.def));
   if(e.d.heavy&&d<3)d=isBack?2:1;
@@ -767,7 +805,7 @@ function playerAttack(e){
 }
 
 function enemyHit(e){
-  if(e.burrowed||e.stun>0)return;
+  if(e.burrowed||e.stun>0||e.freeze>0)return;
   hurt(incoming(e.d.atk));
 }
 
@@ -1062,7 +1100,7 @@ function tryEnemyMove(e,mx,my){
 }
 
 function enemyAct(e){
-  if(e.stun>0||e.d.immobile)return;
+  if(e.stun>0||e.freeze>0||e.d.immobile)return;
   if(e.disguised){
     if(Math.abs(P.x-e.x)+Math.abs(P.y-e.y)<=2){
       e.disguised=false;puff(e.x*TS+8,e.y*TS+8,'#4ade80');
@@ -1168,7 +1206,7 @@ function updateMadDragon(e,dt){
 }
 
 function specialAI(e,dt){
-  if(e.stun>0)return;
+  if(e.stun>0||e.freeze>0)return;
   if(e.heads){updateMadDragon(e,dt);return}
   if(e.d.burrow){
     e.burrowCd-=dt;
@@ -1256,6 +1294,7 @@ function update(dt){
   for(const e of enemies.slice()){
     if(e.flash>0)e.flash-=dt;
     if(e.stun>0)e.stun-=dt;
+    if(e.freeze>0)e.freeze-=dt;
     if(e.moving){e.t+=dt/e.mms;if(e.t>=1){e.t=1;e.moving=false}}
     specialAI(e,dt);
     e.timer-=dt;
@@ -1263,10 +1302,28 @@ function update(dt){
     if(e.timer<=0&&!e.moving&&state==='play'){e.timer=spd*(0.7+Math.random()*0.6);enemyAct(e)}
   }
 
-  // 飛び道具 (高速弾のすり抜け防止のため6px単位でサブステップ判定)
+  // 飛び道具 (GHOSTの動的追尾＋高速弾サブステップ判定)
   const m=MAPS[G.map],[ppx,ppy]=playerPix(),bx=cur.sx*VW,by=cur.sy*VH;
+  const hasNonBoss=enemies.some(e=>e.hp>0&&!e.burrowed&&!e.d.boss);
   for(const p of projs){
     p.life-=dt;
+    // GHOST魔法: その時点で幽霊から最も近い非ボス敵を常に再選定して自動追尾!
+    if(p.kind==='ghost'&&p.life>0){
+      let best=null,bd=1e9,bex=0,bey=0;
+      for(const e of enemies){
+        if(e.hp<=0||e.burrowed||e.d.boss)continue;
+        const ex=(lerp(e.fx,e.x,e.t)+e.size/2)*TS,ey=(lerp(e.fy,e.y,e.t)+e.size/2)*TS;
+        const d=Math.hypot(ex-p.x,ey-p.y);
+        if(d<bd){bd=d;best=e;bex=ex;bey=ey}
+      }
+      if(best&&bd>1){
+        const tx=(bex-p.x)/bd*p.spd,ty=(bey-p.y)/bd*p.spd;
+        const turn=Math.min(1,dt/90);
+        const nvx=lerp(p.vx,tx,turn),nvy=lerp(p.vy,ty,turn);
+        const nm=Math.hypot(nvx,nvy)||p.spd;
+        p.vx=nvx/nm*p.spd;p.vy=nvy/nm*p.spd;
+      }
+    }
     const steps=Math.max(1,Math.ceil(Math.hypot(p.vx*dt,p.vy*dt)/6));
     const sdt=dt/steps;
     for(let st=0;st<steps&&p.life>0;st++){
@@ -1276,20 +1333,28 @@ function update(dt){
       if(p.team==='player'&&(p.kind==='fire'||p.kind==='flame')&&t===T.DEAD_TREE){
         burnDeadTree(tx,ty);p.life=0;break;
       }
-      const blocked=(t===T.WALL||t===T.TREE||t===T.BEE_TREE||t===T.DEAD_TREE||t===T.ROCK||t===T.HOUSE||t===T.ROOF||t===T.FACE_ROCK||(t===T.MIRROR_A&&!G.flags.labyrinthFlip)||(t===T.MIRROR_B&&G.flags.labyrinthFlip));
+      const blocked=isSolidBlock(t);
       if(blocked&&!p.pierceWall){p.life=0;puff(p.x,p.y,p.col);break}
 
       if(p.team==='player'){
         let hitDone=false;
         for(const e of enemies.slice()){
           if(e.hp<=0||e.burrowed)continue;
+          // GHOSTはボスに効かない (他に雑魚がいればボスを素通りして雑魚を追う!)
+          if(p.kind==='ghost'&&e.d.boss&&hasNonBoss)continue;
           if(e.heads){
             for(const h of e.heads){
               if(h.hp<=0)continue;
               if(Math.hypot(p.x-h.hx,p.y-h.hy)<12){
+                if(e.d.immuneFire&&(p.kind==='fire'||p.kind==='flame')){
+                  floatText(h.hx,h.hy-8,'NO FIRE','#fb923c');sfx('tink');puff(p.x,p.y,'#fb923c');p.life=0;hitDone=true;break;
+                }
+                if(p.kind==='ghost'){
+                  floatText(h.hx,h.hy-8,'IMMUNE','#94a3b8');sfx('tink');puff(p.x,p.y,p.col);p.life=0;hitDone=true;break;
+                }
                 const effDef=Math.round(e.d.def*0.75*(1-(p.armorPierce||0)));
                 let dmg=Math.max(2,Math.round(p.dmg*(0.9+Math.random()*0.2)-effDef));
-                if(p.kind==='ice')dmg=Math.round(dmg*1.35);
+                if(p.kind==='ice')dmg=Math.round(dmg*1.2);
                 damageMadHead(e,h,dmg,p.kind==='ice'?'#7dd3fc':p.col);
                 sfx('hit');puff(p.x,p.y,p.col);p.life=0;hitDone=true;break;
               }
@@ -1298,11 +1363,12 @@ function update(dt){
           }
           const ex=(lerp(e.fx,e.x,e.t)+e.size/2)*TS,ey=(lerp(e.fy,e.y,e.t)+e.size/2)*TS;
           if(Math.hypot(p.x-ex,p.y-ey)<(e.size*8+4)){
-            const isMag=p.kind==='fire'||p.kind==='ice';
+            const isMag=p.kind==='fire'||p.kind==='ice'||p.kind==='ghost';
             const effDef=Math.round(e.d.def*(1-(p.armorPierce||0)));
             const dmg=Math.max(1,Math.round(p.dmg*(0.9+Math.random()*0.2)-effDef));
             damageEnemy(e,dmg,p.col,isMag,true,p.kind);
-            sfx('hit');puff(p.x,p.y,p.col);
+            if(!(e.d.immuneFire&&(p.kind==='fire'||p.kind==='flame'))&&!(p.kind==='ghost'&&e.d.boss))sfx('hit');
+            puff(p.x,p.y,p.col);
             p.life=0;break;
           }
         }
@@ -1495,6 +1561,13 @@ function render(){
       ctx.fillStyle='#67e8f9';ctx.fillRect(sx-1,sy-1,2,2);
       ctx.fillStyle='#fde047';ctx.fillRect(ex+w/2-Math.cos(now/120)*4-1,sy-1,2,2);
     }
+    if(e.freeze>0){
+      ctx.fillStyle='rgba(125,211,252,0.34)';ctx.fillRect(Math.round(ex)+1,Math.round(ey)+2,w-2,w-3);
+      ctx.strokeStyle='#bae6fd';ctx.lineWidth=1;ctx.strokeRect(Math.round(ex)+1.5,Math.round(ey)+2.5,w-3,w-4);
+      ctx.fillStyle='#ffffff';
+      ctx.fillRect(Math.round(ex)+3,Math.round(ey)+4,2,2);
+      ctx.fillRect(Math.round(ex)+w-5,Math.round(ey)+w-6,2,2);
+    }
     if(e.hp<e.d.hp&&!e.d.boss){
       const bw=14;
       ctx.fillStyle='#000';ctx.fillRect(ex+(w-bw)/2-1,ey-4,bw+2,3);
@@ -1546,6 +1619,12 @@ function render(){
       ctx.strokeStyle=p.kind==='sarrow'?'#bae6fd':'#fef3c7';ctx.lineWidth=p.kind==='sarrow'?2:1.5;
       ctx.beginPath();ctx.moveTo(x-p.vx*16,y-p.vy*16);ctx.lineTo(x+p.vx*12,y+p.vy*12);ctx.stroke();
       ctx.fillStyle=p.kind==='sarrow'?'#38bdf8':'#facc15';ctx.fillRect(x-1,y-1,2,2);
+    }else if(p.kind==='ghost'){
+      const bob=Math.sin(now/160)*1.5;
+      ctx.fillStyle='rgba(186,230,253,0.28)';ctx.beginPath();ctx.arc(x,y+bob,9,0,7);ctx.fill();
+      ctx.globalAlpha=0.88;
+      drawSpr(IMG.ghost.f[Math.floor(now/240)%2],x-8,y-8+bob,p.vx<0);
+      ctx.globalAlpha=1;
     }else{
       ctx.fillStyle=p.col;ctx.globalAlpha=0.35;ctx.beginPath();ctx.arc(x,y,p.r+3,0,7);ctx.fill();
       ctx.globalAlpha=1;ctx.beginPath();ctx.arc(x,y,p.r,0,7);ctx.fill();

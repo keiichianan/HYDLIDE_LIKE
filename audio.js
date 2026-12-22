@@ -43,6 +43,8 @@ function sfx(k){
     case 'bow':tone(540,0.07,'triangle',0.05,-240);break;
     case 'fire':tone(340,0.18,'sawtooth',0.05,-200);tone(500,0.12,'square',0.03,-300,0.03);break;
     case 'ice':arp([86,91,98],0.04,'triangle',0.05);break;
+    case 'freeze':arp([98,95,91,86],0.045,'triangle',0.05);break;
+    case 'ghost':tone(580,0.22,'sine',0.05,-140);tone(440,0.25,'triangle',0.04,120,0.08);break;
     case 'turn':arp([74,71,67,74],0.04,'square',0.04);break;
     case 'search':arp([76,81,88,93],0.05,'triangle',0.05);break;
     case 'flash':tone(900,0.22,'sawtooth',0.06,-600);tone(1200,0.18,'square',0.04,-900,0.04);break;
