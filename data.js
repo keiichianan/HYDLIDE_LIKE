@@ -29,14 +29,12 @@ function mulberry32(a){
 const ITEMS={
   sword:{n:'勇者の剣',d:'攻撃力+6'},
   steel_sword:{n:'鋼の剣',d:'攻撃力+9'},
-  flame_sword:{n:'炎の剣',d:'攻撃力+11・Xで炎弾発射'},
-  bow:{n:'狩人の弓',d:'Xキーで矢を放つ'},
-  silver_bow:{n:'銀の弓',d:'Xキーで高威力の銀の矢を放つ'},
+  light_sword:{n:'光の剣',d:'攻撃力+11・Xで光のビーム発射 (全敵に有効)'},
   iron_shield:{n:'鉄の盾',d:'防御力+3'},
   shield:{n:'正義の盾',d:'防御力+6'},
   sun_amulet:{n:'太陽の護符',d:'防御力+2・敵の魔法/炎ダメージ20%軽減'},
   sky_armor:{n:'天空の鎧',d:'防御力+5・ブレスと魔法ダメージ35%軽減!'},
-  warrior_stone:{n:'戦士の石',d:'攻撃・射撃の連射速度UP!'},
+  warrior_stone:{n:'戦士の石',d:'攻撃・ビームの連射速度UP!'},
   lamp:{n:'永遠のランプ',d:'暗い洞窟や地下道を照らす'},
   cross:{n:'十字架',d:'ヴァンパイアに効く'},
   ruby:{n:'ルビー',d:'最大LIFE+25'},
@@ -54,21 +52,19 @@ const ITEMS={
 const SHOP_ITEMS=[
   {id:'sword',         price:90,  once:1, d:'攻撃力+6 (ウィスプの洞窟でも入手可)'},
   {id:'iron_shield',   price:120, once:1, d:'防御力+3 (序盤〜中盤の心強い盾)'},
-  {id:'bow',           price:160, once:1, d:'Xキーで矢を放つ (東の川岸でも入手可)'},
   {id:'steel_sword',   price:340, once:1, d:'攻撃力+9 (村限定の名剣!)'},
-  {id:'warrior_stone', price:420, once:1, d:'攻撃・射撃速度が大幅アップ!'},
-  {id:'silver_bow',    price:480, once:1, d:'高威力＆装甲貫通の銀の矢を放つ'},
+  {id:'warrior_stone', price:420, once:1, d:'攻撃・ビームの連射速度が大幅アップ!'},
   {id:'key',           price:150, once:0, max:5, d:'施錠宝箱を開ける鍵 (墓地などで使用)'},
   {id:'medicine',      price:240, once:0, max:3, d:'倒れても1度全回復で復活 (最大3個)'},
 ];
 
 const SPELLS=[
-  {id:'turn',     n:'TURN',     lv:2,  mp:6,  col:'#67e8f9', d:'周囲の敵を反転・ひるませ背後を取りやすくする (大型ボスには無効)'},
   {id:'fire',     n:'FIRE',     lv:3,  mp:8,  col:'#fb923c', d:'前方へ火球。枯れ木を燃やす (炎を吐く敵・ゴーレムには無効)'},
   {id:'search',   n:'SEARCH',   lv:4,  mp:6,  col:'#fde047', d:'6秒間、隠し宝箱・本物の宝箱・枯れ木・人面岩・潜伏敵を光らせる'},
   {id:'ice',      n:'ICE',      lv:5,  mp:10, col:'#7dd3fc', d:'氷弾。命中した敵を少し凍結させる (ゴーレムには凍結のみ)'},
   {id:'ghost',    n:'GHOST',    lv:7,  mp:12, col:'#e0f2fe', d:'最も近い敵を自動追尾する幽霊を放つ (壁通過・ボスには無効)'},
-  {id:'lightning',n:'LIGHTNING',lv:10, mp:18, req:'tome_flash', col:'#fef08a', d:'唱えた瞬間に届く敵貫通のイナズマ (壁・岩で止まる・要:雷光の書・LV10)'},
+  {id:'turn',     n:'TURN',     lv:8,  mp:8,  col:'#67e8f9', d:'周囲の敵を反転・ひるませ背後を取りやすくする (大型ボスには無効)'},
+  {id:'lightning',n:'LIGHTNING',lv:10, mp:12, req:'tome_flash', col:'#fef08a', d:'唱えた瞬間に届く敵貫通のイナズマ (枯れ木も焼く・壁で止まる・要:雷光の書・LV10)'},
 ];
 
 const ET={
