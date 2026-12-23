@@ -251,7 +251,7 @@ function addEnemy(type,x,y){
   const d=ET[type];
   const e={
     id:eid++,type,d,x,y,fx:x,fy:y,t:1,moving:false,mms:200,hp:d.hp,
-    timer:400+Math.random()*600,flash:0,size:d.size||1,
+    timer:d.flee?180:(400+Math.random()*600),flash:0,size:d.size||1,
     cd:1300+Math.random()*500,anim:0,face:1,
     dir:DIR_NAMES[Math.random()*4|0],
     stun:0,freeze:0,burrowed:false,burrowCd:2200+Math.random()*1200,
@@ -1270,7 +1270,7 @@ function tryEnemyMove(e,mx,my){
   }
   e.fx=e.x;e.fy=e.y;e.x=nx;e.y=ny;e.t=0;e.moving=true;
   const spd=e.enraged?e.d.spd*0.72:e.d.spd;
-  e.mms=Math.min(200,spd*0.48);e.anim^=1;
+  e.mms=e.d.flee?Math.min(90,spd*0.78):Math.min(200,spd*0.48);e.anim^=1;
   return true;
 }
 
@@ -1314,12 +1314,12 @@ function enemyCastLightning(e){
   pts.push([exEnd,eyEnd]);
   fx.push({k:'bolt',x:sx,y:sy,pts,life:280,max:280,enemy:1});
   if(hitWall)puff(exEnd,eyEnd,'#67e8f9');
-  sfx('flash');shake=130;
+  sfx('flash');shake=170;
   floatText(sx,sy-10,'ZAP!','#67e8f9');
   const rx=px-sx,ry=py-sy;
   const along=rx*dx+ry*dy,perp=Math.abs(rx*dy-ry*dx);
   if(along>4&&along<=len+10&&perp<=13){
-    hurt(incoming(e.d.atk+5,'breath'),'lightning');
+    hurt(incoming(e.d.atk+19,'breath'),'lightning');
     puff(px,py,'#67e8f9');
   }
 }
@@ -1467,7 +1467,7 @@ function specialAI(e,dt){
         enemyCastLightning(e);
         e.fleeState='run';
         e.pauseCd=1400+Math.random()*1100;
-        e.timer=160;
+        e.timer=95;
       }
       return;
     }else{

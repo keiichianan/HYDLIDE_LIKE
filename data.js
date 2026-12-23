@@ -91,7 +91,7 @@ const ET={
   darkeye:{n:'ダークアイ',hp:46,atk:17,def:5,exp:44,gold:55,lv:7,spd:560,chase:.6,spr:'darkeye',pal:{o:'#140a24',p:'#6d28d9',l:'#a78bfa',d:'#3b0764',w:'#f8fafc',r:'#ef4444',k:'#09090b'},blink:1},
   skeleton:{n:'スケルトン',hp:52,atk:17,def:6,exp:42,gold:52,lv:7,spd:450,chase:.7,spr:'skeleton',pal:{o:'#141418',w:'#f5f5f4',g:'#a8a29e',k:'#09090b',r:'#ef4444',s:'#e2e8f0',b:'#64748b',y:'#eab308'}},
   scorpion:{n:'スコーピオン',hp:56,atk:20,def:6,exp:58,gold:78,lv:8,spd:290,chase:.75,spr:'scorpion',pal:{o:'#240d06',r:'#b45309',y:'#facc15',k:'#111111'}},
-  hslime:{n:'ヘビースライム',hp:8,atk:17,def:18,exp:105,gold:160,lv:8,spd:210,chase:0,spr:'hslime',pal:{o:'#18181b',l:'#f8fafc',s:'#94a3b8',d:'#475569',w:'#ffffff',e:'#dc2626'},heavy:1,immuneMagic:1,immuneTurn:1,flee:1},
+  hslime:{n:'ヘビースライム',hp:8,atk:17,def:18,exp:105,gold:160,lv:8,spd:115,chase:0,spr:'hslime',pal:{o:'#18181b',l:'#f8fafc',s:'#94a3b8',d:'#475569',w:'#ffffff',e:'#dc2626'},heavy:1,immuneMagic:1,immuneTurn:1,flee:1},
   golem:{n:'ゴーレム',hp:74,atk:22,def:15,exp:76,gold:100,lv:9,spd:740,chase:.6,spr:'golem',pal:{o:'#18181b',l:'#a8a29e',s:'#78716c',d:'#44403c',y:'#facc15'},immuneFire:1,noIceDmg:1},
   other:{n:'アザー',hp:56,atk:20,def:6,exp:68,gold:90,lv:9,spd:1200,chase:0,spr:'other',pal:{o:'#1c0a0a',r:'#b91c1c',l:'#ef4444',d:'#7f1d1d',k:'#09090b',y:'#facc15',f:'#f97316',w:'#fef9c3'},immobile:1,shooter:'fire',immuneFire:1},
   knight:{n:'ダークナイト',hp:78,atk:22,def:10,exp:68,gold:95,lv:9,spd:500,chase:.72,spr:'knight',pal:{o:'#09090e',a:'#52525b',l:'#d4d4d8',d:'#27272a',r:'#ef4444',R:'#991b1b',y:'#facc15'}},
