@@ -46,7 +46,7 @@ const ITEMS={
   sky_key:{n:'天空の鍵',d:'天空の塔の古の封印を解く鍵'},
   tome_flash:{n:'雷光の書',d:'LV10以上で貫通魔法「LIGHTNING」を解放'},
   key:{n:'魔法の鍵',d:'施錠宝箱を開ける (消耗品)'},
-  medicine:{n:'メディスン',d:'倒れた時に1度復活 (最大3)'},
+  medicine:{n:'薬',d:'倒れた時に1度全回復で復活 (最大1個)'},
   gem_blue:{n:'青い宝石',d:'3つの宝石の1つ (魔竜の結界を破る)'},
   gem_yellow:{n:'黄色い宝石',d:'3つの宝石の1つ (魔竜の結界を破る)'},
   gem_red:{n:'赤い宝石',d:'3つの宝石の1つ (魔竜の結界を破る)'},
@@ -58,7 +58,7 @@ const SHOP_ITEMS=[
   {id:'steel_sword',   price:340, once:1, d:'攻撃力+9 (村限定の名剣!)'},
   {id:'warrior_stone', price:420, once:1, d:'攻撃・ビームの連射速度が大幅アップ!'},
   {id:'key',           price:150, once:0, max:5, d:'施錠宝箱を開ける鍵 (墓地などで使用)'},
-  {id:'medicine',      price:240, once:0, max:3, d:'倒れても1度全回復で復活 (最大3個)'},
+  {id:'medicine',      price:240, once:0, max:1, d:'倒れても1度全回復で復活 (最大1個)'},
 ];
 
 const SPELLS=[

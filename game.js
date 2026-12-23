@@ -4,6 +4,7 @@ const cv=$('cv'),ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
 const dark=mkCanvas(VW,VH),dctx=dark.getContext('2d');
 let G=null,P=null,MAPS={},cur={sx:0,sy:0},enemies=[],projs=[],pickups=[],fx=[],now=0,state='title';
 let fade=0,shake=0,flashFx=0,searchTimer=0,regenAcc=0,mpAcc=0,knightSpawnCd=0,eid=0,memSave=null,msgs=[];
+let popLines=[],popTimer=0,popLastAt=-9999;
 let endT=0,endBeat=-1,endPetals=[],endCardShown=false,endDragonPos={x:144,y:48};
 const SAVE_KEY='valhyde_save_v5',OLD_KEYS=['valhyde_save_v4','valhyde_save_v3','valhyde_save_v2','valhyde_save_v1'];
 
@@ -58,6 +59,7 @@ function migrateState(s){
   if(typeof g.mp!=='number')g.mp=10+(g.lv-1)*4;
   if(typeof g.gold!=='number')g.gold=0;
   if(typeof g.keys!=='number')g.keys=0;
+  g.med=Math.min(1,Math.max(0,g.med||0));
   if(g.spell==='flash')g.spell='lightning';
   if(!g.spell)g.spell='fire';
   if(oldVer<3){g.map='world';g.x=30;g.y=30;g.visited={}}
@@ -116,17 +118,39 @@ function resetPlayer(x,y,dir){
 }
 
 function startNew(){
-  G=newState();buildMaps();resetPlayer(G.x,G.y,'down');msgs=[];searchTimer=0;flashFx=0;
+  G=newState();buildMaps();resetPlayer(G.x,G.y,'down');msgs=[];clearMsgPop();searchTimer=0;flashFx=0;
   state='play';hideOverlay();enterScreen();
   msg('魔竜ヴァルガの呪いで、王女リーナは三人の妖精に姿を変えられた…','#9ad0ff');
   msg('東に「始まりの村」がある。三人の妖精と三つの宝石を集め、魔竜を討て! (Hでヒント)','#ffe066');
 }
 
 // ================= メッセージ・エフェクト =================
+function clearMsgPop(){
+  popLines=[];popTimer=0;popLastAt=-9999;
+  const pop=$('msgPop');
+  if(pop){pop.classList.remove('show','below-boss');pop.innerHTML=''}
+}
 function msg(t,col='#e8e8e8'){
   msgs.push({t,col});if(msgs.length>4)msgs.shift();
   const el=$('msg');el.innerHTML='';
   msgs.forEach((m,i)=>{const d=document.createElement('div');d.textContent=m.t;d.style.color=m.col;d.style.opacity=i===msgs.length-1?1:0.55;el.appendChild(d)});
+  const pop=$('msgPop');
+  if(pop&&state==='play'){
+    if(now-popLastAt<350&&popLines.length<3)popLines.push({t,col});
+    else popLines=[{t,col}];
+    popLastAt=now;
+    const chars=popLines.reduce((s,m)=>s+m.t.length,0);
+    popTimer=clamp(2400+chars*55,3200,6200);
+    pop.innerHTML='';
+    for(const m of popLines){
+      const d=document.createElement('div');
+      d.className='pop-line';d.textContent=m.t;d.style.color=m.col;
+      if(d.style.setProperty)d.style.setProperty('--c',m.col);
+      pop.appendChild(d);
+    }
+    pop.classList.toggle('below-boss',enemies.some(e=>e.d.boss&&e.hp>0));
+    pop.classList.add('show');
+  }
 }
 function floatText(wx,wy,text,col){fx.push({k:'txt',x:wx,y:wy,text:String(text),col,life:750,max:750})}
 function puff(wx,wy,col='#fff'){fx.push({k:'puff',x:wx,y:wy,col,life:360,max:360})}
@@ -333,7 +357,7 @@ function interactNPC(npc){
 }
 
 function openShop(){
-  state='shop';dirStack=[];
+  state='shop';dirStack=[];clearMsgPop();
   renderShop();
 }
 function closeShop(){
@@ -383,7 +407,7 @@ function sprDataUrl(k){
 }
 function openBestiary(){
   if(!G)return;
-  state='bestiary';dirStack=[];
+  state='bestiary';dirStack=[];clearMsgPop();
   const keys=Object.keys(ET);
   const found=keys.filter(k=>(G.bestiary[k]||0)>0).length;
   const cards=keys.map(k=>{
@@ -503,7 +527,7 @@ function load(){
     let px=oldVer<3?30:o.P.x,py=oldVer<3?30:o.P.y;
     if(oldVer<5&&G.map==='castle'){px=10;py=21}
     resetPlayer(px,py,o.P.dir);
-    searchTimer=0;flashFx=0;state='play';hideOverlay();enterScreen();
+    searchTimer=0;flashFx=0;state='play';clearMsgPop();hideOverlay();enterScreen();
     sfx('save');
     msg(oldVer<3?'旧セーブを新5×5ワールドへ引き継ぎました!':'ロードしました。','#a7f3d0');
   }catch(e){msg('ロードに失敗しました。','#ff8a8a')}
@@ -685,8 +709,8 @@ function hurt(d,src){
   if(G.hp<=0)die();
 }
 function die(){
-  if(G.med>0){G.med--;G.hp=maxHP();G.mp=maxMP();P.inv=1500;msg('メディスンの力で復活した!','#ffe066');sfx('level');return}
-  G.hp=0;state='over';setTimeout(showGameOver,600);
+  if(G.med>0){G.med--;G.hp=maxHP();G.mp=maxMP();P.inv=1500;msg('薬の力で復活した!','#ffe066');sfx('level');return}
+  G.hp=0;state='over';clearMsgPop();setTimeout(showGameOver,600);
 }
 
 function applyBossModifiers(e,dmg,isRanged,kind){
@@ -999,13 +1023,19 @@ function openChest(x,y){
     G.keys--;sfx('unlock');
     msg('魔法の鍵で宝箱を開けた!','#fde047');
   }
+  if(c.item==='medicine'&&G.med>=1){
+    if(c.hidden&&!G.flags.revealed[c.id]){G.flags.revealed[c.id]=1;setT(MAPS[c.map],c.x,c.y,T.CHEST)}
+    P.atkCd=380;sfx('tink');
+    msg('宝箱の中に「薬」があるが、もう1個持っているため持てない! (最大1個)','#fde047');
+    return;
+  }
   G.flags.chests[c.id]=1;G.flags.revealed[c.id]=1;setT(MAPS[G.map],x,y,c.base);
   if(c.gold){
     G.gold+=c.gold;puff(x*TS+8,y*TS+8,'#fde047');sfx('item');
     msg(`宝箱を開けた! 金貨 ${c.gold}G を手に入れた!`,'#ffe066');
     return;
   }
-  if(c.item==='medicine')G.med=Math.min(3,G.med+1);
+  if(c.item==='medicine')G.med=1;
   else if(c.item==='key')G.keys=Math.min(5,G.keys+1);
   else G.items[c.item]=1;
   if(c.item==='ruby')G.hp+=25;
@@ -1074,8 +1104,12 @@ function bumpBeeTree(nx,ny){
   P.atkCd=360;P.atkAnim=100;P.lastAct=now;
   puff(nx*TS+8,ny*TS+8,'#fde047');sfx('buzz');
   if(bt.reward==='medicine'&&!G.flags.beeClaimed[bt.id]){
-    G.flags.beeClaimed[bt.id]=1;G.med=Math.min(3,G.med+1);sfx('item');
-    msg('蜂の巣の奥から「メディスン」を見つけた! だがワスプが飛び出した!','#ffe066');
+    if(G.med>=1){
+      msg('蜂の巣の奥に「薬」が見えるが、もう1個持っているため持てない! ワスプが飛び出した!','#facc15');
+    }else{
+      G.flags.beeClaimed[bt.id]=1;G.med=1;sfx('item');
+      msg('蜂の巣の奥から「薬」を見つけた! だがワスプが飛び出した!','#ffe066');
+    }
   }else{
     msg('木を揺らしたら蜂の巣からワスプが飛び出した!','#facc15');
   }
@@ -1974,7 +2008,7 @@ const END_BEATS=[
 ];
 
 function startEnding(){
-  state='win';endT=0;endBeat=-1;endCardShown=false;dirStack=[];projs=[];enemies=[];
+  state='win';clearMsgPop();endT=0;endBeat=-1;endCardShown=false;dirStack=[];projs=[];enemies=[];
   shake=460;sfx('roar');setTimeout(()=>sfx('win'),700);
   setTrack('ending');
   const R=mulberry32(2026);
@@ -2364,7 +2398,7 @@ const TITLE_LOGO_SVG=`
 </svg>`;
 
 function showTitle(){
-  state='title';
+  state='title';clearMsgPop();
   const hasSave=Boolean(getSave());
   showOverlay(`
     <div class="title-top">
@@ -2382,6 +2416,7 @@ function showTitle(){
   $('oCont').onclick=()=>{initAudio();load()};
 }
 function showGameOver(){
+  clearMsgPop();
   showOverlay(`<div class="ov-over">GAME OVER</div>
     <div class="ov-hint" style="color:#ccc">勇者は力尽きた…</div>
     <div class="ov-btns"><button id="oLoad" class="${btnCls}" ${getSave()?'':'disabled style="opacity:.4"'}>ロード</button><button id="oNew" class="${btnCls}">はじめから</button></div>`);
@@ -2397,6 +2432,17 @@ function loop(ts){
     if(state==='win'){endT+=dt;updateEndingOverlay()}
     for(const f of fx)f.life-=dt;fx=fx.filter(f=>f.life>0);
     if(fade>0&&state!=='play')fade-=dt/220;
+  }
+  if(popTimer>0){
+    if(state!=='play')clearMsgPop();
+    else{
+      popTimer-=dt;
+      const pop=$('msgPop');
+      if(pop){
+        pop.classList.toggle('below-boss',enemies.some(e=>e.d.boss&&e.hp>0));
+        if(popTimer<=0)pop.classList.remove('show');
+      }
+    }
   }
   render();hud();
   requestAnimationFrame(loop);
