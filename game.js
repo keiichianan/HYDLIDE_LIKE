@@ -125,22 +125,29 @@ function startNew(){
 }
 
 // ================= メッセージ・エフェクト =================
-function pickPopPos(prev){
+function pickPopPos(){
   if(!P)return 'top';
   const ly=lerp(P.fy,P.y,P.t)-cur.sy*SH;
+  const topSafe=enemies.some(e=>e.d.boss&&e.hp>0)?4.5:2.8;
+  if(ly<=topSafe)return 'bottom';
+  if(ly>=8.8)return 'top';
   const look=P.dir==='up'?-3.0:P.dir==='down'?3.0:0;
-  const fy=ly+look;
-  if(prev==='top')return (ly<=3.2||fy<=3.8)?'bottom':'top';
-  if(prev==='bottom')return (ly>=8.2||fy>=7.6)?'top':'bottom';
-  if(ly<=2.5)return 'bottom';
-  if(ly>=9.0)return 'top';
-  return fy<5.5?'bottom':'top';
+  return (ly+look)<5.5?'bottom':'top';
 }
-function applyPopPos(pop,isNew){
-  popPos=pickPopPos(isNew?null:popPos);
+function heroOverlapsPop(pop){
+  if(!P||!pop)return false;
+  if(cv&&cv.getBoundingClientRect&&pop.getBoundingClientRect){
+    const cr=cv.getBoundingClientRect(),pr=pop.getBoundingClientRect();
+    if(cr.width>0&&cr.height>0&&pr.width>0&&pr.height>0){
+      const sx=cr.width/VW,sy=cr.height/VH;
+      const hx=cr.left+(lerp(P.fx,P.x,P.t)-cur.sx*SW)*TS*sx;
+      const hy=cr.top+(lerp(P.fy,P.y,P.t)-cur.sy*SH)*TS*sy;
+      return hx<pr.right&&hx+TS*sx>pr.left&&hy<pr.bottom&&hy+TS*sy>pr.top;
+    }
+  }
+  const ly=lerp(P.fy,P.y,P.t)-cur.sy*SH;
   const hasBoss=enemies.some(e=>e.d.boss&&e.hp>0);
-  pop.classList.toggle('at-bottom',popPos==='bottom');
-  pop.classList.toggle('below-boss',hasBoss&&popPos==='top');
+  return popPos==='top'?ly<(hasBoss?4.2:2.6):ly>8.8;
 }
 function clearMsgPop(){
   popLines=[];popTimer=0;popLastAt=-9999;popPos='top';
@@ -155,7 +162,10 @@ function msg(t,col='#e8e8e8'){
   if(pop&&state==='play'){
     const isAppend=now-popLastAt<350&&popLines.length<3;
     if(isAppend)popLines.push({t,col});
-    else popLines=[{t,col}];
+    else{
+      popLines=[{t,col}];
+      popPos=pickPopPos();
+    }
     popLastAt=now;
     const chars=popLines.reduce((s,m)=>s+m.t.length,0);
     popTimer=clamp(400+chars*55,1200,4200);
@@ -166,7 +176,9 @@ function msg(t,col='#e8e8e8'){
       if(d.style.setProperty)d.style.setProperty('--c',m.col);
       pop.appendChild(d);
     }
-    applyPopPos(pop,!isAppend);
+    const hasBoss=enemies.some(e=>e.d.boss&&e.hp>0);
+    pop.classList.toggle('at-bottom',popPos==='bottom');
+    pop.classList.toggle('below-boss',hasBoss&&popPos==='top');
     pop.classList.add('show');
   }
 }
@@ -2456,9 +2468,9 @@ function loop(ts){
     else{
       popTimer-=dt;
       const pop=$('msgPop');
-      if(pop){
-        applyPopPos(pop,false);
-        if(popTimer<=0)pop.classList.remove('show');
+      if(pop&&(popTimer<=0||heroOverlapsPop(pop))){
+        popTimer=0;popLastAt=-9999;
+        pop.classList.remove('show');
       }
     }
   }
