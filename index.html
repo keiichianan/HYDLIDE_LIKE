@@ -99,6 +99,16 @@
   .shop-info{min-width:0}
   .shop-desc{color:#9aa0b8;font-size:11px}
   .shop-buy{padding:4px 10px;font-size:12px;flex-shrink:0}
+  .best-box{width:100%;max-width:600px;max-height:100%;display:flex;flex-direction:column;text-align:left;font-size:11px}
+  .best-grid{overflow-y:auto;margin-top:6px;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:5px;padding-right:2px}
+  .best-card{display:flex;align-items:center;gap:8px;padding:5px 7px;background:#131622;border:1px solid #2e3247;border-radius:5px}
+  .best-card.boss{border-color:#9a6b24;background:#1d1612}
+  .best-card.unk{opacity:.48}
+  .best-spr{width:32px;height:32px;image-rendering:pixelated;flex-shrink:0;background:#0a0c14;border:1px solid #2b3044;border-radius:4px;object-fit:contain;padding:2px}
+  .best-meta{min-width:0;flex:1}
+  .best-name{font-weight:700;color:#fef3c7;display:flex;justify-content:space-between;gap:4px}
+  .best-stats{color:#93c5fd;font-size:10px;margin-top:1px}
+  .best-note{color:#cbd5e1;font-size:10px;margin-top:2px;line-height:1.35}
   @media(min-width:640px){
     #overlay.title-mode{padding:16px 20px 18px}
     #overlay.ending-mode{padding:12px 18px 14px}
@@ -160,6 +170,7 @@
       <button id="bCast" class="gbtn">魔法 <span class="kbd">C</span></button>
       <button id="bCycle" class="gbtn">切替 <span class="kbd">V</span></button>
       <button id="bHint" class="gbtn">ヒント <span class="kbd">H</span></button>
+      <button id="bBest" class="gbtn">図鑑 <span class="kbd">B</span></button>
       <button id="bSound" class="gbtn">音 <span class="kbd">M</span></button>
       <button id="bSave" class="gbtn">セーブ <span class="kbd">K</span></button>
       <button id="bLoad" class="gbtn">ロード <span class="kbd">L</span></button>
@@ -172,9 +183,10 @@
       <li><b>移動 / 体当たり攻撃</b>：矢印キー / WASD。敵の足元の点が向き。<b>背後から突くと反撃なし＆1.5倍</b>、側面は1.2倍!</li>
       <li><b>始まりの村</b>：スタート地点のすぐ東。宿屋（全回復＆セーブ）・武器道具屋（GOLDで購入）・長老のヒントあり。</li>
       <li><b>攻守切替 (Space / Z)</b>：ATTACK=攻撃重視 / DEFEND=防御重視。<b>光のビーム (X)</b>：光の剣装備時。<b>魔法 (C発動 / V切替)</b>：FIRE/SEARCH/ICE/GHOST/TURN/LIGHTNING。</li>
-      <li><b>迷宮＆天空の塔</b>：ローパーの森の『幻の表裏迷宮』ではスイッチで表裏壁が反転、人面岩は正面から押せる。鍵を得て『天空の塔』を登れば雲の浮島と三つ首マッドドラゴンが待つ!</li>
+      <li><b>迷宮＆天空の塔</b>：ローパーの森の『幻の表裏迷宮』→『天空の塔』→『雲の浮島』に三つ首マッドドラゴン＆天空の鎧!</li>
+      <li><b>魔竜の城＆水抜きイベント</b>：4部屋構成の魔竜の城には回復の泉と『水門装置』がある。湖と川を干上がらせると湖底の秘宝や東の孤島（海魔クラーケン）へ進める!</li>
       <li><b>目標</b>：<b>3人の妖精</b>で魔竜の島へ橋を架け、<b>3つの宝石（青・黄・赤）</b>で魔竜ヴァルガの結界を破って王女リーナを救い出せ!</li>
-      <li><b>ヒント</b>：困ったら <code>H</code> キー、または村の長老に話しかけよう。K でセーブ、L でロード。</li>
+      <li><b>便利機能</b>：<code>H</code> ヒント ／ <code>B</code> モンスター図鑑 ／ <code>K</code> セーブ ／ <code>L</code> ロード。</li>
     </ul>
   </details>
 </div>

@@ -1,16 +1,16 @@
-// ================= 状態・メインロジック (Phase 3 + ドラマティックエンディング) =================
+// ================= 状態・メインロジック (Phase 4: 4部屋城・水抜き地形変化・クラーケン・図鑑) =================
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
 const dark=mkCanvas(VW,VH),dctx=dark.getContext('2d');
 let G=null,P=null,MAPS={},cur={sx:0,sy:0},enemies=[],projs=[],pickups=[],fx=[],now=0,state='title';
 let fade=0,shake=0,flashFx=0,searchTimer=0,regenAcc=0,mpAcc=0,knightSpawnCd=0,eid=0,memSave=null,msgs=[];
 let endT=0,endBeat=-1,endPetals=[],endCardShown=false,endDragonPos={x:144,y:48};
-const SAVE_KEY='valhyde_save_v4',OLD_KEYS=['valhyde_save_v3','valhyde_save_v2','valhyde_save_v1'];
+const SAVE_KEY='valhyde_save_v5',OLD_KEYS=['valhyde_save_v4','valhyde_save_v3','valhyde_save_v2','valhyde_save_v1'];
 
-const maxHP=()=>30+(G.lv-1)*12+(G.items.ruby?25:0);
-const maxMP=()=>10+(G.lv-1)*4+(G.items.magic_ring?16:0);
-const pAtk=()=>3+(G.lv-1)*2+(G.items.light_sword?11:G.items.steel_sword?9:G.items.sword?6:0)+(G.items.bracer?4:0);
-const pDef=()=>(G.lv-1)+(G.items.shield?6:G.items.iron_shield?3:0)+(G.items.sun_amulet?2:0)+(G.items.sky_armor?5:0);
+const maxHP=()=>30+(G.lv-1)*12+(G.items.ruby?25:0)+(G.items.dragon_ring?35:0);
+const maxMP=()=>10+(G.lv-1)*4+(G.items.magic_ring?16:0)+(G.items.hero_crown?10:0);
+const pAtk=()=>3+(G.lv-1)*2+(G.items.light_sword?11:G.items.steel_sword?9:G.items.sword?6:0)+(G.items.bracer?4:0)+(G.items.dragon_ring?3:0)+(G.items.hero_crown?5:0);
+const pDef=()=>(G.lv-1)+(G.items.shield?6:G.items.iron_shield?3:0)+(G.items.sun_amulet?2:0)+(G.items.sky_armor?5:0)+(G.items.hero_crown?3:0);
 const hasAllGems=()=>Boolean(G.items.gem_blue&&G.items.gem_yellow&&G.items.gem_red);
 const needExp=lv=>Math.floor(6*Math.pow(lv,1.6));
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -21,11 +21,11 @@ const isDarkMap=()=>G.map==='wisp_cave'||G.map==='tunnel';
 
 function newState(){
   return{
-    ver:4,map:'world',x:30,y:30,dir:'down',lv:1,exp:0,hp:30,mp:10,gold:0,
+    ver:5,map:'world',x:30,y:30,dir:'down',lv:1,exp:0,hp:30,mp:10,gold:0,
     mode:'attack',spell:'fire',
     items:{
       sword:0,steel_sword:0,light_sword:0,
-      iron_shield:0,shield:0,sun_amulet:0,sky_armor:0,
+      iron_shield:0,shield:0,sun_amulet:0,sky_armor:0,dragon_ring:0,hero_crown:0,
       warrior_stone:0,lamp:0,cross:0,ruby:0,bracer:0,magic_ring:0,sky_key:0,tome_flash:0,
       gem_blue:0,gem_yellow:0,gem_red:0
     },
@@ -34,11 +34,12 @@ function newState(){
       chests:{},burned:{},beeClaimed:{},revealed:{},
       pushedRocks:{},dummyOpened:{},
       labyrinthFlip:0,towerOpen:0,elevatorOn:0,madDragonDead:0,
+      drained:0,krakenDead:0,
       fairy1Freed:0,fairy2Freed:0,wizardDead:0,vampireDead:0,
       ladyReward:0,goldReward:0,armorStreak:{type:null,count:0},
       bridge:0,toldExp:0,toldCross:0,toldBack:0,toldMadHead:0
     },
-    visited:{},time:0,kills:0
+    bestiary:{},visited:{},time:0,kills:0
   };
 }
 
@@ -53,13 +54,14 @@ function migrateState(s){
   for(const k of ['chests','burned','beeClaimed','revealed','pushedRocks','dummyOpened'])if(!g.flags[k])g.flags[k]={};
   if(g.flags.chests.flame_sword)g.flags.chests.light_sword=1;
   if(!g.flags.armorStreak)g.flags.armorStreak={type:null,count:0};
+  if(!g.bestiary)g.bestiary={};
   if(typeof g.mp!=='number')g.mp=10+(g.lv-1)*4;
   if(typeof g.gold!=='number')g.gold=0;
   if(typeof g.keys!=='number')g.keys=0;
   if(g.spell==='flash')g.spell='lightning';
   if(!g.spell)g.spell='fire';
   if(oldVer<3){g.map='world';g.x=30;g.y=30;g.visited={}}
-  g.ver=4;
+  g.ver=5;
   return g;
 }
 
@@ -78,10 +80,14 @@ function buildMaps(){
 }
 
 function applyFlags(){
+  // 水抜き地形変化 (妖精の湖・東の川・南の入り江を湖底へ)
+  applyWorldDrain(MAPS.world,Boolean(G.flags.drained));
   for(const c of CHESTS){
     const m=MAPS[c.map];if(!m)continue;
     if(G.flags.chests[c.id])setT(m,c.x,c.y,c.base);
-    else if(c.spawnFlag&&!G.flags[c.spawnFlag])setT(m,c.x,c.y,c.base);
+    else if(c.spawnFlag&&!G.flags[c.spawnFlag]){
+      if(!(c.spawnFlag==='drained'&&!G.flags.drained))setT(m,c.x,c.y,c.base);
+    }
     else if(c.hidden&&!G.flags.revealed[c.id])setT(m,c.x,c.y,c.base);
     else setT(m,c.x,c.y,c.locked?T.LOCKED_CHEST:T.CHEST);
   }
@@ -96,7 +102,7 @@ function applyFlags(){
   }
   for(const sw of SWITCHES){
     const m=MAPS[sw.map];if(!m)continue;
-    const on=sw.kind==='elevator'?Boolean(G.flags.elevatorOn):Boolean(G.flags.labyrinthFlip);
+    const on=sw.kind==='elevator'?Boolean(G.flags.elevatorOn):sw.kind==='drain'?Boolean(G.flags.drained):Boolean(G.flags.labyrinthFlip);
     setT(m,sw.x,sw.y,on?T.SWITCH_ON:T.SWITCH_OFF);
   }
   for(const dt of DEAD_TREES)setT(MAPS[dt.map],dt.x,dt.y,G.flags.burned[dt.id]?dt.base:T.DEAD_TREE);
@@ -250,6 +256,15 @@ function enterScreen(){
     msg('天空の祭壇に「三つ首マッドドラゴン」が立ちはだかる!!','#4ade80');
     msg('(ヒント: 伸びてくる3本の首を1本ずつ攻撃やICE・LIGHTNINGで打ち砕け!)','#a7f3d0');
   }
+  if(key==='world:4,1'&&G.flags.drained&&!G.flags.krakenDead){
+    addEnemy('kraken',88,17);
+    sfx('roar');shake=260;
+    msg('干上がった東の孤島に「海魔クラーケン」が待ち構えていた!!','#818cf8');
+    msg('(ヒント: 水棲の海魔には雷魔法 LIGHTNING が特効!)','#a7f3d0');
+  }
+  if(key==='castle:1,1'){
+    msg('「聖なる泉の間」に着いた。敵は入ってこない安全地帯だ! 泉に触れると全回復＆セーブできる!','#67e8f9');
+  }
   if(key==='castle:0,0'){
     knightSpawnCd=3400;
     addEnemy('dragon',9,2);
@@ -275,10 +290,11 @@ function enterScreen(){
   const reach=floodScreen(m,P.x,P.y,cur.sx,cur.sy);
   for(const [type,n] of (SPAWN[key]||[]))for(let i=0;i<n;i++)spawnRandom(type,reach);
 
-  // BGM 切替
-  if(key==='world:2,2')setTrack('village');
+  // BGM 切替 (専用ボスBGM・城内安全部屋対応!)
+  if(key==='world:2,2'||key==='castle:1,1')setTrack('village');
+  else if(key==='castle:0,0'||(key==='sky:1,0'&&!G.flags.madDragonDead)||(key==='world:4,1'&&G.flags.drained&&!G.flags.krakenDead))setTrack('boss');
   else if(G.map==='world')setTrack('field');
-  else if(G.map==='sky')setTrack(key==='sky:1,0'&&!G.flags.madDragonDead?'castle':'sky');
+  else if(G.map==='sky')setTrack('sky');
   else if(G.map==='castle')setTrack('castle');
   else setTrack('dungeon');
 
@@ -308,8 +324,10 @@ function interactNPC(npc){
     else if(!G.fairies[2])line='長老「『南の海岸』にウィザードが妖精を隠しておる。呪文をDEFENDで3回受けると魔力障壁が弱まるぞ!」';
     else if(!G.items.sky_key)line='長老「ローパーの森の北西に『幻の表裏迷宮』の入口がある。奥に『天空の鍵』と『太陽の護符』が眠るというぞ!」';
     else if(!G.flags.madDragonDead)line='長老「『天空の鍵』で北の『天空の塔』が開く! 頂上の雲の浮島で三つ首マッドドラゴンを倒せば最強の『天空の鎧』が手に入るぞ!」';
-    else if(!G.items.gem_red)line='長老「最後の赤い宝石は南東の果て『隠し宝の崖』の枯れ木の奥にある。FIREで燃やすのじゃ!」';
-    else line='長老「妖精も3つの宝石も、天空の加護も揃ったな! 魔竜ヴァルガを倒し、王女リーナを救い出してくれ!」';
+    else if(!G.items.gem_red)line='長老「最後の赤い宝石は南東の果て『隠し宝の崖』の枯れ木の奥にある。FIREやLIGHTNINGで燃やすのじゃ!」';
+    else if(!G.flags.drained)line='長老「魔竜の城の東の翼には聖なる泉と『古の水門装置』があるという。水を抜けば妖精の湖の底や『東の孤島』へ行けるぞ!」';
+    else if(!G.flags.krakenDead)line='長老「湖と川が干上がったか! 湖底の『竜の護り石』や、東の孤島に潜む海魔クラーケンに挑んでみるがよい! 雷魔法が特効じゃ!」';
+    else line='長老「妖精も3つの宝石も、天空と孤島の秘宝も揃ったな! 魔竜ヴァルガを倒し、王女リーナを救い出してくれ!」';
     msg(line,'#fde047');sfx('mode');
   }
 }
@@ -356,6 +374,44 @@ function buyItem(id){
   renderShop();
 }
 
+// ================= モンスター図鑑 =================
+const sprUrlCache={};
+function sprDataUrl(k){
+  if(sprUrlCache[k])return sprUrlCache[k];
+  try{const im=IMG[k]&&IMG[k].f[0];if(im&&im.toDataURL){sprUrlCache[k]=im.toDataURL();return sprUrlCache[k]}}catch(e){}
+  return '';
+}
+function openBestiary(){
+  if(!G)return;
+  state='bestiary';dirStack=[];
+  const keys=Object.keys(ET);
+  const found=keys.filter(k=>(G.bestiary[k]||0)>0).length;
+  const cards=keys.map(k=>{
+    const d=ET[k],cnt=G.bestiary[k]||0,url=cnt?sprDataUrl(k):'';
+    if(!cnt){
+      return `<div class="best-card unk ${d.boss?'boss':''}"><div class="best-spr" style="display:flex;align-items:center;justify-content:center;color:#475569;font-weight:700">?</div><div class="best-meta"><div class="best-name"><span>？？？</span><span>未発見</span></div><div class="best-note">まだ倒していない魔物だ…</div></div></div>`;
+    }
+    return `<div class="best-card ${d.boss?'boss':''}">
+      ${url?`<img class="best-spr" src="${url}" alt="${d.n}">`:`<div class="best-spr"></div>`}
+      <div class="best-meta">
+        <div class="best-name"><span>${d.boss?'★':''}${d.n}</span><span style="color:#fde047">討伐:${cnt}</span></div>
+        <div class="best-stats">HP:${d.hp} ATK:${d.atk} DEF:${d.def} EXP:${d.exp} ${d.gold}G</div>
+        <div class="best-note">${ENEMY_NOTES[k]||''}</div>
+      </div>
+    </div>`;
+  }).join('');
+  showOverlay(`
+    <div class="best-box">
+      <div class="shop-head"><span>モンスター図鑑</span><span style="color:#fde047">発見: ${found} / ${keys.length} 種</span></div>
+      <div class="best-grid">${cards}</div>
+      <div class="ov-btns" style="justify-content:center;margin-top:8px"><button id="oBestClose" class="${btnCls}">閉じる (Esc / B)</button></div>
+    </div>`);
+  $('oBestClose').onclick=closeBestiary;
+}
+function closeBestiary(){
+  state='play';hideOverlay();
+}
+
 // ================= 入力 =================
 let dirStack=[];
 const KEYDIR={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right',W:'up',S:'down',A:'left',D:'right'};
@@ -366,6 +422,7 @@ window.addEventListener('keydown',e=>{
   const d=KEYDIR[e.key];
   if(d||e.key===' '){e.preventDefault()}
   if(state==='shop'){if(e.key==='Escape')closeShop();return}
+  if(state==='bestiary'){if(e.key==='Escape'||e.key.toLowerCase()==='b')closeBestiary();return}
   if(state==='win'){if((e.key==='Enter'||e.key===' '||e.key==='Escape')&&endT<13200){endT=13200;updateEndingOverlay()}return}
   if(state!=='play'){if((e.key==='Enter'||e.key===' ')&&state==='title'){initAudio();startNew()}return}
   if(d){pressDir(d);return}
@@ -375,6 +432,7 @@ window.addEventListener('keydown',e=>{
   else if(k==='x')fireRanged();
   else if(k==='c')castSpell();
   else if(k==='v')cycleSpell();
+  else if(k==='b')openBestiary();
   else if(k==='k')save();
   else if(k==='l')load();
   else if(k==='m')toggleSound();
@@ -392,6 +450,7 @@ $('bMode').onclick=()=>{if(state==='play')toggleMode()};
 $('bShoot').onclick=()=>{if(state==='play')fireRanged()};
 $('bCast').onclick=()=>{if(state==='play')castSpell()};
 $('bCycle').onclick=()=>{if(state==='play')cycleSpell()};
+$('bBest').onclick=()=>{if(state==='play')openBestiary();else if(state==='bestiary')closeBestiary()};
 $('bSave').onclick=()=>{if(state==='play')save()};
 $('bLoad').onclick=()=>{initAudio();load()};
 $('bSound').onclick=()=>toggleSound();
@@ -413,8 +472,10 @@ function hint(){
   else if(!G.items.sky_key)h='ローパーの森の北西に「幻の表裏迷宮」の洞窟がある! 水晶スイッチと人面岩を解いて「天空の鍵」と「太陽の護符」を手に入れよう!';
   else if(!G.flags.madDragonDead)h='「天空の鍵」で北の「天空の塔」の封印を解け! 3Fから「雲の浮島」へ渡り、三つ首マッドドラゴンを倒して最強防具「天空の鎧」を得よう!';
   else if(!G.items.gem_red)h='南東の果て「隠し宝の崖」の枯れ木を FIRE や LIGHTNING で燃やすと、最後の赤い宝石が手に入る!';
+  else if(!G.flags.drained)h='魔竜の城の東の翼に回復の泉と「古の水門装置」がある! 湖と川を干上がらせれば湖底の秘宝と「東の孤島(クラーケン)」が開くぞ!';
+  else if(!G.flags.krakenDead)h='干上がった「妖精の湖」の湖底に竜の護り石、「東の孤島」に海魔クラーケンと王者の冠が眠っている! (クラーケンにはLIGHTNINGが特効!)';
   else if(G.map==='world'&&!(cur.sx===4&&cur.sy===0))h='「北の平原」(最上段・右から2番目)の砂の道を東へ! 光の橋を渡って魔竜ヴァルガを倒せ!';
-  else h='魔竜の島の城の東脇に伝説の「光の剣」が眠る。また南東の崖の施錠宝箱には「雷光の書」がある。万全の準備で魔竜ヴァルガに挑め!';
+  else h='魔竜の島の東脇に「光の剣」、城の東の翼に聖なる泉がある。万全の準備で玉座の間の魔竜ヴァルガを討て!';
   msg('ヒント: '+h,'#a7f3d0');
 }
 
@@ -439,7 +500,8 @@ function load(){
     const o=JSON.parse(d);
     const oldVer=o.G.ver||1;
     G=migrateState(o.G);buildMaps();
-    const px=oldVer<3?30:o.P.x,py=oldVer<3?30:o.P.y;
+    let px=oldVer<3?30:o.P.x,py=oldVer<3?30:o.P.y;
+    if(oldVer<5&&G.map==='castle'){px=10;py=21}
     resetPlayer(px,py,o.P.dir);
     searchTimer=0;flashFx=0;state='play';hideOverlay();enterScreen();
     sfx('save');
@@ -602,6 +664,7 @@ function incoming(atk,src){
     if(G.items.sky_armor)d=Math.max(1,Math.round(d*0.65));
     if(G.items.sun_amulet)d=Math.max(1,Math.round(d*0.8));
   }
+  if(G.items.dragon_ring)d=Math.max(1,Math.round(d*0.85));
   if(G.mode==='defend')d=Math.round(d*0.42);
   return d;
 }
@@ -637,11 +700,12 @@ function applyBossModifiers(e,dmg,isRanged,kind){
     else dmg=Math.round(dmg*1.25);
   }
   if(e.d.weakIce&&kind==='ice')return{dmg:Math.round(dmg*1.65),tag:'WEAK!'};
+  if(e.d.weakLightning&&kind==='lightning')return{dmg:Math.round(dmg*1.6),tag:'WEAK!'};
   return{dmg,tag:null};
 }
 
 function summonCastleKnight(silent){
-  if(G.map!=='castle')return null;
+  if(screenKey()!=='castle:0,0')return null;
   let c=freeTiles('knight',null,5);
   const edge=c.filter(([x,y])=>x<=3||x>=16||y<=2||y>=9);
   if(edge.length)c=edge;
@@ -695,6 +759,14 @@ function checkDragonEnrage(e){
       projs.push({team:'enemy',src:'breath',x:ex,y:ey,vx:Math.cos(a)*0.105,vy:Math.sin(a)*0.105,dmg:34,col:'#ff5252',life:3200,r:4});
     }
     if(enemies.filter(x=>x.type==='knight'&&x.hp>0).length<2)summonCastleKnight(false);
+  }else if(e.type==='kraken'&&!e.enraged&&e.hp>0&&e.hp<=e.d.hp/2){
+    e.enraged=true;sfx('roar');shake=320;
+    msg('海魔クラーケンが激昂し、大渦の墨弾を放った!!','#818cf8');
+    const ex=(e.x+1)*TS,ey=(e.y+1)*TS;
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4;
+      projs.push({team:'enemy',src:'breath',x:ex,y:ey,vx:Math.cos(a)*0.098,vy:Math.sin(a)*0.098,dmg:28,col:'#6366f1',life:3600,r:4});
+    }
   }
 }
 
@@ -829,6 +901,7 @@ function gainExp(base,elv){
 
 function killEnemy(e){
   enemies=enemies.filter(x=>x!==e);G.kills++;
+  G.bestiary[e.type]=(G.bestiary[e.type]||0)+1;
   if(e.d.gold)G.gold+=e.d.gold;
   const cx=(e.x+e.size/2)*TS,cy=(e.y+e.size/2)*TS;
   puff(cx,cy,'#fff');
@@ -873,6 +946,10 @@ function killEnemy(e){
     G.flags.madDragonDead=1;applyFlags();sfx('gem');flashFx=320;shake=320;setTrack('sky');
     msg('三つ首マッドドラゴンを打ち倒した!! (+500G)','#fde047');
     msg('天空の祭壇に伝説の「天空の鎧」の宝箱が現れた!','#7dd3fc');
+  }else if(e.type==='kraken'){
+    G.flags.krakenDead=1;applyFlags();sfx('gem');flashFx=280;shake=280;setTrack('field');
+    msg('海魔クラーケンを撃破した!! (+800G)','#fde047');
+    msg('東の孤島の奥に伝説の「王者の冠」の宝箱が現れた!','#7dd3fc');
   }else if(e.type==='dragon'){
     endDragonPos={x:(e.x-cur.sx*SW+1)*TS,y:(e.y-cur.sy*SH+1)*TS};
     startEnding();return;
@@ -932,12 +1009,13 @@ function openChest(x,y){
   else if(c.item==='key')G.keys=Math.min(5,G.keys+1);
   else G.items[c.item]=1;
   if(c.item==='ruby')G.hp+=25;
-  if(c.item==='magic_ring')G.mp=maxMP();
+  if(c.item==='dragon_ring')G.hp+=35;
+  if(c.item==='magic_ring'||c.item==='hero_crown')G.mp=maxMP();
   if(c.item==='tome_flash'){
     if(G.lv>=10){G.spell='lightning';msg('雷光の書を読み解いた! 貫通魔法「LIGHTNING」が使えるようになった!','#fef08a')}
     else msg('雷光の書を手に入れた! LV10以上になると貫通魔法「LIGHTNING」が使える!','#fef08a');
   }
-  const isGem=c.item.startsWith('gem_')||c.item==='sky_key'||c.item==='sky_armor';
+  const isGem=c.item.startsWith('gem_')||c.item==='sky_key'||c.item==='sky_armor'||c.item==='dragon_ring'||c.item==='hero_crown';
   puff(x*TS+8,y*TS+8,isGem?'#38bdf8':'#ffe066');
   sfx(isGem?'gem':'item');
   const prefix=c.hidden?'隠し宝箱を発見! ':c.realOf7?'本物の宝箱を引き当てた! ':'宝箱を開けた! ';
@@ -961,6 +1039,18 @@ function bumpSwitch(nx,ny){
     }else{
       sfx('mode');
       msg('天空の昇降機は起動中だ。下の魔法陣に乗ると 1F へ一気に降りられる!','#9ad0ff');
+    }
+  }else if(sw.kind==='drain'){
+    if(!G.flags.drained){
+      G.flags.drained=1;applyFlags();buildMinimap();
+      sfx('rumble');setTimeout(()=>sfx('elevator'),380);
+      shake=650;flashFx=340;
+      puff(nx*TS+8,ny*TS+8,'#38bdf8');
+      msg('ゴゴゴゴ……!! 城の古の水門が開き、地上の「妖精の湖」と「東の川」の水が一気に干上がった!!','#38bdf8');
+      msg('湖底の秘宝や、川向こうの「東の孤島」へ歩いて渡れるようになったぞ!','#fde047');
+    }else{
+      sfx('mode');
+      msg('古の水門はすでに開かれている。地上の妖精の湖と東の川は干上がったままだ!','#9ad0ff');
     }
   }
 }
@@ -1022,6 +1112,16 @@ function tryMove(dx,dy){
   const t=getT(m,nx,ny);
   if(t===T.LOCKED_CHEST){if(P.atkCd<=0)openChest(nx,ny);return}
   if(t===T.SWITCH_OFF||t===T.SWITCH_ON){if(P.atkCd<=0)bumpSwitch(nx,ny);return}
+  if(t===T.SPRING){
+    if(P.atkCd<=0){
+      P.atkCd=450;P.lastAct=now;
+      G.hp=maxHP();G.mp=maxMP();
+      sfx('inn');save(true);
+      puff(nx*TS+8,ny*TS+8,'#67e8f9');
+      msg('聖なる泉の力でLIFE・MPが全回復し、セーブした!','#67e8f9');
+    }
+    return;
+  }
   if(t===T.FACE_ROCK){if(P.atkCd<=0)bumpFaceRock(nx,ny,dx,dy);return}
   if(t===T.BEE_TREE){if(P.atkCd<=0)bumpBeeTree(nx,ny);return}
   if(t===T.DEAD_TREE){if(P.atkCd<=0){P.atkCd=450;msg('乾いた枯れ木が道を塞いでいる…FIREかLIGHTNINGなら燃やせそうだ。','#fb923c')}return}
@@ -1265,6 +1365,23 @@ function specialAI(e,dt){
         shoot(e,0.108,29,'#ff7a1a',[-0.44,-0.22,0,0.22,0.44],'breath');
       }
     }
+  }else if(e.type==='kraken'){
+    if(e.enraged){
+      e.cd=850+Math.random()*300;
+      if(Math.random()<0.48){
+        const ex=(e.x+1)*TS,ey=(e.y+1)*TS;
+        for(let i=0;i<8;i++){
+          const a=i*Math.PI/4+Math.random()*0.2;
+          projs.push({team:'enemy',src:'breath',x:ex,y:ey,vx:Math.cos(a)*0.098,vy:Math.sin(a)*0.098,dmg:30,col:'#6366f1',life:3600,r:4});
+        }
+        sfx('shoot');
+      }else{
+        shoot(e,0.105,28,'#38bdf8',[-0.5,-0.25,0,0.25,0.5],'breath');
+      }
+    }else{
+      e.cd=1150+Math.random()*350;
+      shoot(e,0.095,26,'#38bdf8',[-0.45,-0.15,0.15,0.45],'breath');
+    }
   }
 }
 
@@ -1276,8 +1393,8 @@ function update(dt){
   if(P.moving){P.t+=dt/MOVE_MS;if(P.t>=1){P.t=1;P.moving=false;onArrive()}}
   if(!P.moving&&state==='play'){const d=dirStack[dirStack.length-1];if(d){P.dir=d;tryMove(...DIRV[d])}}
 
-  // 魔竜の城: お供のダークナイトは倒されても別の方角から増援が来て常に2体前後を維持
-  if(G.map==='castle'&&state==='play'&&enemies.some(e=>e.type==='dragon'&&e.hp>0)){
+  // 魔竜の城・玉座の間: お供のダークナイトは倒されても別の方角から増援が来て常に2体前後を維持
+  if(screenKey()==='castle:0,0'&&state==='play'&&enemies.some(e=>e.type==='dragon'&&e.hp>0)){
     const knights=enemies.filter(e=>e.type==='knight'&&e.hp>0).length;
     if(knights<2){
       knightSpawnCd-=dt;
@@ -1379,9 +1496,9 @@ function update(dt){
   }
   projs=projs.filter(p=>p.life>0);
 
-  // LIFE 回復 (地上フィールドまたは雲の浮島で静止時)
+  // LIFE 回復 (地上フィールド・雲の浮島・城の聖なる泉で静止時)
   const mh=maxHP();
-  const isField=G.map==='world'||G.map==='sky';
+  const isField=G.map==='world'||G.map==='sky'||screenKey()==='castle:1,1';
   if(isField&&!P.moving&&now-P.lastAct>700&&now-P.lastHurt>1000&&G.hp<mh){
     regenAcc+=dt;
     if(regenAcc>=220){regenAcc=0;G.hp=Math.min(mh,G.hp+Math.max(1,Math.round(mh/40)))}
@@ -1662,7 +1779,7 @@ function render(){
       ctx.fillStyle=boss.enraged?'#ff3b3b':'#e53935';
       ctx.fillRect(32,12,(VW-64)*Math.max(0,boss.hp)/boss.d.hp,4);
       ctx.font='bold 7px monospace';ctx.textAlign='left';ctx.fillStyle='#ffe066';
-      const tag=boss.type==='dragon'?(boss.enraged?' [激怒!]':!hasAllGems()?' [結界中]':''):(boss.type==='wizard'&&boss.barrier>0?` [障壁:${boss.barrier}]`:'');
+      const tag=boss.type==='dragon'?(boss.enraged?' [激怒!]':!hasAllGems()?' [結界中]':''):boss.type==='kraken'?(boss.enraged?' [大渦!]':''):(boss.type==='wizard'&&boss.barrier>0?` [障壁:${boss.barrier}]`:'');
       ctx.fillText(boss.d.n+tag,32,11);
       ctx.textAlign='right';ctx.fillStyle='#fff';ctx.fillText(`${Math.ceil(boss.hp)}/${boss.d.hp}`,VW-32,11);
     }
@@ -1873,8 +1990,11 @@ function calcClearRank(){
   if(G.flags.vampireDead)pts+=20;
   if(G.flags.wizardDead)pts+=20;
   if(G.flags.madDragonDead)pts+=30;
+  if(G.flags.krakenDead)pts+=25;
   if(G.items.sky_armor)pts+=10;
   if(G.items.sun_amulet)pts+=10;
+  if(G.items.dragon_ring)pts+=8;
+  if(G.items.hero_crown)pts+=8;
   if(G.items.light_sword)pts+=5;
   if(G.items.tome_flash)pts+=5;
   const chestsGot=Object.keys(G.flags.chests).length;
@@ -1892,10 +2012,12 @@ function updateEndingOverlay(){
     const s=Math.floor(G.time/1000),t=`${Math.floor(s/60)}分${String(s%60).padStart(2,'0')}秒`;
     const rk=calcClearRank();
     const chestsGot=Object.keys(G.flags.chests).length;
+    const bestKeys=Object.keys(ET),bestFound=bestKeys.filter(k=>(G.bestiary[k]||0)>0).length;
     const badges=[
       ['ヴァンパイア討伐',G.flags.vampireDead],
       ['ウィザード討伐',G.flags.wizardDead],
       ['三つ首マッドドラゴン討伐',G.flags.madDragonDead],
+      ['海魔クラーケン討伐',G.flags.krakenDead],
       ['魔竜ヴァルガ討伐',1],
     ].map(([lb,ok])=>`<span class="end-badge ${ok?'ok':''}">${ok?'★':'・'}${lb}</span>`).join('');
     showOverlay(`
@@ -1908,8 +2030,8 @@ function updateEndingOverlay(){
         <div class="end-grid">
           <span>LV <b>${G.lv}</b></span>
           <span>討伐 <b>${G.kills}</b>体</span>
+          <span>図鑑 <b>${bestFound}/${bestKeys.length}</b></span>
           <span>宝箱 <b>${chestsGot}/${CHESTS.length}</b></span>
-          <span>所持金 <b>${G.gold}G</b></span>
           <span>時間 <b>${t}</b></span>
         </div>
         <div class="end-badges">${badges}</div>
@@ -2171,10 +2293,14 @@ function hud(){
   if(G.map==='tower')locTxt=`天空の塔 ${cur.sx+1}F`;
   else if(G.map==='sky')locTxt=cur.sx===0?'雲の浮島・参道':'雲の浮島・天空の祭壇';
   else if(G.map==='labyrinth')locTxt=`幻の表裏迷宮 [${G.flags.labyrinthFlip?'裏':'表'}]`;
+  else if(G.map==='castle'){
+    const cn={'castle:0,1':'魔竜の城・入口の広間','castle:1,1':'魔竜の城・聖なる泉','castle:1,0':'魔竜の城・水門制御室','castle:0,0':'魔竜の城・玉座の間'};
+    locTxt=cn[screenKey()]||'魔竜の城';
+  }else if(screenKey()==='world:2,1'&&G.flags.drained)locTxt='妖精の湖(干上がった湖底)';
   setTxt('loc',locTxt);
   const swordK=G.items.light_sword?'light_sword':G.items.steel_sword?'steel_sword':'sword';
   const shK=G.items.shield?'shield':'iron_shield';
-  const showKeys=[swordK,shK,'sky_armor','sun_amulet','warrior_stone','lamp','cross','ruby','bracer','magic_ring','sky_key','tome_flash'];
+  const showKeys=[swordK,shK,'sky_armor','sun_amulet','dragon_ring','hero_crown','warrior_stone','lamp','cross','ruby','bracer','magic_ring','sky_key','tome_flash'];
   setHTML('items',
     showKeys.map(k=>`<span class="chip ${G.items[k]?'on':''}" title="${ITEMS[k].d}">${ITEMS[k].n}</span>`).join('')+
     `<span class="chip ${G.keys?'on':''}" title="${ITEMS.key.d}">鍵×${G.keys}</span>`+
@@ -2190,9 +2316,13 @@ function buildMinimap(){
   el.style.gridTemplateColumns=`repeat(${cols},12px)`;el.innerHTML='';
   for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
     const d=document.createElement('div'),k=`${G.map}:${x},${y}`;
-    d.className='mm'+(x===cur.sx&&y===cur.sy?' c':G.visited[k]?' v':'')+(k==='world:2,2'?' vlg':'')+(G.flags.bridge&&k==='world:4,0'?' d':'');
+    const isSafe=k==='world:2,2'||k==='castle:1,1';
+    const isBoss=(G.flags.bridge&&k==='world:4,0')||(G.flags.drained&&k==='world:4,1');
+    d.className='mm'+(x===cur.sx&&y===cur.sy?' c':G.visited[k]?' v':'')+(isSafe?' vlg':'')+(isBoss?' d':'');
     if(k==='world:2,2')d.title='始まりの村';
+    if(k==='castle:1,1')d.title='聖なる泉 (安全地帯)';
     if(G.flags.bridge&&k==='world:4,0')d.title='魔竜の島';
+    if(G.flags.drained&&k==='world:4,1')d.title='東の孤島 (クラーケン)';
     el.appendChild(d);
   }
 }

@@ -1,11 +1,12 @@
-// ================= 定数・ゲームデータ (Phase 3) =================
+// ================= 定数・ゲームデータ (Phase 4) =================
 const T={
   GRASS:0,TREE:1,WATER:2,ROCK:3,SAND:4,BRIDGE:5,WALL:6,FLOOR:7,
   CAVE:8,GRAVE:9,FLOWER:10,CHEST:11,DOOR:12,STAIRS:13,HOUSE:14,CACTUS:15,
   DEAD_TREE:16,BEE_TREE:17,LOCKED_CHEST:18,SWAMP:19,CHURCH_DOOR:20,TOWER_DOOR:21,ROOF:22,SIGN:23,
-  SWITCH_OFF:24,SWITCH_ON:25,MIRROR_A:26,MIRROR_B:27,FACE_ROCK:28,CLOUD:29,SKY_FLOOR:30,ELEVATOR:31
+  SWITCH_OFF:24,SWITCH_ON:25,MIRROR_A:26,MIRROR_B:27,FACE_ROCK:28,CLOUD:29,SKY_FLOOR:30,ELEVATOR:31,
+  LAKEBED:32,SPRING:33
 };
-const PASS=new Set([T.GRASS,T.SAND,T.SWAMP,T.BRIDGE,T.FLOOR,T.CAVE,T.FLOWER,T.CHEST,T.DOOR,T.CHURCH_DOOR,T.STAIRS,T.SKY_FLOOR,T.ELEVATOR]);
+const PASS=new Set([T.GRASS,T.SAND,T.SWAMP,T.BRIDGE,T.FLOOR,T.CAVE,T.FLOWER,T.CHEST,T.DOOR,T.CHURCH_DOOR,T.STAIRS,T.SKY_FLOOR,T.ELEVATOR,T.LAKEBED]);
 function isPassable(t){
   if(t===T.MIRROR_A)return Boolean(typeof G!=='undefined'&&G&&G.flags&&G.flags.labyrinthFlip);
   if(t===T.MIRROR_B)return !Boolean(typeof G!=='undefined'&&G&&G.flags&&G.flags.labyrinthFlip);
@@ -34,6 +35,8 @@ const ITEMS={
   shield:{n:'正義の盾',d:'防御力+6'},
   sun_amulet:{n:'太陽の護符',d:'防御力+2・敵の魔法/炎ダメージ20%軽減'},
   sky_armor:{n:'天空の鎧',d:'防御力+5・ブレスと魔法ダメージ35%軽減!'},
+  dragon_ring:{n:'竜の護り石',d:'最大LIFE+35・攻撃力+3・全ダメージ15%軽減!'},
+  hero_crown:{n:'王者の冠',d:'攻撃力+5・防御力+3・最大MP+10!'},
   warrior_stone:{n:'戦士の石',d:'攻撃・ビームの連射速度UP!'},
   lamp:{n:'永遠のランプ',d:'暗い洞窟や地下道を照らす'},
   cross:{n:'十字架',d:'ヴァンパイアに効く'},
@@ -96,7 +99,41 @@ const ET={
   vampire:{n:'ヴァンパイア',hp:150,atk:19,def:7,exp:140,gold:200,lv:7,spd:440,chase:.8,spr:'vampire',pal:{o:'#0b0912',k:'#27273b',d:'#141422',s:'#e5e7eb',S:'#9ca3af',r:'#dc2626',R:'#7f1d1d',w:'#ffffff',y:'#facc15'},boss:1},
   wizard:{n:'ウィザード',hp:180,atk:21,def:8,exp:190,gold:260,lv:9,spd:560,chase:.45,spr:'wizard',pal:{o:'#140a24',p:'#7c3aed',l:'#c4b5fd',d:'#4c1d95',y:'#fde047',c:'#38bdf8',w:'#ffffff',k:'#090514',b:'#92400e'},boss:1},
   mad_dragon:{n:'三つ首マッドドラゴン',hp:440,atk:28,def:10,exp:360,gold:500,lv:12,spd:780,chase:.4,spr:'mad_body',pal:{o:'#0a1f10',g:'#16a34a',l:'#4ade80',d:'#14532d',G:'#15803d',m:'#052e16',y:'#fde047',Y:'#ca8a04',w:'#fef9c3'},boss:1,size:2,multiHead:1,immuneTurn:1,immuneFire:1},
+  kraken:{n:'海魔クラーケン',hp:560,atk:32,def:12,exp:420,gold:800,lv:13,spd:540,chase:.68,spr:'kraken',pal:{o:'#120a24',d:'#312e81',p:'#4f46e5',l:'#818cf8',c:'#38bdf8',y:'#facc15',r:'#ef4444',k:'#09090b',w:'#f8fafc'},boss:1,size:2,immuneTurn:1,weakLightning:1},
   dragon:{n:'魔竜ヴァルガ',hp:1050,atk:44,def:18,exp:0,gold:0,lv:14,spd:500,chase:.72,spr:'dragon',pal:{o:'#1a0606',r:'#dc2626',l:'#f87171',d:'#7f1d1d',m:'#450a0a',M:'#991b1b',y:'#facc15',Y:'#ca8a04',w:'#fef3c7',g:'#d6d3d1',f:'#fb923c'},boss:1,size:2,immuneTurn:1,immuneFire:1},
+};
+
+const ENEMY_NOTES={
+  slime:'草原の魔物。LV5以上で倒すと怒ってローパーに変身することも',
+  bslime:'少し硬い青いスライム。背後攻撃の練習に最適',
+  bat:'廃教会や森を飛び回る吸血コウモリ。壁を越えて迫る',
+  wasp:'揺れる蜂の木から飛び出す超高速の毒蜂',
+  roper:'森の赤い触手魔物。全滅させると1人目の妖精が現れる',
+  hyper:'素早く飛び回る甲虫。タイミングよく迎撃しよう',
+  mantrap:'動かず葉弾を放つ食人樹。近づいて一気に叩こう',
+  treant:'木に擬態する動く大木。近づくかSEARCHで正体が判明',
+  fairy_treant:'砂漠の遺跡で2人目の妖精を匿う黄金の古木',
+  kobold:'槍を持つ犬頭戦士。正面戦より側面・背後から突こう',
+  eel:'湖や川に棲む水棲魔物。陸からは魔法で狙える',
+  ghoul:'墓地や湿地で地中に潜伏と出現を繰り返す屍鬼',
+  zombie:'鈍重だがタフな不死者。背後から1.5倍を狙おう',
+  wisp:'洞窟の壁をすり抜ける蒼い鬼火。魔法が有効',
+  ghost:'表裏迷宮や偽宝箱に潜む亡霊。壁をすり抜けて追う',
+  gold_armor:'地下道の黄金騎士。3体連続撃破で青い宝石が出現!',
+  lady_armor:'地下道の白銀女騎士。3体連続撃破で正義の盾が出現!',
+  darkeye:'目を閉じている間は物理無効。開いた瞬間か魔法で叩け',
+  skeleton:'高い機動力を持つ骸骨剣士。背後を取れば安全',
+  scorpion:'砂漠の高速猛毒サソリ。DEFENDで受けつつ反撃せよ',
+  hslime:'超硬装甲の銀スライム。倒せば莫大なEXPとGOLD!',
+  golem:'不燃・無生物の石巨人。FIRE無効、ICEは凍結のみ有効',
+  other:'定位置から炎弾を放つ召喚師。炎攻撃は無効',
+  knight:'魔竜に仕える黒騎士。玉座の間では増援が絶えない',
+  sky_knight:'雲の浮島を守る蒼翼の聖騎士。素早く手強い',
+  vampire:'【ボス】廃教会の主。十字架がないと一切ダメージが通らない',
+  wizard:'【ボス】南の海岸の魔導士。呪文をDEFENDで3回受けると障壁崩壊',
+  mad_dragon:'【ボス】雲の浮島の三つ首竜。伸びる3本の首を1本ずつ砕け!(炎無効)',
+  kraken:'【ボス】東の孤島の海魔。水棲ゆえLIGHTNINGが1.6倍の特効!',
+  dragon:'【ラスボス】魔竜ヴァルガ。3宝石で結界解除。炎無効・激怒後は苛烈!',
 };
 
 const SPAWN={
@@ -109,10 +146,10 @@ const SPAWN={
   'world:1,1':[['slime',3],['bslime',2]],
   'world:2,1':[['eel',3],['bslime',2]],
   'world:3,1':[['kobold',2],['mantrap',2]],
-  'world:4,1':[['kobold',2],['knight',1]],
+  'world:4,1':[['knight',1]],
   'world:0,2':[['zombie',2],['ghoul',2]],
   'world:1,2':[['slime',4]],
-  'world:2,2':[], // 始まりの村 (安全地帯)
+  'world:2,2':[],
   'world:3,2':[['slime',2],['bslime',3]],
   'world:4,2':[['bslime',2],['bat',2]],
   'world:0,3':[['scorpion',2],['hyper',2]],
@@ -143,11 +180,14 @@ const SPAWN={
   'sky:0,0':[['sky_knight',3],['other',1]],
   'sky:1,0':[],
   'castle:0,0':[['knight',2]],
+  'castle:0,1':[['knight',2],['other',1]],
+  'castle:1,1':[],
+  'castle:1,0':[['golem',2],['knight',1]],
 };
 
 const LOCNAME={
   'world:0,0':'暗い森','world:1,0':'北の岩山','world:2,0':'天空の塔前','world:3,0':'北の平原','world:4,0':'魔竜の島',
-  'world:0,1':'ローパーの森','world:1,1':'北の草原','world:2,1':'妖精の湖','world:3,1':'東の川岸','world:4,1':'東の海岸',
+  'world:0,1':'ローパーの森','world:1,1':'北の草原','world:2,1':'妖精の湖','world:3,1':'東の川岸','world:4,1':'東の孤島',
   'world:0,2':'古い墓地','world:1,2':'始まりの草原','world:2,2':'始まりの村','world:3,2':'東の草原','world:4,2':'廃教会前',
   'world:0,3':'西の砂漠','world:1,3':'岩の丘(西)','world:2,3':'南の草原','world:3,3':'地下道入口','world:4,3':'南の山脈',
   'world:0,4':'砂漠の遺跡','world:1,4':'大砂漠','world:2,4':'南の海岸','world:3,4':'湿地帯','world:4,4':'隠し宝の崖',
