@@ -140,7 +140,7 @@ function msg(t,col='#e8e8e8'){
     else popLines=[{t,col}];
     popLastAt=now;
     const chars=popLines.reduce((s,m)=>s+m.t.length,0);
-    popTimer=clamp(2400+chars*55,3200,6200);
+    popTimer=clamp(400+chars*55,1200,4200);
     pop.innerHTML='';
     for(const m of popLines){
       const d=document.createElement('div');
