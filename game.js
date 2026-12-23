@@ -259,7 +259,11 @@ function addEnemy(type,x,y){
     closed:false,blinkCd:1800+Math.random()*900,
     barrier:type==='wizard'?3:0,
     enraged:false,
-    dashCd:2800
+    dashCd:2800,
+    fleeState:'run',
+    escapeGrace:d.flee?2400:0,
+    pauseCd:d.flee?(1300+Math.random()*900):0,
+    pauseT:0
   };
   if(d.multiHead)initMadHeads(e);
   enemies.push(e);return e;
@@ -682,6 +686,10 @@ function castSpell(){
       }else{
         const cx=(lerp(e.fx,e.x,e.t)+e.size/2)*TS,cy=(lerp(e.fy,e.y,e.t)+e.size/2)*TS;
         if(onRay(cx,cy,e.size*8+7)){
+          if(e.d.immuneMagic){
+            floatText(cx,cy-8,'NO MAGIC','#cbd5e1');sfx('tink');puff(cx,cy,'#cbd5e1');
+            continue;
+          }
           const effDef=Math.round(e.d.def*0.3);
           const raw=Math.max(4,Math.round(base*(0.9+Math.random()*0.2)-effDef));
           const dmg=(e.d.boss&&e.type!=='dragon')?Math.max(4,Math.round(raw*0.75)):raw;
@@ -826,6 +834,9 @@ function checkDragonEnrage(e){
 
 function damageEnemy(e,dmg,col='#ffffff',isMagic=false,isRanged=false,kind=null){
   const wx=(e.x+e.size/2)*TS,wy=e.y*TS;
+  if(e.d.immuneMagic&&(isMagic||isRanged||kind==='beam'||kind==='lightning'||kind==='fire'||kind==='ice'||kind==='ghost')){
+    floatText(wx,wy,'NO MAGIC','#cbd5e1');sfx('tink');return false;
+  }
   if(e.d.immuneFire&&(kind==='fire'||kind==='flame')){
     floatText(wx,wy,'NO FIRE','#fb923c');sfx('tink');return false;
   }
@@ -1263,8 +1274,82 @@ function tryEnemyMove(e,mx,my){
   return true;
 }
 
+function escapeEnemy(e){
+  enemies=enemies.filter(x=>x!==e);
+  const cx=(e.x+e.size/2)*TS,cy=(e.y+e.size/2)*TS;
+  puff(cx,cy,'#e2e8f0');puff(cx,cy,'#67e8f9');
+  floatText(cx,e.y*TS,'ESCAPE!','#e2e8f0');
+  sfx('warp');
+  msg(`${e.d.n}は素早く画面外へ逃げ去った!`,'#cbd5e1');
+}
+
+function enemyCastLightning(e){
+  const m=MAPS[G.map],bx=cur.sx*VW,by=cur.sy*VH;
+  const sx=(lerp(e.fx,e.x,e.t)+e.size/2)*TS,sy=(lerp(e.fy,e.y,e.t)+e.size/2)*TS;
+  const[ppx,ppy]=playerPix(),px=ppx+8,py=ppy+8;
+  const rx0=px-sx,ry0=py-sy;
+  let dx=0,dy=0;
+  if(Math.abs(rx0)<=18&&Math.abs(ry0)>6){dy=ry0>=0?1:-1}
+  else if(Math.abs(ry0)<=18&&Math.abs(rx0)>6){dx=rx0>=0?1:-1}
+  else if(Math.abs(rx0)>=Math.abs(ry0)){dx=rx0>=0?1:-1}
+  else{dy=ry0>=0?1:-1}
+  e.dir=vecToDir(dx,dy);if(dx)e.face=dx;
+  let exEnd=sx,eyEnd=sy,hitWall=false;
+  for(let dist=4;dist<=VW+VH;dist+=4){
+    const cx=sx+dx*dist,cy=sy+dy*dist;
+    if(cx<bx||cy<by||cx>bx+VW||cy>by+VH){
+      exEnd=clamp(cx,bx,bx+VW);eyEnd=clamp(cy,by,by+VH);break;
+    }
+    const tx=Math.floor(cx/TS),ty=Math.floor(cy/TS),t=getT(m,tx,ty);
+    if(t<0||isSolidBlock(t)){exEnd=cx-dx*2;eyEnd=cy-dy*2;hitWall=true;break}
+    exEnd=cx;eyEnd=cy;
+  }
+  const len=Math.max(8,Math.hypot(exEnd-sx,eyEnd-sy));
+  const segs=Math.max(3,Math.round(len/18));
+  const pts=[[sx,sy]];
+  for(let i=1;i<segs;i++){
+    const t=i/segs,jit=(Math.random()*12-6);
+    pts.push([lerp(sx,exEnd,t)+(dy?jit:0),lerp(sy,eyEnd,t)+(dx?jit:0)]);
+  }
+  pts.push([exEnd,eyEnd]);
+  fx.push({k:'bolt',x:sx,y:sy,pts,life:280,max:280,enemy:1});
+  if(hitWall)puff(exEnd,eyEnd,'#67e8f9');
+  sfx('flash');shake=130;
+  floatText(sx,sy-10,'ZAP!','#67e8f9');
+  const rx=px-sx,ry=py-sy;
+  const along=rx*dx+ry*dy,perp=Math.abs(rx*dy-ry*dx);
+  if(along>4&&along<=len+10&&perp<=13){
+    hurt(incoming(e.d.atk+5,'breath'),'lightning');
+    puff(px,py,'#67e8f9');
+  }
+}
+
 function enemyAct(e){
   if(e.stun>0||e.freeze>0||e.d.immobile)return;
+  if(e.d.flee){
+    if(e.fleeState==='pause')return;
+    const m=MAPS[G.map],bx=cur.sx*SW,by=cur.sy*SH;
+    if(e.escapeGrace<=0){
+      const canExit=DIRS.some(([mx,my])=>{
+        const nx=e.x+mx,ny=e.y+my;
+        return (nx<bx||ny<by||nx>=bx+SW||ny>=by+SH)&&nx>=0&&ny>=0&&nx<m.w&&ny<m.h&&isPassable(getT(m,nx,ny));
+      });
+      if(canExit){escapeEnemy(e);return}
+    }
+    const cand=DIRS.filter(([mx,my])=>{
+      const nx=e.x+mx,ny=e.y+my;
+      if(nx===P.x&&ny===P.y)return false;
+      if(nx<bx||ny<by||nx>=bx+SW||ny>=by+SH)return false;
+      return enemyCan(e.d,getT(m,nx,ny))&&!enemyAt(nx,ny,true)&&!npcAt(nx,ny);
+    }).map(([mx,my])=>{
+      const nx=e.x+mx,ny=e.y+my;
+      const pDist=Math.hypot(nx-P.x,ny-P.y);
+      const edgeDist=Math.min(nx-bx,bx+SW-1-nx,ny-by,by+SH-1-ny);
+      return{mx,my,score:pDist*1.4-edgeDist*0.55+(Math.random()*0.45)};
+    }).sort((a,b)=>b.score-a.score);
+    for(const c of cand){if(tryEnemyMove(e,c.mx,c.my))return}
+    return;
+  }
   if(e.disguised){
     if(Math.abs(P.x-e.x)+Math.abs(P.y-e.y)<=2){
       e.disguised=false;puff(e.x*TS+8,e.y*TS+8,'#4ade80');
@@ -1372,6 +1457,29 @@ function updateMadDragon(e,dt){
 function specialAI(e,dt){
   if(e.stun>0||e.freeze>0)return;
   if(e.heads){updateMadDragon(e,dt);return}
+  if(e.d.flee){
+    if(e.escapeGrace>0)e.escapeGrace-=dt;
+    if(e.fleeState==='pause'){
+      e.pauseT-=dt;
+      const[ppx,ppy]=playerPix();
+      e.dir=vecToDir(ppx-e.x*TS,ppy-e.y*TS);
+      if(e.pauseT<=0){
+        enemyCastLightning(e);
+        e.fleeState='run';
+        e.pauseCd=1400+Math.random()*1100;
+        e.timer=160;
+      }
+      return;
+    }else{
+      e.pauseCd-=dt;
+      if(e.pauseCd<=0&&!e.moving){
+        e.fleeState='pause';
+        e.pauseT=550;
+        puff((e.x+.5)*TS,(e.y+.5)*TS,'#67e8f9');
+        return;
+      }
+    }
+  }
   if(e.d.burrow){
     e.burrowCd-=dt;
     if(e.burrowCd<=0){
@@ -1480,7 +1588,7 @@ function update(dt){
     specialAI(e,dt);
     e.timer-=dt;
     const spd=e.enraged?e.d.spd*0.68:e.d.spd;
-    if(e.timer<=0&&!e.moving&&state==='play'){e.timer=spd*(0.7+Math.random()*0.6);enemyAct(e)}
+    if(e.timer<=0&&!e.moving&&state==='play'){e.timer=e.d.flee?spd*(0.85+Math.random()*0.25):spd*(0.7+Math.random()*0.6);enemyAct(e)}
   }
 
   // 飛び道具 (GHOSTの動的追尾＋高速弾サブステップ判定)
@@ -1548,7 +1656,7 @@ function update(dt){
             const effDef=Math.round(e.d.def*(1-(p.armorPierce||0)));
             const dmg=Math.max(1,Math.round(p.dmg*(0.9+Math.random()*0.2)-effDef));
             damageEnemy(e,dmg,p.col,isMag,true,p.kind);
-            if(!(e.d.immuneFire&&(p.kind==='fire'||p.kind==='flame'))&&!(p.kind==='ghost'&&e.d.boss))sfx('hit');
+            if(!e.d.immuneMagic&&!(e.d.immuneFire&&(p.kind==='fire'||p.kind==='flame'))&&!(p.kind==='ghost'&&e.d.boss))sfx('hit');
             puff(p.x,p.y,p.col);
             p.life=0;break;
           }
@@ -1731,6 +1839,14 @@ function render(){
       ctx.strokeStyle='rgba(255,82,82,0.55)';ctx.lineWidth=1.5;
       ctx.beginPath();ctx.arc(ex+w/2,ey+w/2,w/2+1+Math.sin(now/90)*2,0,7);ctx.stroke();
     }
+    if(e.d.flee&&e.fleeState==='pause'){
+      ctx.strokeStyle=Math.floor(now/70)%2?'#67e8f9':'#fde047';ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.arc(ex+w/2,ey+w/2,w/2+1.5+Math.sin(now/45)*1.5,0,7);ctx.stroke();
+      ctx.fillStyle='#ffffff';
+      const a=now/60;
+      ctx.fillRect(Math.round(ex+w/2+Math.cos(a)*8)-1,Math.round(ey+w/2+Math.sin(a)*8)-1,2,2);
+      ctx.fillRect(Math.round(ex+w/2-Math.cos(a)*8)-1,Math.round(ey+w/2-Math.sin(a)*8)-1,2,2);
+    }
 
     if(e.d.blink&&e.closed)ctx.globalAlpha=0.55;
     else if(e.d.ghost)ctx.globalAlpha=0.84;
@@ -1774,8 +1890,8 @@ function render(){
         });
         ctx.stroke();
       };
-      drawPath(5,'rgba(56,189,248,0.55)');
-      drawPath(3,'#fde047');
+      drawPath(5,f.enemy?'rgba(192,132,252,0.65)':'rgba(56,189,248,0.55)');
+      drawPath(3,f.enemy?'#67e8f9':'#fde047');
       drawPath(1.4,'#ffffff');
       ctx.restore();
     }else{
