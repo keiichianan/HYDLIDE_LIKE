@@ -4,7 +4,7 @@ const cv=$('cv'),ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
 const dark=mkCanvas(VW,VH),dctx=dark.getContext('2d');
 let G=null,P=null,MAPS={},cur={sx:0,sy:0},enemies=[],projs=[],pickups=[],fx=[],now=0,state='title';
 let fade=0,shake=0,flashFx=0,searchTimer=0,regenAcc=0,mpAcc=0,knightSpawnCd=0,eid=0,memSave=null,msgs=[];
-let popLines=[],popTimer=0,popLastAt=-9999;
+let popLines=[],popTimer=0,popLastAt=-9999,popPos='top';
 let endT=0,endBeat=-1,endPetals=[],endCardShown=false,endDragonPos={x:144,y:48};
 const SAVE_KEY='valhyde_save_v5',OLD_KEYS=['valhyde_save_v4','valhyde_save_v3','valhyde_save_v2','valhyde_save_v1'];
 
@@ -125,10 +125,27 @@ function startNew(){
 }
 
 // ================= メッセージ・エフェクト =================
+function pickPopPos(prev){
+  if(!P)return 'top';
+  const ly=lerp(P.fy,P.y,P.t)-cur.sy*SH;
+  const look=P.dir==='up'?-3.0:P.dir==='down'?3.0:0;
+  const fy=ly+look;
+  if(prev==='top')return (ly<=3.2||fy<=3.8)?'bottom':'top';
+  if(prev==='bottom')return (ly>=8.2||fy>=7.6)?'top':'bottom';
+  if(ly<=2.5)return 'bottom';
+  if(ly>=9.0)return 'top';
+  return fy<5.5?'bottom':'top';
+}
+function applyPopPos(pop,isNew){
+  popPos=pickPopPos(isNew?null:popPos);
+  const hasBoss=enemies.some(e=>e.d.boss&&e.hp>0);
+  pop.classList.toggle('at-bottom',popPos==='bottom');
+  pop.classList.toggle('below-boss',hasBoss&&popPos==='top');
+}
 function clearMsgPop(){
-  popLines=[];popTimer=0;popLastAt=-9999;
+  popLines=[];popTimer=0;popLastAt=-9999;popPos='top';
   const pop=$('msgPop');
-  if(pop){pop.classList.remove('show','below-boss');pop.innerHTML=''}
+  if(pop){pop.classList.remove('show','below-boss','at-bottom');pop.innerHTML=''}
 }
 function msg(t,col='#e8e8e8'){
   msgs.push({t,col});if(msgs.length>4)msgs.shift();
@@ -136,7 +153,8 @@ function msg(t,col='#e8e8e8'){
   msgs.forEach((m,i)=>{const d=document.createElement('div');d.textContent=m.t;d.style.color=m.col;d.style.opacity=i===msgs.length-1?1:0.55;el.appendChild(d)});
   const pop=$('msgPop');
   if(pop&&state==='play'){
-    if(now-popLastAt<350&&popLines.length<3)popLines.push({t,col});
+    const isAppend=now-popLastAt<350&&popLines.length<3;
+    if(isAppend)popLines.push({t,col});
     else popLines=[{t,col}];
     popLastAt=now;
     const chars=popLines.reduce((s,m)=>s+m.t.length,0);
@@ -148,7 +166,7 @@ function msg(t,col='#e8e8e8'){
       if(d.style.setProperty)d.style.setProperty('--c',m.col);
       pop.appendChild(d);
     }
-    pop.classList.toggle('below-boss',enemies.some(e=>e.d.boss&&e.hp>0));
+    applyPopPos(pop,!isAppend);
     pop.classList.add('show');
   }
 }
@@ -2439,7 +2457,7 @@ function loop(ts){
       popTimer-=dt;
       const pop=$('msgPop');
       if(pop){
-        pop.classList.toggle('below-boss',enemies.some(e=>e.d.boss&&e.hp>0));
+        applyPopPos(pop,false);
         if(popTimer<=0)pop.classList.remove('show');
       }
     }
