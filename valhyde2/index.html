@@ -120,11 +120,17 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
 #overlay.title-mode{padding:1.4% 2% 2.5%;background:linear-gradient(#090b2733,transparent 42%,#070a1666 65%,#080c1bef)}
 .title-logo{width:68%}
 .title-bottom{gap:clamp(3px,1vw,10px)}
-.looks,.jobs{display:flex;gap:clamp(6px,2vw,15px)}
-.looks button,.jobs button{display:grid;place-items:center;cursor:pointer;padding:2px;border:1px solid #a4a2a4;color:white;background:#101830eb;border-radius:4px;touch-action:manipulation}
-.looks button[aria-pressed=true],.jobs button[aria-pressed=true]{background:linear-gradient(#713e27,#372031);color:#ffe896;border-color:#ffdc74;box-shadow:0 0 0 1px #553824,0 0 10px #ffca5a85}
-.looks img{width:clamp(28px,9vw,60px);image-rendering:pixelated}
-.jobs button{width:clamp(58px,17vw,104px);font:bold clamp(12px,2vw,16px) system-ui;padding:4px 0}
+.jobs{display:flex;gap:clamp(6px,2vw,15px)}
+.jobs button{
+  display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;
+  width:clamp(76px,21vw,104px);padding:5px 0;border:1px solid #84869e;border-radius:5px;
+  font:bold clamp(12px,2vw,16px) system-ui;color:#e6ebff;background:linear-gradient(#1c2646,#0b1024);
+  touch-action:manipulation;
+}
+.jobs img{width:24px;image-rendering:pixelated}
+.jobs button[aria-pressed=true]{background:linear-gradient(#643d31,#362033);color:#ffe896;border-color:#ffdc74;box-shadow:0 0 0 1px #553824,0 0 10px #ffca5a85}
+.title-mode .jobs button{flex-direction:column;padding:5px 0;letter-spacing:.1em}
+.title-mode .jobs img{width:clamp(32px,8vw,64px)}
 #jobNote,#dashOption{font-size:clamp(10px,2vw,14px);color:#fff0c5;text-shadow:1px 1px 2px #000}
 #overlay:not(.title-mode) .jobs{margin:9px 0}
 .tbtn{padding:6px clamp(8px,4vw,26px);letter-spacing:.06em;min-width:110px}
@@ -181,10 +187,9 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
   #overlay.title-mode{padding:3% 3% 5%;background:linear-gradient(transparent 34%,#0f142522 43%,#10162af7 57%,#0a1020 100%)}
   .title-bottom{gap:clamp(8px,2.7vw,14px)}
   .title-logo{width:80%}
-  .looks,.jobs{gap:clamp(14px,5vw,32px)}
-  .looks img{width:clamp(44px,14vw,72px)}
-  .looks button{padding:4px}
-  .jobs button{width:clamp(70px,20vw,106px);padding:7px 0;font-size:14px}
+  .title-mode .jobs{gap:clamp(10px,4vw,22px)}
+  .title-mode .jobs img{width:48px}
+  .title-mode .jobs button{width:clamp(76px,23vw,106px);padding:8px 0;font-size:14px}
   .title-menu{width:100%}
   .title-menu .tbtn{min-height:44px;flex:1;max-width:200px;font-size:14px}
   #jobNote{font-size:12px}
@@ -639,8 +644,7 @@ const TILE_IMG={};
 const TYPE_KEY={};
 
 function buildImages(){
-  const p=r=>makeSprite(SPR[r],PAL_PLAYER);
-  IMG.player={down:[p('pD1'),p('pD2')],up:[p('pU1'),p('pU2')],side:[p('pS1'),p('pS2')]};
+  IMG.heroes=buildHeroes();
   for(const k in ET){
     const d=ET[k],f=[makeSprite(SPR[d.spr],d.pal)];
     if(SPR[d.spr+'2'])f.push(makeSprite(SPR[d.spr+'2'],d.pal));
@@ -1257,7 +1261,7 @@ function newState(){
       warrior_stone:0,lamp:0,cross:0,ruby:0,bracer:0,magic_ring:0,sky_key:0,tome_flash:0,
       gem_blue:0,gem_yellow:0,gem_red:0
     },
-    keys:0,med:0,look:0,job:'sword',dash:true,spellBook:{},
+    keys:0,med:0,job:'sword',dash:true,spellBook:{},
     angels:{},mill:{gate:false,boar:false,drained:false},
     flags:{
       chests:{},burned:{},beeClaimed:{},revealed:{},
@@ -1510,45 +1514,6 @@ function updateCharger(e,dt){
   ];
   SPR.minotaur = bull.map(row=>row+[...row].reverse().join(''));
   SPR.minotaur2 = SPR.minotaur.map((row,i)=>i>=26 ? '..'+row.slice(0,16)+row.slice(18) : row);
-}
-
-function millHeroes(){
-  const looks = [
-    {b:'#d74935',B:'#903342',a:'#ff9757',m:'#ffe18c',h:'#ce6a29',H:'#78341f'},
-    {b:'#2988d7',B:'#244aa1',a:'#8edff8',m:'#a36445',h:'#653753',H:'#3b233b'},
-    {b:'#299973',B:'#185447',a:'#85d982',m:'#95d773',h:'#3fa562',H:'#176347'},
-  ];
-  return looks.map((colors,i)=>{
-    const result = {};
-    for(const [dir,prefix] of [['down','pD'],['up','pU'],['side','pS']]){
-      result[dir] = [1,2].map(n=>{
-        const rows = SPR[prefix+n].slice();
-        if(i===0){
-          rows[0]='.....oo..oo.....';
-          rows[1]='....omhoohho....';
-        }
-        if(i===1){
-          rows[0]='..ooooo.........';
-          rows[1]='.ohmHHoooooo....';
-          rows[2]='.oH'+rows[2].slice(3);
-          rows[4]=rows[4].replaceAll('y','a').replaceAll('Y','b');
-          rows[5]='oh'+rows[5].slice(2);
-          rows[6]='oH'+rows[6].slice(2);
-          rows[7]='.o'+rows[7].slice(2);
-        }
-        if(i===2){
-          rows[0]='......oooo......';
-          rows[1]='....oommhhho....';
-          rows[2]='...ommhhhhHHo...';
-          rows[3]='..omhhhhhHHHHo..';
-          rows[4]=dir==='up' ? '..ohhhhhhhHHHo..' : '..ohHoooooooHo..';
-          rows[7]='.oH'+rows[7].slice(3,13)+'Ho.';
-        }
-        return makeSprite(rows,{...PAL_PLAYER,...colors});
-      });
-    }
-    return result;
-  });
 }
 
 function millPixel(x,y,w,h,c){
@@ -2514,28 +2479,113 @@ function adventureHint(){
 
 </script>
 <script>
+// 職業ごとに前・後・横の歩行絵を作り、タイトルと再会の場面でも同じ絵を使う。
+function buildHeroes(){
+  const adventurer={
+    down:[SPR.pD1,SPR.pD2], up:[SPR.pU1,SPR.pU2], side:[SPR.pS1,SPR.pS2],
+  };
+  const scout={};
+  for(const [dir,frames] of Object.entries(adventurer)){
+    scout[dir]=frames.map(rows=>[
+      '......oooo......',
+      '....oommhhho....',
+      '...ommhhhhHHo...',
+      '..omhhhhhHHHHo..',
+      dir==='up'?'..ohhhhhhhHHHo..':'..ohHoooooooHo..',
+      rows[5],rows[6],'.oH'+rows[7].slice(3,13)+'Ho.',...rows.slice(8),
+    ]);
+  }
+
+  // 術師。折れた先端からつばまでを7ドットで描き、歩くとローブの裾が揺れる。
+  const hat=[
+    '....oooo........',
+    '...olabbo.......',
+    '....oalbBo......',
+    '.....olbbBo.....',
+    '....olabbBBo....',
+    '..ooyyyyYyyYoo..',
+    'oallabbbbbbBBbBo',
+  ];
+  const front=[
+    ...hat,
+    '.ooHhhsssshhHoo.',
+    '...ohsessesho...',
+    '...oHHssssHHo...',
+    '...oabyggybao...',
+    '..oabBByYBBbao..',
+  ];
+  const back=[
+    ...hat,
+    '.ooHhhhhhhhhHoo.',
+    '...ohlhhhhhHo...',
+    '...oBHhhhHHBo...',
+    '...oabBBBBbao...',
+    '..oabBabbaBbao..',
+  ];
+  const side=[
+    ...hat,
+    '.ooHhhhhsssHooo.',
+    '...ohhhHsseso...',
+    '...oHHHsssso....',
+    '...oabbaabyo....',
+    '...oBbabbBgo....',
+  ];
+  const mage={
+    down:[
+      [...front,'.osoabbyybbBoso.','..obabbYYbbbBo..','.oByyyyyyyyyYBo.','..ookko..okkoo..'],
+      [...front,'..ooabbyybbBoso.','..obabbYYbbbBo..','..oByyyyyyyyYBo.','...ooo..okKko...'],
+    ],
+    up:[
+      [...back,'.osoabbbbBbBoso.','..obabbabbbBBo..','.oByyyyyyyyyYBo.','..ookko..okkoo..'],
+      [...back,'..ooabbbbBbBoso.','..obabbabbbBBo..','..oByyyyyyyyYBo.','...ooo..okKko...'],
+    ],
+    side:[
+      [...side,'..obBbbYssbo....','..oabbbbYYbBo...','.oByyyyyyyyYBo..','..okkko..okkko..'],
+      [...side,'...oBbbYssbo....','...oabbbYYbo....','..oByyyyyyYBo...','....okkkko......'],
+    ],
+  };
+  function hero(frames,pal){
+    const make=rows=>makeSprite(rows,pal);
+    // 抱き合うときは目を閉じて足を寄せ、帽子のつばを少し後ろに傾ける。
+    const hug=frames.side[0].map(row=>row.replace('se','ee'));
+    if(frames===mage){
+      hug[5]='..ooyyyyYyyYo...';
+      hug[6]='oallabbbbbbBBo..';
+      hug[7]='.ooHhhhhsssHo...';
+      hug[15]='...okko.okko....';
+    }else{
+      hug.splice(13,3,'....oBbo.oBbo...','...okKko.okKko..','...oooo..oooo...');
+    }
+    return {pal,down:frames.down.map(make),up:frames.up.map(make),side:frames.side.map(make),hug:make(hug)};
+  }
+  return {
+    sword:hero(adventurer,PAL_PLAYER),
+    scout:hero(scout,{...PAL_PLAYER,b:'#299973',B:'#185447',a:'#85d982',m:'#95d773',h:'#3fa562',H:'#176347'}),
+    mage:hero(mage,{...PAL_PLAYER,o:'#19152e',b:'#8456dc',B:'#4c3089',a:'#ad89ff',l:'#e7ceff',
+      h:'#f4eaff',H:'#a994be',s:'#ffce98',g:'#75edfc',y:'#ffda68',Y:'#bf7a34'}),
+  };
+}
+
+</script>
+<script>
 const JOBS={
   sword:['剣士','攻守を切り替えて体当たり'],
   scout:['斥候','守り中に方向を2回押して2歩移動'],
-  mage:['術士','攻撃と守りで別々の魔法を記憶'],
+  mage:['術師','攻撃と守りで別々の魔法を記憶'],
 };
-let selectedLook=0,selectedJob='sword';
+const JOB_IDS=Object.keys(JOBS);
+let selectedJob='sword';
 function setupAdventure(){
-  IMG.heroes=millHeroes();
   IMG.angels=ANGEL_ART.map(([rows,pal])=>makeSprite(rows,pal));
   $('bJob').onclick=()=>{if(state==='play')openJobs()};
   $('backTitle').onclick=showTitle;
   $('replay').onclick=()=>{endT=0;$('endMenu').hidden=true};
   document.querySelector('.controls').after($('msg'));
 }
-function selectLook(i){
-  selectedLook=i;
-  IMG.player=IMG.heroes[i];
-  ov.querySelectorAll('[data-look]').forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));
-}
 function jobChoices(){
-  return '<div class="jobs" role="group" aria-label="職業">'+Object.entries(JOBS).map(([id,[name]])=>
-    '<button data-job="'+id+'">'+name+'</button>').join('')+'</div><div id="jobNote"></div>';
+  return '<div class="jobs" role="group" aria-label="職業">'+JOB_IDS.map(id=>
+    `<button data-job="${id}"><img src="${IMG.heroes[id].down[0].toDataURL()}" alt="">${JOBS[id][0]}</button>`
+  ).join('')+'</div><div id="jobNote"></div>';
 }
 function bindChoices(initial,change){
   function select(job){
@@ -2622,7 +2672,8 @@ let memSave=null,retrySave=null;
 
 function snapshot(){
   const {x,y}=P.moving?{x:P.fx,y:P.fy}:P;
-  return JSON.stringify({G,P:{x,y,dir:P.dir}});
+  // 旧バージョンも読めるよう、保存時だけ従来の姿番号を添える。
+  return JSON.stringify({G:{...G,look:JOB_IDS.indexOf(G.job)},P:{x,y,dir:P.dir}});
 }
 function rememberFight(){retrySave=snapshot()}
 function save(silent){
@@ -2642,17 +2693,17 @@ function readSlot(raw){
     const {G:g,P:p}=JSON.parse(raw);
     if(g.edition!=='VALHYDE2'||g.ver!==1||!g.angels||!g.mill||!g.flags?.chests||
        !g.items||!g.visited||!g.spellBook||!g.bestiary||!g.flags.burned||
-       !Number.isInteger(g.look)||!IMG.heroes[g.look]||!Object.hasOwn(JOBS,g.job)||
+       !Object.hasOwn(JOBS,g.job)||
        !Number.isInteger(g.lv)||g.lv<1||g.lv>MAXLV||!(g.hp>0)||
        !Number.isInteger(p.x)||!Number.isInteger(p.y)||!Object.hasOwn(DIRV,p.dir)||
        !Object.hasOwn(SPAWN,roomAt(g.map,p.x,p.y)))return null;
+    delete g.look;
     return {g,p};
   }catch{return null}
 }
 function resumeGame(saved,pos){
   G=saved;
-  selectedLook=G.look;selectedJob=G.job;
-  IMG.player=IMG.heroes[G.look];
+  selectedJob=G.job;
   resetPlayer(pos.x,pos.y,pos.dir);
   buildMaps();
   dirStack=[];msgs=[];
@@ -4087,7 +4138,9 @@ function bindInput() {
     if(state==='bestiary'){if(e.key==='Escape'||e.key.toLowerCase()==='b')closeBestiary();return}
     if(state==='win'){if((e.key==='Enter'||e.key===' '||e.key==='Escape')&&endT<6000){endT=6000;updateEndingOverlay()}return}
     if(state==='title' && (d==='left'||d==='right')){
-      selectLook((selectedLook+(d==='right'?1:2))%3);
+      const index=JOB_IDS.indexOf(selectedJob);
+      const next=(index+(d==='right'?1:-1)+JOB_IDS.length)%JOB_IDS.length;
+      ov.querySelector('[data-job="'+JOB_IDS[next]+'"]').click();
       return;
     }
     if(state!=='play'){if((e.key==='Enter'||e.key===' ')&&state==='title'){initAudio();startNew()}return}
@@ -4727,7 +4780,7 @@ function drawPlayer(ox,oy){
     o(13,9,2,3,'#78350f');o(13,11,2,1,'#facc15');
   };
   if((G.items.shield||G.items.iron_shield)&&P.dir!=='up')drawShield();
-  drawSpr(IMG.player[set][anim],px,py,flip);
+  drawSpr(IMG.heroes[G.job][set][anim],px,py,flip);
   if(G.items.sword||G.items.steel_sword||G.items.light_sword)drawSword();
   if((G.items.shield||G.items.iron_shield)&&P.dir==='up')drawShield();
 }
@@ -4856,7 +4909,7 @@ function drawTitleBg(){
 
   const hx=56,hy=104;
   ctx.fillStyle='rgba(0,0,0,0.45)';ctx.fillRect(hx+2,hy+15,12,2);
-  drawSpr(IMG.player.side[0],hx,hy,false);
+  drawSpr(IMG.heroes[selectedJob].side[0],hx,hy,false);
   ctx.fillStyle='#141824';ctx.fillRect(hx+13,hy+1,2,9);
   ctx.fillStyle='#ffffff';ctx.fillRect(hx+13,hy+2,1,7);
   ctx.fillStyle='#cbd5e1';ctx.fillRect(hx+14,hy+2,1,7);
@@ -4912,29 +4965,21 @@ function showTitle(){
   G=P=null;state='title';dirStack=[];clearMsgPop();
   document.body.classList.remove('finale');
   $('msg').textContent='';$('endMenu').hidden=true;
-  const labels=['赤い上着','青い鉢巻き','緑のフード'];
-  const choices=IMG.heroes.map((hero,i)=>`
-    <button data-look="${i}" aria-label="${labels[i]}" title="${labels[i]}">
-      <img src="${hero.down[0].toDataURL()}" alt="">
-    </button>`).join('');
   const slot=readSlot(getSave());
   let desc='';
   if(slot){
     const {g,p}=slot,key=roomAt(g.map,p.x,p.y);
-    desc=`<small><img alt="" src="${IMG.heroes[g.look].down[0].toDataURL()}"> ${JOBS[g.job][0]} LV${g.lv}　${ROOMS[key]||LOCNAME[key]||MAP_TITLE[g.map]}</small>`;
+    desc=`<small><img alt="" src="${IMG.heroes[g.job].down[0].toDataURL()}"> ${JOBS[g.job][0]} LV${g.lv}　${ROOMS[key]||LOCNAME[key]||MAP_TITLE[g.map]}</small>`;
   }
   showOverlay(`
     <div class="title-top">${TITLE_LOGO_SVG}</div>
     <div class="title-bottom">
-      <div class="looks" role="group" aria-label="主人公の姿">${choices}</div>
       ${jobChoices()}
       <div class="title-menu">
         <button id="oNew" class="tbtn">はじめから</button>
         <button id="oCont" class="tbtn" ${slot?'':'disabled'}>つづきから${desc}</button>
       </div>
     </div>`,true);
-  ov.querySelectorAll('[data-look]').forEach(b=>b.onclick=()=>selectLook(Number(b.dataset.look)));
-  selectLook(selectedLook);
   bindChoices(selectedJob,j=>{selectedJob=j});
   $('oNew').onclick=()=>{initAudio();startNew()};
   $('oCont').onclick=()=>{initAudio();load()};
@@ -4954,15 +4999,15 @@ function startEnding(){
 function updateEndingOverlay(){
   if(endT>=6000){endT=6000;$('endMenu').hidden=false}
 }
-function drawEnding(){renderReunion(endT,G.look)}
+function drawEnding(){renderReunion(endT,IMG.heroes[G.job])}
 const renderReunion=(display=>{
-const assets={"heroes":[[[["................","....oooooooo....","...ohmmhhhHho...","..ohmhhygyhHho..","..oHhyyYwyyhHo..","..oHssessessHo..","..oHssssssssHo..","...ooSssssSoo...","..oaaobyyboaao..",".oahabbwgbbahao.",".os.oBbbbbBo.so.",".oo.oKkyykKo.oo.","....oBbbbbBo....","...oBbo..oBbo...","...okko..okko...","..oKKko..oKKko.."],{"o":"#141824","h":"#9a4f1f","H":"#5e2b0d","m":"#d4823b","g":"#38bdf8","w":"#ffffff","y":"#facc15","Y":"#ca8a04","s":"#f5c694","S":"#c98f5c","e":"#1e293b","b":"#f85d46","B":"#a02c39","d":"#1e3a8a","a":"#ffb77b","k":"#78350f","K":"#3b1806"}],[["................","....oooooooo....","...ohmmhhhHho...","..ohmhhygyhHho..","..oHhyyYwyyhHo..","..oHssessessHo..","..oHssssssssHo..","...ooSssssSoo...","..oaaobyyboaao..",".oahabbwgbbahao.",".oo.oBbbbbBo.so.","....oKkyykKo.oo.","...oBbobbbBo....","...okko..oBbo...","...oKKo..okko...","...ooo...oKKko.."],{"o":"#141824","h":"#9a4f1f","H":"#5e2b0d","m":"#d4823b","g":"#38bdf8","w":"#ffffff","y":"#facc15","Y":"#ca8a04","s":"#f5c694","S":"#c98f5c","e":"#1e293b","b":"#f85d46","B":"#a02c39","d":"#1e3a8a","a":"#ffb77b","k":"#78350f","K":"#3b1806"}],[["................","....oooooooo....","...ohmmhhhHho...","..ohmmhhhhHHho..","..oHyyyyyyyyHo..","..oHhhhHHHHHHo..","...ooHHHHHHoo...","..oaaobbbboaao..",".oahabBbbBBahao.",".os.obBBBBbo.so.",".oo.oKkkkkKo.oo.","....obBBBBbo....","...oBbo..oBbo...","...okko..okko...","..oKKko..oKKko..","..oooo....oooo.."],{"o":"#141824","h":"#9a4f1f","H":"#5e2b0d","m":"#d4823b","g":"#38bdf8","w":"#ffffff","y":"#facc15","Y":"#ca8a04","s":"#f5c694","S":"#c98f5c","e":"#1e293b","b":"#f85d46","B":"#a02c39","d":"#1e3a8a","a":"#ffb77b","k":"#78350f","K":"#3b1806"}],[["................","....oooooooo....","...ohmmhhhHho...","..ohmmhhhhHHho..","..oHyyyyyyyyHo..","..oHhhhHHHHHHo..","...ooHHHHHHoo...","..oaaobbbboaao..",".oahabBbbBBahao.",".oo.obBBBBbo.so.","....oKkkkkKo.oo.","...oBboBBBbo....","...okko..oBbo...","...oKKo..okko...","...ooo...oKKko..",".........oooo..."],{"o":"#141824","h":"#9a4f1f","H":"#5e2b0d","m":"#d4823b","g":"#38bdf8","w":"#ffffff","y":"#facc15","Y":"#ca8a04","s":"#f5c694","S":"#c98f5c","e":"#1e293b","b":"#f85d46","B":"#a02c39","d":"#1e3a8a","a":"#ffb77b","k":"#78350f","K":"#3b1806"}]],[[["...ooo..........","..omHhoooooo....",".ohHoHmhhmHho...","..oHhmmhhhhhHo..",".obaaabbbbbbbbo.","oBHhssessessHo..","oBoHssssssssHo..","oo.ooSssssSoo...","..oaaobyyboaao..",".oahabbwgbbahao.",".os.oBbbbbBo.so.",".oo.oKkyykKo.oo.","....oBbbbbBo....","...oBbo..oBbo...","...okko..okko...","..oKKko..oKKko.."],{"o":"#141824","h":"#283450","H":"#1b1e3a","m":"#595481","g":"#38bdf8","w":"#ffffff","y":"#facc15","Y":"#ca8a04","s":"#d89967","S":"#ae5f40","e":"#1e293b","b":"#50c2ff","B":"#275294","d":"#1e3a8a","a":"#c1ecff","k":"#78350f","K":"#3b1806"}],[["...ooo..........","..omHhoooooo....",".ohHoHmhhmHho...","..oHhmmhhhhhHo..",".obaaabbbbbbbbo.","oBHhssessessHo..","oBoHssssssssHo..","oo.ooSssssSoo...","..oaaobyyboaao..",".oahabbwgbbahao.",".oo.oBbbbbBo.so.","....oKkyykKo.oo.","...oBbobbbBo....","...okko..oBbo...","...oKKo..okko...","...ooo...oKKko.."],{"o":"#141824","h":"#283450","H":"#1b1e3a","m":"#595481","g":"#38bdf8","w":"#ffffff","y":"#facc15","Y":"#ca8a04","s":"#d89967","S":"#ae5f40","e":"#1e293b","b":"#50c2ff","B":"#275294","d":"#1e3a8a","a":"#c1ecff","k":"#78350f","K":"#3b1806"}],[["...ooo..........","..omHhoooooo....",".ohHoHmhhmHho...","..oHhmmhhhhhHo..",".obaaabbbbbbbbo.","obHHhHHhHHHHHo..","oBohHHHHHhhHo...","oo.ooHHHHHHoo...",".oahabBbbBBahao.",".os.obBBBBbo.so.",".oo.oKkkkkKo.oo.","....obBBBBbo....","...oBbo..oBbo...","...okko..okko...","..oKKko..oKKko..","..oooo....oooo.."],{"o":"#141824","h":"#283450","H":"#1b1e3a","m":"#595481","g":"#38bdf8","w":"#ffffff","y":"#facc15","Y":"#ca8a04","s":"#d89967","S":"#ae5f40","e":"#1e293b","b":"#50c2ff","B":"#275294","d":"#1e3a8a","a":"#c1ecff","k":"#78350f","K":"#3b1806"}],[["...ooo..........","..omHhoooooo....",".ohHoHmhhmHho...","..oHhmmhhhhhHo..",".obaaabbbbbbbbo.","obHHhHHhHHHHHo..","oBohHHHHHhhHo...","oo.ooHHHHHHoo...",".oahabBbbBBahao.",".oo.obBBBBbo.so.","....oKkkkkKo.oo.","...oBboBBBbo....","...okko..oBbo...","...oKKo..okko...","...ooo...oKKko..",".........oooo..."],{"o":"#141824","h":"#283450","H":"#1b1e3a","m":"#595481","g":"#38bdf8","w":"#ffffff","y":"#facc15","Y":"#ca8a04","s":"#d89967","S":"#ae5f40","e":"#1e293b","b":"#50c2ff","B":"#275294","d":"#1e3a8a","a":"#c1ecff","k":"#78350f","K":"#3b1806"}]],[[["......oooo......","....oobbbboo....","...obabbbbbBo...","..obbbBBBBbBBo..","..obBHHhhHHBBo..","..obssessessBo..","..obHssssssBBo..","..oBBoSsssBoBo..","..oaaobyyboaao..",".oahabbwgbbahao.",".os.oBbbbbBo.so.",".oo.oKkyykKo.oo.","....oBbbbbBo....","...oBbo..oBbo...","...okko..okko...","..oKKko..oKKko.."],{"o":"#141824","h":"#9a4f1f","H":"#5e2b0d","m":"#d4823b","g":"#38bdf8","w":"#ffffff","y":"#facc15","Y":"#ca8a04","s":"#f5c694","S":"#c98f5c","e":"#1e293b","b":"#70daa0","B":"#197257","d":"#1e3a8a","a":"#adf5ac","k":"#78350f","K":"#3b1806"}],[["......oooo......","....oobbbboo....","...obabbbbbBo...","..obbbBBBBbBBo..","..obBHHhhHHBBo..","..obssessessBo..","..obHssssssBBo..","..oBBoSsssBoBo..","..oaaobyyboaao..",".oahabbwgbbahao.",".oo.oBbbbbBo.so.","....oKkyykKo.oo.","...oBbobbbBo....","...okko..oBbo...","...oKKo..okko...","...ooo...oKKko.."],{"o":"#141824","h":"#9a4f1f","H":"#5e2b0d","m":"#d4823b","g":"#38bdf8","w":"#ffffff","y":"#facc15","Y":"#ca8a04","s":"#f5c694","S":"#c98f5c","e":"#1e293b","b":"#70daa0","B":"#197257","d":"#1e3a8a","a":"#adf5ac","k":"#78350f","K":"#3b1806"}],[["......oooo......","....oobbbboo....","...obabbbbbBo...","..obbbBBBBbBBo..","..obBHHhhHHBBo..","..obbbbBBBbBBo..","..oBbbbbbbbBBo..","...oBBBBBBBBo...",".oahabBbbBBahao.",".os.obBBBBbo.so.",".oo.oKkkkkKo.oo.","....obBBBBbo....","...oBbo..oBbo...","...okko..okko...","..oKKko..oKKko..","..oooo....oooo.."],{"o":"#141824","h":"#9a4f1f","H":"#5e2b0d","m":"#d4823b","g":"#38bdf8","w":"#ffffff","y":"#facc15","Y":"#ca8a04","s":"#f5c694","S":"#c98f5c","e":"#1e293b","b":"#70daa0","B":"#197257","d":"#1e3a8a","a":"#adf5ac","k":"#78350f","K":"#3b1806"}],[["......oooo......","....oobbbboo....","...obabbbbbBo...","..obbbBBBBbBBo..","..obBHHhhHHBBo..","..obbbbBBBbBBo..","..oBbbbbbbbBBo..","...oBBBBBBBBo...",".oahabBbbBBahao.",".oo.obBBBBbo.so.","....oKkkkkKo.oo.","...oBboBBBbo....","...okko..oBbo...","...oKKo..okko...","...ooo...oKKko..",".........oooo..."],{"o":"#141824","h":"#9a4f1f","H":"#5e2b0d","m":"#d4823b","g":"#38bdf8","w":"#ffffff","y":"#facc15","Y":"#ca8a04","s":"#f5c694","S":"#c98f5c","e":"#1e293b","b":"#70daa0","B":"#197257","d":"#1e3a8a","a":"#adf5ac","k":"#78350f","K":"#3b1806"}]]],"princess":[[[".....o.oo.o.....",".....oyryyo.....","....ooyyyyoo....","...ohhllhhHho...","..ohhssssssHho..","..ohssessessho..","..ohssssssssho..","..ohhoSssSohho..","..ohopwyywpoho..",".ohooppppppooho.",".oo.opPwwPpo.oo.","....oppppppo....","...oppPwwPppo...","..opppPwwPpppo..","..oPPPPyyPPPPo..","...oooooooooo..."],{"o":"#2e1036","y":"#facc15","r":"#ef4444","h":"#f59e0b","H":"#b45309","l":"#fef08a","s":"#ffe4c4","S":"#e0ac84","e":"#1e293b","p":"#f472b6","P":"#db2777","w":"#fff1f2"}],[[".....o.oo.o.....",".....oyryyo.....","....ooyyyyoo....","...ohhllhhHho...","..ohhssssssHho..","..ohssessessho..","..ohssssssssho..","..ohhoSssSohho..","..ohopwyywpoos..",".ohooppppppooso.",".oo.opPwwPpooo..","....oppppppo....","...oppPwwPppo...","..opppPwwPpppo..","..oPPPPyyPPPPo..","...oooooooooo..."],{"o":"#2e1036","y":"#facc15","r":"#ef4444","h":"#f59e0b","H":"#b45309","l":"#fef08a","s":"#ffe4c4","S":"#e0ac84","e":"#1e293b","p":"#f472b6","P":"#db2777","w":"#fff1f2"}]],"dragon":[["..........oo........oo..........",".........owgo......ogwo.........","..........owgoooooogwo..........",".woo.......owollllowo.......oow.",".olrooMM....odlllldo....MMoorlo.",".mMMlrooMM.odrllllrdo.MMoorlMMm.","oMMmMMlromodoodrrdoodomorlMMmMMo","oMmMdmMMloodyworrowydoolMMmdMmMo","omMMdMMmMrodrrllllrrdorMmMMdMMmo","oMMmdMmMdmlodofrrfodolmdMmMdmMMo",".omMdmMMdMModwowwowdoMMdMMmdMmo.",".oMMmdMmdMmMoowoowooMmMdmMdmMMo.","..omMdmMdmModdddddddoMmdMmdMmo..","..oMMmMMdModlrrrrrrldoMdMMmMMo..","...omMMmModlrYYYYYYrldoMmMMmo...","....oMmMModlrYyyyyYrldoMMmMo....",".....oMMorllrYYYYYYrllroMMo.....","......oorrdlrYyyyyYrldrroo......",".......odrdlrYYYYYYrldrdo.......","......owdworrYyyyyYrrowdwo......",".......owoodrYYYYYYrdoowo.......","..........odrYyyyyYrdo....dd....","..........odrYYYYYYrdo...drrdo..",".........orldYyyyyYdlro.droorwo.",".........orrdYYYYYYdrrodro..oo..","........orrdodrrrrdodrroo.......","........odrdoooooooodrdo........",".......orrddo......oddrro.......","......owdwdwo......owdwdwo......",".......ooooo........ooooo.......","................................","................................"],{"o":"#1a0606","r":"#dc2626","l":"#f87171","d":"#7f1d1d","m":"#450a0a","M":"#991b1b","y":"#facc15","Y":"#ca8a04","w":"#fef3c7","g":"#d6d3d1","f":"#fb923c"}],"theme":{"mel":[72,0,76,79,84,0,83,84,81,0,83,84,86,0,83,79,84,0,0,0,0,0,0,0],"bass":[48,0,55,0,52,0,55,0,53,0,57,0,55,0,59,0,48,0,55,0,48,0,0,0]}};
+const assets={"princess":[[[".....o.oo.o.....",".....oyryyo.....","....ooyyyyoo....","...ohhllhhHho...","..ohhssssssHho..","..ohssessessho..","..ohssssssssho..","..ohhoSssSohho..","..ohopwyywpoho..",".ohooppppppooho.",".oo.opPwwPpo.oo.","....oppppppo....","...oppPwwPppo...","..opppPwwPpppo..","..oPPPPyyPPPPo..","...oooooooooo..."],{"o":"#2e1036","y":"#facc15","r":"#ef4444","h":"#f59e0b","H":"#b45309","l":"#fef08a","s":"#ffe4c4","S":"#e0ac84","e":"#1e293b","p":"#f472b6","P":"#db2777","w":"#fff1f2"}],[[".....o.oo.o.....",".....oyryyo.....","....ooyyyyoo....","...ohhllhhHho...","..ohhssssssHho..","..ohssessessho..","..ohssssssssho..","..ohhoSssSohho..","..ohopwyywpoos..",".ohooppppppooso.",".oo.opPwwPpooo..","....oppppppo....","...oppPwwPppo...","..opppPwwPpppo..","..oPPPPyyPPPPo..","...oooooooooo..."],{"o":"#2e1036","y":"#facc15","r":"#ef4444","h":"#f59e0b","H":"#b45309","l":"#fef08a","s":"#ffe4c4","S":"#e0ac84","e":"#1e293b","p":"#f472b6","P":"#db2777","w":"#fff1f2"}]],"dragon":[["..........oo........oo..........",".........owgo......ogwo.........","..........owgoooooogwo..........",".woo.......owollllowo.......oow.",".olrooMM....odlllldo....MMoorlo.",".mMMlrooMM.odrllllrdo.MMoorlMMm.","oMMmMMlromodoodrrdoodomorlMMmMMo","oMmMdmMMloodyworrowydoolMMmdMmMo","omMMdMMmMrodrrllllrrdorMmMMdMMmo","oMMmdMmMdmlodofrrfodolmdMmMdmMMo",".omMdmMMdMModwowwowdoMMdMMmdMmo.",".oMMmdMmdMmMoowoowooMmMdmMdmMMo.","..omMdmMdmModdddddddoMmdMmdMmo..","..oMMmMMdModlrrrrrrldoMdMMmMMo..","...omMMmModlrYYYYYYrldoMmMMmo...","....oMmMModlrYyyyyYrldoMMmMo....",".....oMMorllrYYYYYYrllroMMo.....","......oorrdlrYyyyyYrldrroo......",".......odrdlrYYYYYYrldrdo.......","......owdworrYyyyyYrrowdwo......",".......owoodrYYYYYYrdoowo.......","..........odrYyyyyYrdo....dd....","..........odrYYYYYYrdo...drrdo..",".........orldYyyyyYdlro.droorwo.",".........orrdYYYYYYdrrodro..oo..","........orrdodrrrrdodrroo.......","........odrdoooooooodrdo........",".......orrddo......oddrro.......","......owdwdwo......owdwdwo......",".......ooooo........ooooo.......","................................","................................"],{"o":"#1a0606","r":"#dc2626","l":"#f87171","d":"#7f1d1d","m":"#450a0a","M":"#991b1b","y":"#facc15","Y":"#ca8a04","w":"#fef3c7","g":"#d6d3d1","f":"#fb923c"}],"theme":{"mel":[72,0,76,79,84,0,83,84,81,0,83,84,86,0,83,79,84,0,0,0,0,0,0,0],"bass":[48,0,55,0,52,0,55,0,53,0,57,0,55,0,59,0,48,0,55,0,48,0,0,0]}};
 const buffer=mkCanvas(VW,VH),ctx=buffer.getContext('2d');
 display.imageSmoothingEnabled=false;
 ctx.imageSmoothingEnabled=false;
 const {round:R,abs,sin,cos,PI,floor,min,max,pow}=Math, tau=PI*2, sat=x=>max(0,min(1,x)), ease=x=>sat(x)**2*(3-2*sat(x));
 const rnd=n=>{let v=sin(12.9898*n+78.233)*43758.545;return v-floor(v)};
-let hero=0;
+let hero;
 function box(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(R(x),R(y),R(w),R(h))}
 function tint(c,a){if(a>0){ctx.save();ctx.globalAlpha=sat(a);box(0,0,320,192,c);ctx.restore()}}
 function disc(x,y,r,c){for(let i=-floor(r);i<=r;i++){let w=R(Math.sqrt(max(0,r*r-i*i)));box(x-w,y+i,2*w+1,1,c)}}
@@ -4976,24 +5021,19 @@ function stars(t,num=95){
  for(let i=1;i<=num;i++){let x=rnd(i)*320,y=rnd(526+i)*101,u=sin(i+t*2.1);box(x,y,1,1,u>0?'#ffebbc':'#8696c9');if(u>.965){box(x-1,y,3,1,'#fff4bc');box(x,y-1,1,3,'#fff4bc')}}
 }
 function sprite([rows,pal],x,y,k=1){rows.forEach((row,b)=>{for(let a=0;a<row.length;a++)if(pal[row[a]])box(x+a*k,y+b*k,k,k,pal[row[a]])})}
-function player(x,y,k,rear=0,step=0){sprite(assets.heroes[hero][2*rear+step],x-k*8,y-k*16,k)}
+function player(x,y,k,rear=0,step=0){
+ ctx.drawImage((rear?hero.up:hero.down)[step],R(x)-k*8,R(y)-k*16,k*16,k*16);
+}
 function girl(x,y,k,step=0){sprite(assets.princess[step],x-k*8,y-k*16,k)}
-const sideHead=[
- ['................','....oooooooo....','...ohmhhhhHho...','..ohmmhhhhygyo..','..oHhyyyyyyYwo..','..oHHhsssseso...','...oHssssssso...','....ooSsssSo....'],
- ['...ooo..........','..omHhoooooo....','.ohHoHmhhmHho...','..oHhmmhhhhhHo..','.obaaabbbbbbbo..','obHHhhsssseso...','oBoHHssssssso...','oo..ooSsssSo....'],
- ['......oooo......','....oobbbboo....','...obabbbbbBo...','..obbbBBBBbBBo..','..obBHHhhHHBBo..','..oBbHsssseso...','..oBBssssssso...','..oBBoSsssSo....']
-];
 const girlSide=['.....o.oo.o.....','.....oyryyo.....','....ooyyyyoo....','...ohhllhhHho...','..ohsssssshHho..','..osesessshHho..','..ossssssshHho..','...oSsssShhHho..','....oywppphhHo..','...owppppphhHo..','...osspPpphHHo..','....oppPpppHo...','...oppwPppppo...','..oppwwppppppo..','..oPPyyPPPPPPo..','...oooooooooo...'];
 function reunite(t){
- const left=assets.heroes[hero][0][1],right=assets.princess[0][1];
+ const left=hero.pal,right=assets.princess[0][1];
  const meet=ease((t-3.36)/.95),hold=ease((t-4.05)/.48);
  const x=R(144+6*meet),u=R(182-12*meet),y=136;
- const h=[...sideHead[hero],'...oaaobbbyoo...','..oahabbbbgwo...','..oBhabbbbsso...','...ooKkyykKoo...','....obbbbbBo....','...oBbo..oBbo...','..okKko..okKko..','..oooo....oooo..'];
  const g=girlSide.slice();
- if(meet>.6){h[5]=['..oHHhssseeso...','obHHhHssseeso...','..oBbHssseeso...'][hero];g[5]='..oseesssshHho..'}
- if(meet>.85){h[13]='....oBbo.oBbo...';h[14]='...okKko.okKko..';h[15]='...oooo..oooo...'}
+ if(meet>.6)g[5]='..oseesssshHho..';
  sprite([g,right],u-16,y+(meet<.85?0:-2),2);
- sprite([h,left],x-16,y,2);
+ ctx.drawImage(meet>.6?hero.hug:hero.side[0],x-16,y,32,32);
  // The upper arm comes around the shoulders first, then the lower arm wraps the waist.
  const arm=(ax,ay,bx,by,ex,ey,p,cloth,cuff,skin)=>{
   for(const [d,col] of [[6,p.o],[3,cloth]]){
@@ -5044,7 +5084,7 @@ function draw(t){
  display.save();display.translate(160,96);display.scale(zoom,zoom);
  display.drawImage(buffer,-160,-96-53*ease((t-2.65)/1.95));display.restore();
 }
-return (ms,look)=>{hero=look;draw(Math.min(ms,6000)/1000)};
+return (ms,character)=>{hero=character;draw(Math.min(ms,6000)/1000)};
 })(ctx);
 
 </script>
@@ -5052,7 +5092,6 @@ return (ms,look)=>{hero=look;draw(Math.min(ms,6000)/1000)};
 // index.html の最後に読み込み、各機能を起動する。
 function startNew() {
   const fresh = newState();
-  fresh.look = selectedLook;
   fresh.job = selectedJob;
   resumeGame(fresh,fresh);
 }
