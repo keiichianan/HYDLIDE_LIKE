@@ -309,9 +309,9 @@ const T={
   CAVE:8,GRAVE:9,FLOWER:10,CHEST:11,DOOR:12,STAIRS:13,HOUSE:14,CACTUS:15,
   DEAD_TREE:16,BEE_TREE:17,LOCKED_CHEST:18,SWAMP:19,CHURCH_DOOR:20,TOWER_DOOR:21,ROOF:22,SIGN:23,
   SWITCH_OFF:24,SWITCH_ON:25,MIRROR_A:26,MIRROR_B:27,FACE_ROCK:28,CLOUD:29,SKY_FLOOR:30,ELEVATOR:31,
-  LAKEBED:32,SPRING:33
+  LAKEBED:32,SPRING:33,WARP:34
 };
-const PASS=new Set([T.GRASS,T.SAND,T.SWAMP,T.BRIDGE,T.FLOOR,T.CAVE,T.FLOWER,T.CHEST,T.DOOR,T.CHURCH_DOOR,T.STAIRS,T.SKY_FLOOR,T.ELEVATOR,T.LAKEBED]);
+const PASS=new Set([T.GRASS,T.SAND,T.SWAMP,T.BRIDGE,T.FLOOR,T.CAVE,T.FLOWER,T.CHEST,T.DOOR,T.CHURCH_DOOR,T.STAIRS,T.SKY_FLOOR,T.ELEVATOR,T.LAKEBED,T.WARP]);
 function isPassable(t){
   if(t===T.MIRROR_A)return Boolean(typeof G!=='undefined'&&G&&G.flags&&G.flags.labyrinthFlip);
   if(t===T.MIRROR_B)return !Boolean(typeof G!=='undefined'&&G&&G.flags&&G.flags.labyrinthFlip);
@@ -435,7 +435,7 @@ const ENEMY_NOTES={
   knight:'魔竜に仕える黒騎士。玉座の間では増援が絶えない',
   sky_knight:'雲の浮島を守る蒼翼の聖騎士。素早く手強い',
   vampire:'【ボス】廃教会の主。十字架がないと一切ダメージが通らない',
-  wizard:'【ボス】南の海岸の魔導士。呪文をDEFENDで3回受けると障壁崩壊',
+  wizard:'【ボス】火球と雷を連発。呪文をDEFENDで3回受けて反撃',
   mad_dragon:'【ボス】雲の浮島の三つ首竜。伸びる3本の首を1本ずつ砕け!(炎無効)',
   kraken:'【ボス】東の孤島の海魔。水棲ゆえLIGHTNINGが1.6倍の特効!',
   dragon:'【ラスボス】魔竜ヴァルガ。3宝石で結界解除。炎無効・激怒後は苛烈!',
@@ -1281,7 +1281,7 @@ function newState(){
 // 水車小屋と川の西岸。
 const MILL_ROOM = {
   river: 'river:0,0', entry: 'mill:0,1', columns: 'mill:1,1',
-  loft: 'mill:1,0', boss: 'mill:0,0',
+  loft: 'mill:1,0', boss: 'mill:0,0', cellar: 'cellar:0,0',
 };
 const MILL_NAMES = {
   [MILL_ROOM.river]: '川沿いの道',
@@ -1289,6 +1289,7 @@ const MILL_NAMES = {
   [MILL_ROOM.columns]: '水車小屋・柱の間',
   [MILL_ROOM.loft]: '水車小屋・二階',
   [MILL_ROOM.boss]: '水車小屋・水門',
+  [MILL_ROOM.cellar]: '水車小屋・地下水路',
 };
 const MILL_STEPS = {x:5, y:17};
 const MILL_PLATE = {x:23, y:6};
@@ -1347,6 +1348,18 @@ function buildMill(){
   return m;
 }
 
+// 水の引いた階段から水路へ。橋を渡ると天使に触れ、南の出口から川へ戻る。
+function buildCellar(){
+  const m=makeMap(SW,SH,T.WALL);
+  rect(m,2,2,17,9,T.WATER);
+  rect(m,7,2,11,4,T.FLOOR);
+  rect(m,7,8,11,10,T.FLOOR);
+  rect(m,9,5,9,7,T.BRIDGE);
+  setT(m,9,2,T.STAIRS);
+  setT(m,9,10,T.DOOR);
+  return m;
+}
+
 function applyMillFlags(){
   const m = MAPS.mill;
   const {gate,drained} = G.mill;
@@ -1400,7 +1413,8 @@ function finishMillEnemy(e){
 }
 
 function millHint(){
-  if(G.angels.mill)return '小屋の南口を出て、川の南の船へ。';
+  if(G.map==='cellar')return '橋を渡ると南の出口から川に出られる。';
+  if(G.angels.mill)return '南口から川へ。右の船で浜へ。';
   if(G.mill.drained && G.map==='river')return '水車小屋に戻り、入口の西の階段へ。';
   if(G.mill.drained)return screenKey()===MILL_ROOM.boss ? '南の近道から入口へ。' : '入口の西、水が引いた階段へ。';
   switch(screenKey()){
@@ -1697,13 +1711,10 @@ function drawMillScene(ox,oy){
   }
   if(room===MILL_ROOM.entry){
     drawMillGate(144,0,32,G.mill.gate);
-    // 入口の水の下に階段、脇に白い羽。撃破後は同じ場所に天使が現れる。
+    // 水門を開くまでは水面の下に階段を描かず、羽だけを浮かべる。
     const x=MILL_STEPS.x*TS, y=(MILL_STEPS.y-oy)*TS;
-    if(!G.mill.drained){
-      ctx.globalAlpha=0.55;
-      ctx.drawImage(tileImg(T.STAIRS,0),x,y);
-      ctx.globalAlpha=1;
-      box(x,y+Math.floor(now/100)%15,15,1,'#85dfff');
+    if(!G.angels.mill){
+      if(G.mill.drained)millGlow(x+8,y+8,17,'#fff5b660');
       const by=y-6+Math.round(2*Math.sin(now/320));
       for(let i=0;i<7;i++)box(x+13+i,by+6-i,i<3?2:4,i<3?2:3,i%2?'#e7f8ff':'#ffffff');
     }
@@ -1727,6 +1738,38 @@ function drawMillScene(ox,oy){
   }
   for(const x of [42,265])drawMillLamp(x,9);
   for(const x of [9,310])drawMillLamp(x,151);
+}
+
+function drawCellar(){
+  const b=millPixel;
+  b(0,0,VW,VH,'#12112b62');
+  for(const x of [4,14]){
+    const u=x*TS;
+    for(let y=28;y<=123;y++){
+      b(u,y,24,1,'#194067');
+      for(let j=0;j<6;j++){
+        const n=(Math.floor(now/38)+j*13+145-y)%29;
+        b(u+j*4,y,3,1,n<6?'#91eeff':n<11?'#4bbadd':'#2a87b9');
+      }
+    }
+    for(let j=0;j<15;j++){
+      const a=now/200+j*2.7;
+      b(u-3+2*j,122+Math.sin(a)*3,3,2,j%3?'#d2ffff':'#58b1ce');
+    }
+    millGlow(u+12,122,32,'#87eaff77');
+  }
+  for(const x of [6,12])for(const y of [3,8]){
+    drawMillPillar(x*TS,y*TS);
+    drawMillLamp(x*TS+8,y*TS+3);
+  }
+  for(let i=0;i<3;i++)drawMillFloor(144,80+i*TS,i);
+  for(const x of [141,160]){
+    b(x,78,3,52,'#332135');b(x,78,1,52,'#efb561');
+    for(const y of [77,102,127])b(x-1,y,5,4,'#bf7a3e');
+  }
+  b(144,160,16,16,'#201827');
+  for(let j=0;j<3;j++)b(147+j*2,165+j*2,10-j*4,2,'#fee18c');
+  millGlow(152,169,23,'#ffbc454c');
 }
 
 function drawChargeCue(e,ox,oy){
@@ -1762,7 +1805,7 @@ function drawDepartingAngel(x,y,k,i){
 // 4人の救出は、守り手の撃破と別に記録する。どちらの順で灯台・浮島を回ってもよい。
 const ANGELS = [
   {id:'ruins',map:'world',x:8,y:49,name:'砂漠の遺跡',free:()=>G.items.lamp&&G.flags.treantDead},
-  {id:'mill',map:'mill',...MILL_STEPS,name:'水車小屋',free:()=>G.mill.drained},
+  {id:'mill',map:'cellar',x:9,y:6,name:'水車小屋',free:()=>G.mill.drained},
   {id:'light',map:'lighthouse',x:97,y:3,name:'灯台',free:()=>G.flags.beacon},
   {id:'sky',map:'sky',x:38,y:5,name:'雲の浮島',free:()=>G.flags.madDragonDead},
 ];
@@ -1777,28 +1820,35 @@ const ROOMS={
   'prison:0,1':'地下牢・入口','prison:1,1':'地下牢・槍の通路',
   'prison:1,0':'地下牢・鉄格子','prison:0,0':'地下牢・大広間',
 };
-Object.assign(MAP_TITLE,{mill:'水車小屋',river:'川沿いの道',coast:'海辺の岩場',lighthouse:'灯台',prison:'地下牢'});
+Object.assign(MAP_TITLE,{mill:'水車小屋',cellar:'水車小屋・地下水路',river:'川沿いの道',coast:'海辺の岩場',lighthouse:'灯台',prison:'地下牢'});
 for(const key of Object.keys(ROOMS))SPAWN[key]=[];
 
-// 新しい道の開通条件と行き先を一緒に定義。舟は足元の桟橋に乗れば出航。
-const voyages=[];
-function passage(from,x,y,to,tx,ty,dir,open,boat=false){
+// 行き先の印がある近道では、南の浜に向かう便だけが船。
+const shortcuts=[];
+function passage(from,x,y,to,tx,ty,dir,open,marker){
   const p={from,x,y,to,tx,ty,dir,open};
   PORTALS.push(p);
-  if(boat)voyages.push(p);
+  if(marker){
+    p.marker=marker;
+    p.tile=roomAt(to,tx,ty)==='world:2,4'?T.BRIDGE:T.WARP;
+    shortcuts.push(p);
+  }
 }
-passage('world',5,15,'world',45,32,'right',()=>G.flags.forestPath);
-passage('world',44,32,'world',5,16,'down',()=>G.flags.forestPath);
+passage('world',5,15,'world',45,32,'right',()=>G.flags.forestPath,'村');
+passage('world',44,32,'world',5,16,'down',()=>G.flags.forestPath,'森');
 passage('world',11,50,'river',57,5,'left',()=>G.angels.ruins);
 passage('river',58,5,'world',10,50,'left');
 passage('river',14,4,'mill',10,21,'up');
 passage('mill',10,22,'river',14,5,'down');
-passage('river',13,10,'world',47,54,'right',()=>G.angels.mill,true);
-passage('river',4,10,'world',54,32,'left',()=>G.angels.mill,true);
-passage('world',55,32,'river',4,9,'up',()=>G.angels.mill,true);
-passage('world',47,55,'river',13,9,'up',()=>G.angels.mill,true);
-passage('world',53,55,'coast',2,6,'right',()=>G.angels.mill&&G.flags.wizardDead,true);
-passage('coast',1,6,'world',53,54,'up',null,true);
+passage('mill',MILL_STEPS.x,MILL_STEPS.y,'cellar',9,3,'down',()=>G.mill.drained);
+passage('cellar',9,2,'mill',MILL_STEPS.x,MILL_STEPS.y+1,'down');
+passage('cellar',9,10,'river',14,5,'down');
+passage('river',13,10,'world',47,54,'right',()=>G.angels.mill,'浜');
+passage('river',4,10,'world',54,32,'left',()=>G.angels.mill,'村');
+passage('world',55,32,'river',4,9,'up',()=>G.angels.mill,'川');
+passage('world',47,55,'river',13,9,'up',()=>G.angels.mill,'川');
+passage('world',53,55,'coast',2,6,'right',()=>G.angels.mill&&G.flags.wizardDead,'岩');
+passage('coast',1,6,'world',53,54,'up',null,'浜');
 passage('coast',52,5,'lighthouse',3,8,'right');
 passage('lighthouse',2,8,'coast',52,6,'down');
 for(let x=0;x<80;x+=20){
@@ -1806,8 +1856,8 @@ for(let x=0;x<80;x+=20){
   passage('lighthouse',x+22,8,'lighthouse',x+16,3,'left');
 }
 passage('lighthouse',82,3,'coast',52,6,'down',()=>G.angels.light);
-passage('coast',47,9,'world',10,19,'up',()=>G.angels.light,true);
-passage('coast',56,9,'world',71,6,'right',()=>G.angels.light,true);
+passage('coast',47,9,'world',10,19,'up',()=>G.angels.light,'森');
+passage('coast',56,9,'world',71,6,'right',()=>G.angels.light,'北');
 passage('castle',35,6,'prison',4,20,'up',()=>G.flags.drained);
 passage('prison',4,21,'castle',35,7,'down');
 passage('prison',9,2,'castle',10,10,'up',()=>G.flags.cyclopsDead);
@@ -1844,14 +1894,12 @@ function buildCoast(){
   return m;
 }
 
-// 各階に下りと上りの階段。水面の分身、灯りの反射、上下の回廊を順に通る。
+// 各階に下りと上りの階段。灯りの反射、上下の回廊を順に通る。
 function buildLighthouse(){
   const m=makeMap(100,12,T.WALL);
   for(let x=0;x<100;x+=20){
     rect(m,x+1,1,x+18,10,T.FLOOR);
     for(const dx of [1,18])for(const y of [1,10])setT(m,x+dx,y,T.WALL);
-    setT(m,x+2,8,T.STAIRS);
-    if(x<80)setT(m,x+17,3,T.STAIRS);
   }
   rect(m,5,3,14,8,T.WATER);rect(m,8,5,11,6,T.FLOOR);
   rect(m,24,2,35,9,T.WATER);rect(m,26,3,33,8,T.FLOOR);
@@ -1862,6 +1910,11 @@ function buildLighthouse(){
   for(const r of [[61,7,65,9],[64,2,65,8],[64,2,71,3],[70,3,71,8],[69,8,77,9],[76,2,77,9]])
     rect(m,...r,T.FLOOR);
   rect(m,96,1,98,6,T.WALL);
+  // 4階の足場を敷いてから階段を置き、通路の床に上書きされないようにする。
+  for(let x=0;x<100;x+=20){
+    setT(m,x+2,8,T.STAIRS);
+    if(x<80)setT(m,x+17,3,T.STAIRS);
+  }
   return m;
 }
 
@@ -1886,10 +1939,9 @@ function applyAdventureFlags(){
   const f=G.flags;
   f.bridge=Number(angelCount()===4);
   applyMillFlags();
-  if(f.forestPath){setT(world,5,15,T.STAIRS);setT(world,44,32,T.STAIRS)}
   if(ANGELS[0].free())setT(world,9,51,T.FLOOR);
   if(G.angels.ruins)setT(world,11,50,T.STAIRS);
-  for(const p of voyages)if(!p.open||p.open())setT(MAPS[p.from],p.x,p.y,T.BRIDGE);
+  for(const p of shortcuts)if(!p.open||p.open())setT(MAPS[p.from],p.x,p.y,p.tile);
   setT(coast,15,6,f.tide?T.BRIDGE:T.WATER);
   setT(lighthouse,35,4,f.reflect?T.BRIDGE:T.WATER);
   setT(lighthouse,34,4,f.reflect?T.BRIDGE:T.WATER);
@@ -1938,11 +1990,11 @@ function arriveAdventure(){
 
 </script>
 <script>
-// 灯室の分身は描画と消失だけを担当。実体だけが攻撃を受け、討伐数に入る。
+// 分身も本体と一緒に撃つ。攻撃を受けて討伐数に入るのは本体だけ。
 ET.siren={n:'セイレーン',hp:220,atk:24,def:9,exp:0,gold:0,lv:10,spd:500,spr:'siren',size:2,boss:1,immuneTurn:1};
 ET.cyclops={n:'サイクロプス',hp:350,atk:34,def:13,exp:0,gold:0,lv:13,spd:450,spr:'cyclops',size:2,boss:1,immuneTurn:1};
-ENEMY_NOTES.siren='足元の波紋が本物の目印。SEARCHで見破れる。';
-ENEMY_NOTES.cyclops='光る槍を横によけ、引き戻す隙に回り込む。';
+ENEMY_NOTES.siren='分身と一緒に水の弾を放つ。';
+ENEMY_NOTES.cyclops='長い槍で突く。槍を引く隙に回り込む。';
 const SIREN_SITES=[[84,3],[90,3],[93,7],[86,7]];
 const TRAPS=[
   {room:'prison:0,1',x:9,y:16,range:3},
@@ -1983,18 +2035,22 @@ function updateSiren(e,dt){
   if(e.stun>0||e.freeze>0)return;
   e.timer-=dt;e.cd-=dt;
   if(e.timer<=0){scatterSiren(e);return}
-  if(e.cd<=0){
-    const furious=e.hp<=e.d.hp/2;
-    shoot(e,0.088,e.d.atk,'#6deafb',furious?[-.44,-.22,0,.22,.44]:[-.26,0,.26],'wave');
-    e.cd=1450;
-  }
   e.echoes=e.echoes.filter(([x,y])=>{
     if(P.x<x||P.x>x+1||P.y<y||P.y>y+1)return true;
     puff(x*TS+16,y*TS+16,'#80efff');return false;
   });
+  if(e.cd<=0){
+    // 同じ速さ、同じ弾数で一斉射撃。触れて消した分身からは撃たない。
+    const spread=e.hp<=e.d.hp/2?[-.12,.12]:[0];
+    shoot(e,0.088,e.d.atk,'#6deafb',spread,'wave');
+    for(const [x,y] of e.echoes){
+      shoot({x,y,fx:x,fy:y,size:e.size,t:1},0.088,e.d.atk,'#6deafb',spread,'wave',false);
+    }
+    e.cd=1450;
+  }
 }
 
-// 予告と当たり判定は同じマスの列を使う。狙いを定めた後は向きを固定する。
+// 槍は狙いを定めた瞬間の列を突く。描画は命中判定の発生時から。
 function spearLine(e){
   const [dx,dy]=DIRV[e.dir];
   const line=[];
@@ -2018,7 +2074,7 @@ function updateCyclops(e,dt){
       const step=Math.max(Math.abs(dx),Math.abs(dy))>6.5?DIRV[dir]:short;
       if(tryEnemyMove(e,...step)){e.timer=70;return}
     }
-    e.dir=dir;e.face=dx<0?-1:1;e.line=spearLine(e);
+    e.dir=dir;e.line=spearLine(e);
     e.phase='aim';e.timer=820;e.double=e.hp<=e.d.hp/2;
   }else if(e.phase==='aim'){
     e.phase='strike';e.timer=170;shake=95;sfx('tink');
@@ -2197,19 +2253,19 @@ const ANGEL_ART=[
   ]
 ];
 SPR.cyclops=[
-  "...aa...........aaaaaa..........",
-  "...aba........aacccccdaa........",
-  "...aba.......acceeccdddfa.......",
-  "...aga......acccdddddddfha......",
-  "..abgia.....acdddddfffddhaaa....",
-  "..abgja..aa.hahhaaaahhfdhdca....",
-  "..agija..acaaaaaaaaaaahfdfa.....",
-  "...aja....adabbkbaakbalada......",
-  "...ama...aaaabbkaaakballfaaaa...",
-  "...aiaa.acccdabbkkbbalhfacccda..",
-  "...ada.accecdaaaaaaalhdhaceecda.",
-  "...ada.accddfhddhdfhaddahaccdda.",
-  "...ada.addfaaffbaaaabalaaiaddfha",
+  "................aaaaaa..........",
+  "..............aacccccdaa........",
+  ".............acceeccdddfa.......",
+  "............acccdddddddfha......",
+  "............acdddddfffddhaaa....",
+  ".........aa.hahhaaaahhfdhdca....",
+  ".........acaaaaaaaaaaahfdfa.....",
+  "..........adabbkbaakbalada......",
+  ".........aaaabbkaaakballfaaaa...",
+  "........acccdabbkkbbalhfacccda..",
+  ".......accecdaaaaaaalhdhaceecda.",
+  ".......accddfhddhdfhaddahaccdda.",
+  ".......addfaaffbaaaabalaaiaddfha",
   "...aaaaaaainbalbaakabaaninaffdha",
   "..acccdahajnnjahfdddhajnnjafhaa.",
   ".adddhddaaajjiiaaaaaajiijaaaaaa.",
@@ -2217,17 +2273,17 @@ SPR.cyclops=[
   ".adddhlahhaajjnngigignnjjacddhda",
   ".accfhaaaa..anjiigggiijnaadaadda",
   "..ahhahaa..aallnnnnnnnllaafdfdfa",
-  "...afa....acaooppmmmpopoadahhha.",
-  "...afa...accalooamhmaooladdaaa..",
-  "...afa...addhaaapmmmpaaahfdha...",
-  "...afa...afdlopaooalpaoohlfa....",
-  "...afa....aloplohaaaloaapaa.....",
-  "...afa....addfaaa...aaffda......",
-  "...afa...acddha......adddfa.....",
-  "...afa..aaddhha......afhddfa....",
-  "...afa.acccddfa......afdhddca...",
-  "...ama.acdcdffa......afdcdcca...",
-  "...aaa.affhfhha......ahffhffa...",
+  "..........acaooppmmmpopoadahhha.",
+  ".........accalooamhmaooladdaaa..",
+  ".........addhaaapmmmpaaahfdha...",
+  ".........afdlopaooalpaoohlfa....",
+  "..........aloplohaaaloaapaa.....",
+  "..........addfaaa...aaffda......",
+  ".........acddha......adddfa.....",
+  "........aaddhha......afhddfa....",
+  ".......acccddfa......afdhddca...",
+  ".......acdcdffa......afdcdcca...",
+  ".......affhfhha......ahffhffa...",
   ".......aaaaaaaa......aaaaaaaa..."
 ];
 ET.cyclops.pal={"a": "#201522", "b": "#fff5da", "c": "#ffc367", "d": "#ee913b", "e": "#ffe49a", "f": "#d5692b", "g": "#b6d6d1", "h": "#ad4923", "i": "#799eaa", "j": "#44627b", "k": "#f54a31", "l": "#702d23", "m": "#ffcb4f", "n": "#263b50", "o": "#7f4527", "p": "#ab7733"};
@@ -2266,29 +2322,45 @@ SPR.siren=[
 '..............oooooo............',
 '................................',
 '................................'];
-function drawRipple(x,y){
-  for(let i=0;i<2;i++){
-    const r=(now/95+7*i)%14;
-    ctx.strokeStyle='rgba(120,245,255,'+(1-r/17)+')';ctx.lineWidth=1.2;
-    ctx.beginPath();ctx.ellipse(x,y,9+r,2+r*.35,0,0,7);ctx.stroke();
-  }
-}
-function drawSpear(e,x,y){
-  if(e.phase==='follow')return;
-  const hit=e.phase==='strike',b=millPixel;
-  for(const [tx,ty] of e.line){
-    const u=tx*TS,v=ty*TS;
-    b(u,v,16,16,hit?'#fff09f83':'#ff66465e');
-    b(u+6,v+6,4,4,'#ffffbf');
-    if(hit){
-      if(DIRV[e.dir][0]){b(u,v+6,16,5,'#492238');b(u,v+6,16,2,'#fffacc')}
-      else{b(u+6,v,5,16,'#492238');b(u+6,v,2,16,'#fffacc')}
+// 刃先を原点にしたドット絵。縦に構えた槍と四方向の突きで同じ穂先を使う。
+const spearBlade=makeSprite([
+  '....o....','...owo...','...owo...','..owwso..','..owwso..',
+  '.owwssdo.','.owwssdo.','owwwssddo','owwsdsddo','.osdydso.',
+  '..oyyyo..','..oyyyo..','..orRro..','..orrRo..','..oyyyo..',
+],{o:'#25142a',w:'#fcffff',s:'#9adcf9',d:'#4878ad',y:'#ffcd55',r:'#df3236',R:'#ff8470'});
+function drawCyclops(e,sprite,x,y,bob){
+  const b=millPixel,hit=e.phase==='strike'&&e.line.length;
+  const [dx,dy]=hit?DIRV[e.dir]:[0,-1];
+  const flip=hit?(dx?dx>0:e.line[0][0]>e.x):e.face<0;
+  const gripX=x+(flip?27:4),gripY=y+16-bob;
+  let tipX=gripX,tipY=gripY-24,length=39;
+  // 横突きのときは元絵の拳を隠し、肩から実際の攻撃列へ腕を曲げる。
+  if(dx){
+    ctx.save();ctx.beginPath();
+    ctx.rect(x+(flip?0:7),y-bob,25,32);ctx.clip();
+    drawSpr(sprite,x,y-bob,flip);
+    ctx.restore();
+    const offset=e.line[0][1]>e.y?1:-1;
+    for(const [w,c] of [[7,'#251626'],[5,'#ce672d'],[3,'#ffab51']]){
+      for(let i=0;i<=8;i++)b(gripX-dx*Math.round((8-i)*.6)-(w>>1),gripY+i*offset-(w>>1),w,w,c);
     }
+  }else drawSpr(sprite,x,y-bob,flip);
+  if(hit){
+    const [tx,ty]=e.line.at(-1);
+    tipX=(tx-cur.sx*SW)*TS+8+dx*7;
+    tipY=(ty-cur.sy*SH)*TS+8+dy*7;
+    length=Math.max(22,(tipX-gripX)*dx+(tipY-gripY)*dy+7);
   }
-  millGlow(x+16,y+9,13,'#ff532ae8');b(x+14,y+8,5,2,'#fffdaa');
-  const u=x+(e.face<0?28:3),v=y+(e.double?-7:3);
-  b(u,v,2,16,'#d0a76b');b(u-1,v,4,5,'#ffffc8');b(u,v-3,2,3,'#ffffff');
-  millGlow(u,v,12,'#fff08bbb');
+  ctx.save();
+  ctx.translate(tipX,tipY);ctx.rotate(Math.atan2(dx,-dy));
+  b(-2,10,5,length-10,'#231323');b(-1,12,3,length-13,'#884028');
+  b(-1,13,1,length-14,'#ffb657');b(-1,length-4,3,2,'#fcd066');
+  ctx.drawImage(spearBlade,-4,0);
+  for(let i=0;i<7;i++)b(-3-i,12+Math.round(i*.65),1,4-Math.floor(i/2),i%3?'#ef3d39':'#ad2132');
+  ctx.restore();
+  const gx=dx?gripX:tipX,gy=dy?gripY:tipY;
+  b(gx-3,gy-3,7,7,'#251626');b(gx-2,gy-2,5,5,'#c86627');
+  b(gx-2,gy-2,5,2,'#ffbf66');b(gx-2,gy+1,4,1,'#f58e35');
 }
 function drawLighthouse(){
   const b=millPixel;
@@ -2305,15 +2377,36 @@ function drawLighthouse(){
   b(193,76,14,20,'#342438');b(195,78,10,18,'#141528');b(188,94,24,2,'#ffcf81');
   millGlow(200,14,38,'#ffed6890');
 }
-function drawBoat(x,y,to){
+// 水色と紫の渦が中心に吸い込まれる、1マスのワープホール。
+function drawWarp(x,y){
+  const b=millPixel,u=x+8,v=y+8;
+  for(let j=-8;j<8;j++){
+    const w=Math.round(Math.sqrt(64-(j+.5)**2));
+    b(u-w,v+j,w*2,1,'#080d28');
+  }
+  millGlow(u,v,17,'#614bff61');
+  for(let k=0;k<2;k++)for(let i=0;i<42;i++){
+    const a=now/325+i*.116+k*Math.PI,r=7.2-i*.13;
+    b(u-1+Math.cos(a)*r,v-1+Math.sin(a)*r,2,2,
+      (k?['#d5abff','#9867fc','#5a31b0']:['#b9ffff','#37d9fd','#3861db'])[Math.floor(i/14)]);
+  }
+  b(u-2,v-2,4,4,'#060720');
+  for(let i=0;i<3;i++){
+    const t=(now/950+i/3)%1,a=2.1*i-t*1.4;
+    b(u+Math.cos(a)*(11-8*t),v+Math.sin(a)*(11-8*t),1,1,'white');
+  }
+}
+function drawBoat(x,y){
   const b=millPixel;
   const u=x+8,v=y+Math.round(Math.sin(now/380));
   b(u-10,v+11,20,4,'#2a1d2c');b(u-8,v+12,16,3,'#ae5934');b(u-11,v+10,22,2,'#ffcd77');
   b(u-1,v-5,2,16,'#512937');
   for(let n=0;n<10;n++)b(u+1,v-2+n,2+Math.floor(n*.8),1,n<2?'#ff6d46':'#fff6d7');
   b(u-8,v+16,14,1,'#b6fcff');
-  const icon=to==='village'?'村':to==='shore'?'浜':to==='forest'?'森':to==='north'?'北':'';
-  if(icon){ctx.font='bold 10px sans-serif';ctx.textAlign='center';b(u-7,v-17,14,12,'#14243c');ctx.fillStyle='#ffe092';ctx.fillText(icon,u,v-7)}
+}
+function drawDestination(x,y,marker){
+  ctx.font='bold 10px sans-serif';ctx.textAlign='center';
+  millPixel(x+1,y-16,14,12,'#10172ceb');ctx.fillStyle='#ffe092';ctx.fillText(marker,x+8,y-6);
 }
 function drawAdventure(ox,oy){
   const b=millPixel,key=screenKey(),f=G.flags;
@@ -2324,6 +2417,7 @@ function drawAdventure(ox,oy){
     for(const x of [9,293])for(const y of [32,147])drawMillLamp(x,y);
   }
   if(key==='coast:2,0')drawLighthouse();
+  if(G.map==='cellar')drawCellar();
   if(key==='world:0,4'&&!G.angels.ruins){
     const y=3*TS;
     for(let i=0;i<6;i++)for(const side of [-1,1])b(152+side*(6+i*2),y+8-i,3,5,'#fff5c7');
@@ -2335,9 +2429,10 @@ function drawAdventure(ox,oy){
     for(let i=0;i<4;i++)if(G.angels[ANGELS[i].id])
       drawSpr(IMG.angels[i],x+(i%2)*20-12,i<2?37+Math.sin(now/300)*2:145+Math.sin(now/300)*2,false);
   }
-  for(const p of voyages)if(p.from===G.map&&inCurrentScreen(p.x,p.y)&&(!p.open||p.open())){
-    const dest=p.to==='world'?({54:'village',47:'shore',10:'forest',71:'north'})[p.tx]:'';
-    drawBoat((p.x-ox)*TS,(p.y-oy)*TS,dest);
+  for(const p of shortcuts)if(p.from===G.map&&inCurrentScreen(p.x,p.y)&&(!p.open||p.open())){
+    const u=(p.x-ox)*TS,v=(p.y-oy)*TS;
+    if(p.tile===T.BRIDGE)drawBoat(u,v);else drawWarp(u,v);
+    drawDestination(u,v,p.marker);
   }
   for(const [map,x,y,flag] of PLATES){
     if(map!==G.map||!inCurrentScreen(x,y))continue;
@@ -2356,10 +2451,6 @@ function drawAdventure(ox,oy){
     }
     if(flag==='reflect'&&f.reflect){b(u+8,v-26,2,35,'#fff89f');b(u+8,v-26,81,2,'#fff89f')}
   }
-  if(key==='lighthouse:0,0'){
-    for(const x of [87,151,214]){ctx.globalAlpha=.58;drawSpr(IMG.siren.f[0],x,62,false)}
-    ctx.globalAlpha=1;drawRipple(167,91);
-  }
   const siren=enemies.find(e=>e.type==='siren');
   if(siren){
     if(siren.hp<=siren.d.hp/2){
@@ -2367,9 +2458,7 @@ function drawAdventure(ox,oy){
       for(let i=0;i<2;i++){ctx.rotate(Math.PI);ctx.fillStyle='#fdf4ad38';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(230,-52);ctx.lineTo(230,52);ctx.fill()}
       ctx.restore();
     }
-    for(const [x,y] of siren.echoes)drawSpr(IMG.siren.f[0],(x-ox)*TS,y*TS,false);
     const u=(siren.x-ox)*TS,v=siren.y*TS;
-    drawRipple(u+16,v+31);
     if(searchTimer>0){ctx.strokeStyle='#fff494';ctx.strokeRect(u-2,v-2,36,36);millGlow(u+16,v+16,36,'#fff58b9c')}
   }
   if(key==='castle:0,1')drawMillGate(144,0,32,f.cyclopsDead);
@@ -2435,20 +2524,20 @@ function drawStonework(ox,oy){
 <script>
 function adventureHint(){
   const a=G.angels,f=G.flags,key=screenKey();
-  if(G.map==='mill')return millHint();
-  if(G.map==='river')return cur.sx?'川を西へ。橋で中洲を渡る。':a.mill?'南の船は左が村、右が南の海岸。':millHint();
+  if(G.map==='mill'||G.map==='cellar')return millHint();
+  if(G.map==='river')return cur.sx?'川を西へ。橋で中洲を渡る。':a.mill?'左のワープホールは村へ。右の船は南の浜へ。':millHint();
   if(G.map==='coast'){
-    if(a.light)return '灯台下の船。左は森、右は北の平原。';
+    if(a.light)return '灯台下のワープホール。左は森、右は北の平原。';
     return f.tide?'岩場を東へ。灯台の正面の扉に入る。':'北の金色の踏み板で橋が架かる。';
   }
   if(G.map==='lighthouse')return [
     '池の周りを回って、右上の階段へ。','中央の踏み板で光を対岸に送ろう。','最初の壁を回って北の踏み板へ。',
-    '橋を渡って右上の階段へ。本物だけが水面に波紋を残す。',
-    !f.sirenDead?'足元に波紋があるのが本物。SEARCHも効く。':!f.beacon?'右上の灯に触れよう。':!a.light?'壁に映る翼の下から右に入れる。':'左上の昇降機で灯台の外へ。',
+    '橋を渡って右上の階段へ。',
+    !f.sirenDead?'セイレーンを倒して灯をともそう。':!f.beacon?'右上の灯に触れよう。':!a.light?'壁に映る翼の下から右に入れる。':'左上の昇降機で灯台の外へ。',
   ][cur.sx];
   if(G.map==='prison'){
     if(f.cyclopsDead)return '大広間の北は玉座へ。左下の扉は泉へ。';
-    if(key==='prison:0,0')return '目が光ったら横へ。槍を引いた隙に背中を狙う。';
+    if(key==='prison:0,0')return '槍を引いた隙に背中を狙う。';
     if(f.cells)return '北西の大広間へ。入口からも近道が開いた。';
     return cur.sy?'槍の光をよけて東へ進み、北の部屋へ。':'格子を回り込み、右上の踏み板へ。';
   }
@@ -2472,7 +2561,7 @@ function adventureHint(){
     return '村の南東、山の洞窟から地下道を抜けて西の砂漠へ。';
   }
   if(!a.mill)return '砂漠の遺跡の右奥に、川へ下りる階段がある。';
-  if(!a.light)return f.wizardDead?'南の海岸の右の船で岩場へ。':'村の真南、海岸のウィザードを倒そう。';
+  if(!a.light)return f.wizardDead?'南の海岸の右のワープホールで岩場へ。':'村の真南、海岸のウィザードを倒そう。';
   if(!a.sky)return !G.items.sky_key?'ローパーの森の左上、迷宮で天空の鍵を探そう。':'村の真北、天空の塔を登って雲の浮島へ。';
   return '北の平原の東、橋の先に魔竜の城がある。';
 }
@@ -2551,7 +2640,8 @@ function buildHeroes(){
     if(frames===mage){
       hug[5]='..ooyyyyYyyYo...';
       hug[6]='oallabbbbbbBBo..';
-      hug[7]='.ooHhhhhsssHo...';
+      hug[7]='.ooHhhhseeso....';
+      hug[8]='...ohhHsssso....';
       hug[15]='...okko.okko....';
     }else{
       hug.splice(13,3,'....oBbo.oBbo...','...okKko.okKko..','...oooo..oooo...');
@@ -2737,7 +2827,7 @@ function buildMaps(){
     tower:buildTower(),
     sky:buildSky(),
     castle:buildCastle(),
-    river:buildRiver(),mill:buildMill(),coast:buildCoast(),
+    river:buildRiver(),mill:buildMill(),cellar:buildCellar(),coast:buildCoast(),
     lighthouse:buildLighthouse(),prison:buildPrison(),
   };
   applyFlags();
@@ -3678,7 +3768,7 @@ let eid = 0, knightSpawnCd = 0;
 function enemyCan(d,t){
   if(d.ghost)return t>=0&&t!==T.CLOUD;
   if(d.water)return t===T.WATER;
-  return isPassable(t)&&t!==T.CHEST&&t!==T.LOCKED_CHEST&&t!==T.CAVE&&t!==T.DOOR&&t!==T.CHURCH_DOOR&&t!==T.STAIRS&&t!==T.BRIDGE&&t!==T.ELEVATOR;
+  return isPassable(t)&&t!==T.CHEST&&t!==T.LOCKED_CHEST&&t!==T.CAVE&&t!==T.DOOR&&t!==T.CHURCH_DOOR&&t!==T.STAIRS&&t!==T.WARP&&t!==T.BRIDGE&&t!==T.ELEVATOR;
 }
 function enemyAt(x,y,includeBurrowed=false){
   for(const e of enemies){
@@ -3745,7 +3835,7 @@ function freeTiles(type,reach,minDist){
   const d=ET[type],m=MAPS[G.map],out=[];
   for(let y=cur.sy*SH;y<cur.sy*SH+SH;y++)for(let x=cur.sx*SW;x<cur.sx*SW+SW;x++){
     const t=getT(m,x,y);
-    const ok=d.water?t===T.WATER:d.ghost?(isPassable(t)&&t!==T.CAVE&&t!==T.STAIRS&&t!==T.ELEVATOR):((!reach||reach.has(y*m.w+x))&&enemyCan(d,t));
+    const ok=d.water?t===T.WATER:d.ghost?(isPassable(t)&&t!==T.CAVE&&t!==T.STAIRS&&t!==T.WARP&&t!==T.ELEVATOR):((!reach||reach.has(y*m.w+x))&&enemyCan(d,t));
     if(!ok)continue;
     if(Math.abs(x-P.x)+Math.abs(y-P.y)<minDist)continue;
     if(enemyAt(x,y,true)||npcAt(x,y)||pickups.some(p=>p.x===x&&p.y===y))continue;
@@ -3809,7 +3899,7 @@ function escapeEnemy(e){
   msg(`${e.d.n}は素早く画面外へ逃げ去った!`,'#cbd5e1');
 }
 
-function enemyCastLightning(e){
+function enemyCastLightning(e,dmg=e.d.atk+19,src='lightning'){
   const m=MAPS[G.map],bx=cur.sx*VW,by=cur.sy*VH;
   const sx=(lerp(e.fx,e.x,e.t)+e.size/2)*TS,sy=(lerp(e.fy,e.y,e.t)+e.size/2)*TS;
   const[ppx,ppy]=playerPix(),px=ppx+8,py=ppy+8;
@@ -3845,7 +3935,7 @@ function enemyCastLightning(e){
   const rx=px-sx,ry=py-sy;
   const along=rx*dx+ry*dy,perp=Math.abs(rx*dy-ry*dx);
   if(along>4&&along<=len+10&&perp<=13){
-    hurt(incoming(e.d.atk+19,'breath'),'lightning');
+    hurt(incoming(dmg,src==='lightning'?'breath':src),src);
     puff(px,py,'#67e8f9');
   }
 }
@@ -3912,14 +4002,14 @@ function teleport(e,minDist=4){
   puff((e.x+e.size/2)*TS,(e.y+e.size/2)*TS,'#c084fc');sfx('warp');
 }
 
-function shoot(e,speed,dmg,col,spreadAngles,src){
+function shoot(e,speed,dmg,col,spreadAngles,src,sound=true){
   const ex=(lerp(e.fx,e.x,e.t)+e.size/2)*TS,ey=(lerp(e.fy,e.y,e.t)+e.size/2)*TS;
   const[px,py]=playerPix();
   e.dir=vecToDir(px+8-ex,py+8-ey);
   const a=Math.atan2(py+8-ey,px+8-ex);
   const angs=spreadAngles?spreadAngles.map(off=>a+off):[a];
   for(const an of angs)projs.push({team:'enemy',src,x:ex,y:ey,vx:Math.cos(an)*speed,vy:Math.sin(an)*speed,dmg,col,life:4200,r:e.size>1?4:3});
-  sfx('shoot');
+  if(sound)sfx('shoot');
 }
 
 // 三つ首マッドドラゴン AI (3本の伸びる首＋ブレス!)
@@ -4028,12 +4118,23 @@ function specialAI(e,dt){
     if(e.cd<=0&&Math.abs(P.x-e.x)+Math.abs(P.y-e.y)<=10){e.cd=1900+Math.random()*650;shoot(e,0.092,e.d.atk,'#fb923c',null,'fire_enemy')}
   }
   if(!e.d.boss)return;
+  if(e.type==='wizard'&&e.nextBolt>0){
+    e.nextBolt-=dt;
+    if(e.nextBolt<=0)enemyCastLightning(e,18,'wizard_spell');
+  }
   e.cd-=dt;if(e.cd>0)return;
 
   if(e.type==='wizard'){
+    // 火球の扇と二連雷を交互に放つ。どちらも同じ威力で障壁を削れる。
     e.cd=1350+Math.random()*750;
     if(Math.random()<0.28)teleport(e);
-    else shoot(e,0.095,18,'#c084fc',null,'wizard_spell');
+    if(e.castBolt){
+      enemyCastLightning(e,18,'wizard_spell');
+      e.nextBolt=420;
+    }else{
+      shoot(e,0.095,18,'#ff7828',[-.52,-.26,0,.26,.52],'wizard_spell');
+    }
+    e.castBolt=!e.castBolt;
   }else if(e.type==='vampire'){
     e.cd=2400;
     if(Math.random()<0.38)teleport(e);
@@ -4410,7 +4511,7 @@ function buildMinimap(){
     if(ROOMS[k])d.title=ROOMS[k];
     if((k===MILL_ROOM.boss&&!G.mill.drained)||(k==='lighthouse:4,0'&&!G.flags.sirenDead)||
       (k==='prison:0,0'&&!G.flags.cyclopsDead))d.classList.add('d');
-    const angel=ANGELS.find(a=>roomAt(a.map,a.x,a.y)===k);
+    const angel=ANGELS.find(a=>roomAt(a.map,a.x,a.y)===k||(k===MILL_ROOM.entry&&a.id==='mill'));
     if(angel)d.classList.add(G.angels[angel.id]?'rescued':'wing');
     el.appendChild(d);
   }
@@ -4476,7 +4577,10 @@ function render(){
 function drawTerrain(m, ox, oy, frame) {
   for(let ly=0;ly<SH;ly++)for(let lx=0;lx<SW;lx++){
     const x=ox+lx,y=oy+ly,t=getT(m,x,y);
-    if(t===T.CHEST||t===T.LOCKED_CHEST){
+    if(t===T.WARP){
+      const ground=G.map==='river'?T.WATER:G.map==='coast'||screenKey()==='world:2,4'?T.SAND:T.GRASS;
+      drawTile(ctx,m,x,y,lx*TS,ly*TS,frame,ground);
+    }else if(t===T.CHEST||t===T.LOCKED_CHEST){
       const c=CHESTS.find(c=>c.map===G.map&&c.x===x&&c.y===y)||DUMMY_CHESTS.find(d=>d.map===G.map&&d.x===x&&d.y===y);
       drawTile(ctx,m,x,y,lx*TS,ly*TS,frame,c?c.base:T.GRASS);
       ctx.drawImage(t===T.LOCKED_CHEST?IMG.lchest:IMG.chest,lx*TS,ly*TS);
@@ -4546,6 +4650,10 @@ function drawAngelsAndNPCs(ox, oy) {
 function drawCharacters(ox, oy, frame) {
   // キャラ (y順)
   const list=enemies.map(e=>({y:lerp(e.fy,e.y,e.t)+e.size-1,e}));
+  // 分身も同じ影・上下動・重なり順で描く。触れるまでは見た目で区別できない。
+  for(const e of enemies)if(e.type==='siren'){
+    for(const [x,y] of e.echoes)list.push({y:y+e.size-1,e:{...e,x,y,fx:x,fy:y,flash:0}});
+  }
   list.push({y:lerp(P.fy,P.y,P.t),p:1});
   list.sort((a,b)=>a.y-b.y);
 
@@ -4575,7 +4683,7 @@ function drawCharacters(ox, oy, frame) {
     }
 
     ctx.fillStyle='rgba(0,0,0,0.32)';ctx.beginPath();ctx.ellipse(ex+w/2,ey+w-2,w/2-2,2.5,0,0,7);ctx.fill();
-    if(!e.d.immobile)drawFacingPip(ex+w/2,ey+w-2,e.dir,w/2-2);
+    if(!e.d.immobile&&e.type!=='siren'&&e.type!=='cyclops')drawFacingPip(ex+w/2,ey+w-2,e.dir,w/2-2);
 
     if((e.type==='dragon'&&!hasAllGems())||(e.type==='wizard'&&e.barrier>0)){
       ctx.strokeStyle='rgba(167,139,250,0.65)';ctx.lineWidth=1.5;
@@ -4596,10 +4704,11 @@ function drawCharacters(ox, oy, frame) {
 
     if(e.d.blink&&e.closed)ctx.globalAlpha=0.55;
     else if(e.d.ghost)ctx.globalAlpha=0.84;
-    drawSpr(e.flash>0?im.w[fi]:im.f[fi],ex,ey-bob,e.face<0);
+    const sprite=e.flash>0?im.w[fi]:im.f[fi];
+    if(e.type==='cyclops')drawCyclops(e,sprite,Math.round(ex),Math.round(ey),bob);
+    else drawSpr(sprite,ex,ey-bob,e.face<0);
     ctx.globalAlpha=1;
 
-    if(e.type==='cyclops')drawSpear(e,ex,ey);
     if(e.stun>0){
       const sx=ex+w/2+Math.cos(now/120)*4,sy=ey-2;
       ctx.fillStyle='#67e8f9';ctx.fillRect(sx-1,sy-1,2,2);
@@ -4656,7 +4765,15 @@ function drawEffects(ox, oy) {
 function drawProjectiles(ox, oy) {
   for(const p of projs){
     const x=p.x-ox*TS,y=p.y-oy*TS;
-    if(p.kind==='beam'){
+    if(p.src==='wizard_spell'){
+      for(let i=3;i>0;i--){
+        const r=4-i;
+        millPixel(x-p.vx*i*30-r,y-p.vy*i*30-r,2*r,2*r,i===1?'#ff9030':'#ed3520');
+      }
+      millGlow(x,y,9,'#ff581cc9');
+      millPixel(x-3,y-2,6,4,'#ff641a');millPixel(x-2,y-3,4,6,'#ff641a');
+      millPixel(x-2,y-2,4,4,'#ffdb45');millPixel(x-1,y-1,2,2,'#fff9cb');
+    }else if(p.kind==='beam'){
       ctx.strokeStyle='rgba(125,211,252,0.55)';ctx.lineWidth=4;
       ctx.beginPath();ctx.moveTo(x-p.vx*22,y-p.vy*22);ctx.lineTo(x+p.vx*10,y+p.vy*10);ctx.stroke();
       ctx.strokeStyle='#fde047';ctx.lineWidth=2.2;
@@ -5028,23 +5145,27 @@ function girl(x,y,k,step=0){sprite(assets.princess[step],x-k*8,y-k*16,k)}
 const girlSide=['.....o.oo.o.....','.....oyryyo.....','....ooyyyyoo....','...ohhllhhHho...','..ohsssssshHho..','..osesessshHho..','..ossssssshHho..','...oSsssShhHho..','....oywppphhHo..','...owppppphhHo..','...osspPpphHHo..','....oppPpppHo...','...oppwPppppo...','..oppwwppppppo..','..oPPyyPPPPPPo..','...oooooooooo...'];
 function reunite(t){
  const left=hero.pal,right=assets.princess[0][1];
- const meet=ease((t-3.36)/.95),hold=ease((t-4.05)/.48);
- const x=R(144+6*meet),u=R(182-12*meet),y=136;
+ const meet=ease((t-3.36)/.95);
+ const x=R(144+7*meet),u=R(182-13*meet),y=136;
  const g=girlSide.slice();
- if(meet>.6)g[5]='..oseesssshHho..';
+ if(meet>.6)g[5]='..ossseesshHho..';
  sprite([g,right],u-16,y+(meet<.85?0:-2),2);
  ctx.drawImage(meet>.6?hero.hug:hero.side[0],x-16,y,32,32);
- // The upper arm comes around the shoulders first, then the lower arm wraps the waist.
- const arm=(ax,ay,bx,by,ex,ey,p,cloth,cuff,skin)=>{
-  for(const [d,col] of [[6,p.o],[3,cloth]]){
+ // 体を寄せてから、肘と手首の角度を変えて短い腕を回す。
+ if(t<3.83)return;
+ function arm(ax,ay,dir,tuck,p,cloth,cuff){
+  const a=.55+.48*tuck,b=1.45+.59*tuck;
+  const bx=ax+dir*R(5*sin(a)),by=ay+R(5*cos(a));
+  const ex=bx+dir*R(6*sin(b)),ey=by+R(6*cos(b));
+  for(const [d,col] of [[6,p.o],[4,cloth]]){
    line(ax-d/2,ay-d/2,bx-d/2,by-d/2,col,d);
    line(bx-d/2,by-d/2,ex-d/2,ey-d/2,col,d)
   }
-  box(bx-1,by-1,3,1,cuff);box(ex-1,ey-1,3,3,skin)
- };
- const reach=ease((t-3.53)/.7);
- arm(u+4,y+17,u+2-13*reach,y+22-4*reach,u-2-22*reach,y+23-6*reach,right,right.p,right.w,right.s);
- arm(x-5,y+19,x-4+13*reach,y+23,x+15*reach+9*hold,y+23-2*hold,left,left.b,left.a,left.s);
+  box(bx-2,by-2,4,1,cuff);
+  box(ex-2,ey-2,4,4,p.s);
+ }
+ arm(u-3,y+18,-1,ease((t-3.83)/.51),right,right.p,right.w);
+ arm(x+2,y+22,1,ease((t-3.83)/.63),left,left.b,left.a);
 }
 
 function hall(t){
