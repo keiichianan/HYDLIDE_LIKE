@@ -54,7 +54,7 @@
   .actions .gbtn{padding:7px 10px}
   .gbtn{background:#232634;border:1px solid #4c516b;color:#eef0f8;border-radius:6px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;font:inherit}
   .gbtn:hover:not(:disabled){background:#2e3245}
-  .gbtn:active:not(:disabled){background:#3f455e}
+  .gbtn:not([data-dir]):active:not(:disabled),.dpad .gbtn.pressed{background:#3f455e}
   .gbtn:disabled{cursor:default}
   .kbd{color:#9aa0b8;margin-left:2px}
   .help{font-size:12px;color:#9aa0b8;line-height:1.6}
@@ -135,7 +135,28 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
   border-radius:8px 0;box-shadow:0 0 0 1px #191a33;
 }
 .mm.rescued:before{background:#fce589}
-.dpad,.actions{touch-action:none}
+/* iOSでは矢印から隣接するステータス欄にまで選択範囲が広がる。遊び方の本文は選択可。 */
+.wrap,.wrap *{
+  -webkit-touch-callout:none;
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-user-drag:none;
+}
+.wrap .help,.wrap .help *{
+  -webkit-touch-callout:default;
+  -webkit-user-select:text;
+  user-select:text;
+}
+.controls,.dpad,.actions{touch-action:none;-webkit-tap-highlight-color:transparent}
+.dpad .gbtn{display:grid;place-items:center;padding:0}
+.dpad .gbtn::before{
+  content:'';width:12px;height:10px;background:currentColor;
+  clip-path:polygon(50% 0,100% 100%,0 100%);pointer-events:none;
+}
+.dpad [data-dir="left"]::before{transform:rotate(-90deg)}
+.dpad [data-dir="right"]::before{transform:rotate(90deg)}
+.dpad [data-dir="down"]::before{transform:rotate(180deg)}
+.dpad .gbtn.pressed{border-color:#a7c6e9}
 .wrap:has(.title-mode) :is(.hud,.controls,#msg),.finale :is(.hud,.controls,#msg,.help){display:none}
 .wrap:has(.title-mode),.finale .wrap{padding-top:clamp(10px,12svh,110px)}
 #endMenu{text-align:center;padding:14px 0}
@@ -291,9 +312,9 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
 
   <div class="controls">
     <div class="dpad">
-      <span></span><button class="gbtn" data-dir="up">▲</button><span></span>
-      <button class="gbtn" data-dir="left">◀</button><span></span><button class="gbtn" data-dir="right">▶</button>
-      <span></span><button class="gbtn" data-dir="down">▼</button><span></span>
+      <span></span><button class="gbtn" data-dir="up" aria-label="上"></button><span></span>
+      <button class="gbtn" data-dir="left" aria-label="左"></button><span></span><button class="gbtn" data-dir="right" aria-label="右"></button>
+      <span></span><button class="gbtn" data-dir="down" aria-label="下"></button><span></span>
     </div>
     <div class="actions">
       <button id="bSelect" class="gbtn">道具選択 <span class="kbd">Space</span></button>
@@ -379,7 +400,7 @@ const ITEMS={
 };
 
 const SHOP_ITEMS=[
-  {id:'sword',         price:90,  once:1, d:'攻撃力+6 (ウィスプの洞窟でも入手可)'},
+  {id:'sword',         price:24,  once:1, d:'攻撃力+6 (ウィスプの洞窟でも入手可)'},
   {id:'iron_shield',   price:120, once:1, d:'防御力+3 (序盤〜中盤の心強い盾)'},
   {id:'steel_sword',   price:340, once:1, d:'攻撃力+8 (村限定の名剣!)'},
   {id:'warrior_stone', price:420, once:1, d:'攻撃・ビームの連射速度が大幅アップ!'},
@@ -1852,13 +1873,13 @@ const isRefuge=()=>screenKey()==='castle:1,1'?G.rush>=2:['world:2,2','world:2,5'
 const ROOMS={
   ...MILL_NAMES,'world:1,5':'川の中洲','world:0,5':'川の上流',
   'world:3,5':'川辺の林','world:4,5':'岩の岬',
-  'coast:0,0':'海辺の岩場','coast:1,0':'海辺の岩場・浅瀬','coast:2,0':'灯台前',
+  'coast:0,0':'磯','coast:1,0':'磯・浅瀬','coast:2,0':'灯台前',
   'lighthouse:0,0':'灯台 1F','lighthouse:1,0':'灯台 2F','lighthouse:2,0':'灯台 3F',
   'lighthouse:3,0':'灯台 4F','lighthouse:4,0':'灯台・灯室',
   'prison:0,1':'地下牢・入口','prison:1,1':'地下牢・水の間',
   'prison:1,0':'地下牢・竜の間','prison:0,0':'地下牢・大広間',
 };
-Object.assign(MAP_TITLE,{mill:'水車小屋',cellar:'水車小屋・地下水路',coast:'海辺の岩場',lighthouse:'灯台',prison:'地下牢'});
+Object.assign(MAP_TITLE,{mill:'水車小屋',cellar:'水車小屋・地下水路',coast:'磯',lighthouse:'灯台',prison:'地下牢'});
 for(const key of Object.keys(ROOMS))SPAWN[key]=[];
 
 // 行き先の印がある近道では、南の浜に向かう便だけが船。
@@ -1872,19 +1893,19 @@ function passage(from,x,y,to,tx,ty,dir,open,marker){
     shortcuts.push(p);
   }
 }
-passage('world',5,15,'world',45,32,'right',()=>G.flags.forestPath,'村');
-passage('world',44,32,'world',5,16,'down',()=>G.flags.forestPath,'森');
+passage('world',5,15,'world',45,32,'right',()=>G.flags.forestPath,'VILLAGE');
+passage('world',44,32,'world',5,16,'down',()=>G.flags.forestPath,'FOREST');
 passage('world',54,64,'mill',10,21,'up');
 passage('mill',10,22,'world',54,65,'down');
 passage('mill',MILL_STEPS.x,MILL_STEPS.y,'cellar',9,3,'down',()=>G.mill.drained);
 passage('cellar',9,2,'mill',MILL_STEPS.x,MILL_STEPS.y+1,'down');
 passage('cellar',9,10,'world',54,65,'down');
-passage('world',53,70,'world',47,54,'right',()=>G.angels.mill,'浜');
-passage('world',44,70,'world',54,32,'left',()=>G.angels.mill,'村');
-passage('world',55,32,'world',44,69,'up',()=>G.angels.mill,'川');
-passage('world',47,55,'world',53,69,'up',()=>G.angels.mill,'川');
-passage('world',53,55,'coast',2,6,'right',()=>G.angels.mill&&G.flags.wizardDead,'岩');
-passage('coast',1,6,'world',53,54,'up',null,'浜');
+passage('world',53,70,'world',47,54,'right',()=>G.angels.mill,'BEACH');
+passage('world',44,70,'world',54,32,'left',()=>G.angels.mill,'VILLAGE');
+passage('world',55,32,'world',44,69,'up',()=>G.angels.mill,'RIVER');
+passage('world',47,55,'world',53,69,'up',()=>G.angels.mill,'RIVER');
+passage('world',53,55,'coast',2,6,'right',()=>G.angels.mill&&G.flags.wizardDead,'ROCKY SHORE');
+passage('coast',1,6,'world',53,54,'up',null,'BEACH');
 passage('coast',52,5,'lighthouse',3,8,'right');
 passage('lighthouse',2,8,'coast',52,6,'down');
 for(let x=0;x<80;x+=20){
@@ -1892,8 +1913,8 @@ for(let x=0;x<80;x+=20){
   passage('lighthouse',x+22,8,'lighthouse',x+16,3,'left');
 }
 passage('lighthouse',82,3,'coast',52,6,'down',()=>G.angels.light);
-passage('coast',47,9,'world',10,19,'up',()=>G.angels.light,'森');
-passage('coast',56,9,'world',71,6,'right',()=>G.angels.light,'北');
+passage('coast',47,9,'world',10,19,'up',()=>G.angels.light,'FOREST');
+passage('coast',56,9,'world',71,6,'right',()=>G.angels.light,'NORTH');
 passage('castle',35,6,'prison',4,20,'up',()=>G.rush>=3);
 passage('prison',4,21,'castle',35,7,'down');
 passage('prison',9,2,'castle',10,10,'up',()=>G.rush===RUSH.length);
@@ -2425,9 +2446,14 @@ function drawBoat(x,y){
   for(let n=0;n<10;n++)b(u+1,v-2+n,2+Math.floor(n*.8),1,n<2?'#ff6d46':'#fff6d7');
   b(u-8,v+16,14,1,'#b6fcff');
 }
-function drawDestination(x,y,marker){
-  ctx.font='bold 10px sans-serif';ctx.textAlign='center';
-  millPixel(x+1,y-16,14,12,'#10172ceb');ctx.fillStyle='#ffe092';ctx.fillText(marker,x+8,y-6);
+function drawFieldLabel(marker,x,y,minX=1){
+  ctx.font='bold 10px monospace';
+  ctx.textAlign='center';
+  const half=Math.ceil(ctx.measureText(marker).width/2)+3;
+  const center=clamp(x,minX+half,VW-half-1);
+  millPixel(center-half,y,half*2,13,'#10172cf2');
+  ctx.fillStyle='#ffe092';
+  ctx.fillText(marker,center,y+10);
 }
 function drawAdventure(ox,oy){
   const b=millPixel,key=screenKey(),f=G.flags;
@@ -2453,7 +2479,9 @@ function drawAdventure(ox,oy){
   for(const p of shortcuts)if(p.from===G.map&&inCurrentScreen(p.x,p.y)&&(!p.open||p.open())){
     const u=(p.x-ox)*TS,v=(p.y-oy)*TS;
     if(p.tile===T.BRIDGE)drawBoat(u,v);else drawWarp(u,v);
-    drawDestination(u,v,p.marker);
+    // 森では左上の立て札を隠さないよう、文字だけを少し右に寄せる。
+    const sign=getT(MAPS[p.from],p.x-1,p.y-1)===T.SIGN;
+    drawFieldLabel(p.marker,u+8,v-19,sign?u:1);
   }
   for(const [map,x,y,flag] of PLATES){
     if(map!==G.map||!inCurrentScreen(x,y))continue;
@@ -2528,7 +2556,7 @@ function adventureHint(){
   if(key===MILL_ROOM.river)return a.mill?'左のワープホールは村へ。右の船は南の浜へ。':millHint();
   if(G.map==='coast'){
     if(a.light)return '灯台下のワープホール。左は森、右は北の平原。';
-    return f.tide?'岩場を東へ。灯台の正面の扉に入る。':'北の金色の踏み板で橋が架かる。';
+    return f.tide?'磯を東へ。灯台の正面の扉に入る。':'北の金色の踏み板で橋が架かる。';
   }
   if(G.map==='lighthouse')return [
     '池の周りを回って、右上の階段へ。','中央の踏み板で光を対岸に送ろう。','最初の壁を回って北の踏み板へ。',
@@ -2550,7 +2578,7 @@ function adventureHint(){
     return '村の南東、山の洞窟から地下道を抜けて西の砂漠へ。';
   }
   if(!a.mill)return '砂漠の遺跡の南西に架かった橋を渡り、川沿いを東へ。';
-  if(!a.light)return f.wizardDead?'南の海岸の右のワープホールで岩場へ。':'村の真南、海岸のウィザードを倒そう。';
+  if(!a.light)return f.wizardDead?'南の海岸の右のワープホールで磯へ。':'村の真南、海岸のウィザードを倒そう。';
   if(!a.sky)return !G.items.sky_key?'ローパーの森の左上、迷宮で天空の鍵を探そう。':'村の真北、天空の塔を登って雲の浮島へ。';
   return '北の平原の東、橋の先に魔竜の城がある。';
 }
@@ -2755,7 +2783,7 @@ function useTool(){
   if(id==='medicine'){drinkMedicine(false);return}
   const spirit=activeSpirit(id);
   if(pendingTool!==id){
-    clearMsgPop();dirStack=[];P.tapDir=null;
+    clearMsgPop();clearDirections();
     state='confirm';pendingTool=id;
     $('toolAsk').hidden=false;
     $('askTitle').textContent=spirit?tool.n[0]+'の精霊を石に戻しますか？':'「'+tool.n+'」を本当に使いますか？';
@@ -3294,7 +3322,7 @@ function resumeGame(saved,pos){
   if(roomAt(G.map,P.x,P.y)==='world:4,1'&&getT(MAPS.world,P.x,P.y)===T.WATER){
     resetPlayer(83,17,'right');
   }
-  dirStack=[];msgs=[];
+  clearDirections();msgs=[];
   $('msg').textContent='';
   clearMsgPop();
   searchTimer=flashFx=shake=regenAcc=mpAcc=0;
@@ -4801,6 +4829,64 @@ const KEYDIR={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',
 function pressDir(d){if(!dirStack.includes(d)){dirStack.push(d)}}
 function releaseDir(d){dirStack=dirStack.filter(x=>x!==d)}
 
+// 押した指ごとに方向を記録。離す前に別の矢印へ滑らせても方向を変更できる。
+const padPointers=new Map();
+function clearDirections(){
+  for(const button of padPointers.values())button?.classList.remove('pressed');
+  padPointers.clear();
+  dirStack=[];
+  if(P)P.tapDir=null;
+}
+
+function bindDirectionPad(){
+  const pad=document.querySelector('.dpad');
+  function setButton(id,button,keepTap=false){
+    const previous=padPointers.get(id);
+    if(previous===button)return;
+    padPointers.set(id,button);
+    if(previous&&![...padPointers.values()].includes(previous)){
+      const d=previous.dataset.dir;
+      previous.classList.remove('pressed');
+      releaseDir(d);
+      if(!keepTap&&P?.tapDir===d)P.tapDir=null;
+    }
+    if(button){
+      const d=button.dataset.dir;
+      button.classList.add('pressed');
+      pressDir(d);
+      // 次の描画までに指を離した短いタップも1歩だけ受け付ける。
+      if(!P.moving)P.tapDir=d;
+    }
+  }
+
+  // Safariの長押し操作は十字キー内だけ抑止。道具や魔法のタップ、リストのスクロールは残す。
+  for(const type of ['touchstart','touchmove']){
+    pad.addEventListener(type,e=>{if(e.cancelable)e.preventDefault()},{passive:false});
+  }
+  pad.addEventListener('pointerdown',e=>{
+    const button=e.target.closest('[data-dir]');
+    if(!button||e.button!==0)return;
+    e.preventDefault();
+    if(state==='confirm'){cancelTool();return}
+    if(state!=='play')return;
+    initAudio();
+    pad.setPointerCapture(e.pointerId);
+    setButton(e.pointerId,button);
+  });
+  pad.addEventListener('pointermove',e=>{
+    if(!padPointers.has(e.pointerId)||state!=='play')return;
+    const target=document.elementFromPoint(e.clientX,e.clientY);
+    setButton(e.pointerId,target?.closest('.dpad [data-dir]')||null);
+  });
+  for(const type of ['pointerup','pointercancel','lostpointercapture']){
+    pad.addEventListener(type,e=>{
+      if(!padPointers.has(e.pointerId))return;
+      setButton(e.pointerId,null,type==='pointerup');
+      padPointers.delete(e.pointerId);
+    });
+  }
+}
+
 function toggleSound(){soundOn=!soundOn;initAudio();if(soundOn&&AC){AC.resume&&AC.resume();bgmNext=AC.currentTime+0.05}if(state==='play')msg(soundOn?'サウンド ON':'サウンド OFF','#bbb')}
 
 function bindInput() {
@@ -4834,19 +4920,26 @@ function bindInput() {
   });
   window.addEventListener('keyup',e=>{const d=KEYDIR[e.key];if(d||e.key===' ')e.preventDefault();if(d)releaseDir(d)});
   document.querySelectorAll('.gbtn').forEach(b=>{b.tabIndex=-1;b.addEventListener('mousedown',e=>e.preventDefault())});
-  window.addEventListener('blur',()=>{dirStack=[];if(P)P.tapDir=null;if(state==='confirm')cancelTool()});
-  document.querySelectorAll('[data-dir]').forEach(b=>{
-    const d=b.dataset.dir;
-    b.addEventListener('pointerdown',e=>{
-      e.preventDefault();
-      if(state==='confirm'){cancelTool();return}
-      if(state!=='play')return;
-      initAudio();pressDir(d);
-      // フレームの合間に指を離した短いタップも1歩だけ受け付ける。
-      if(state==='play' && !P.moving)P.tapDir=d;
+  const wrap=document.querySelector('.wrap');
+  for(const type of ['selectstart','contextmenu','dragstart']){
+    wrap.addEventListener(type,e=>{
+      if(!e.target.closest?.('.help'))e.preventDefault();
     });
-    ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,e=>{e.preventDefault();releaseDir(d)}));
-  });
+  }
+  bindDirectionPad();
+  // 移動中の2本目の指にはブラウザがclickを発行しない場合がある。
+  // 同じボタン上で離したときに1回だけ発動し、標準の擬似クリックは止める。
+  const actions=document.querySelector('.actions');
+  actions.addEventListener('touchend',e=>{
+    if(e.cancelable)e.preventDefault();
+    const touch=e.changedTouches[0];
+    const button=touch.target.closest('button');
+    const end=document.elementFromPoint(touch.clientX,touch.clientY);
+    if(button&&button.contains(end))button.click();
+  },{passive:false});
+  window.addEventListener('blur',()=>{clearDirections();if(state==='confirm')cancelTool()});
+  window.addEventListener('pagehide',clearDirections);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)clearDirections()});
   document.querySelector('.controls').addEventListener('click',e=>{
     if(state==='confirm'&&!e.target.closest('#bUse')){
       e.preventDefault();e.stopPropagation();cancelTool();
@@ -4962,7 +5055,7 @@ function updatePopup(dt) {
 // 武器・道具屋
 
 function openShop(){
-  state='shop';dirStack=[];clearMsgPop();
+  state='shop';clearDirections();clearMsgPop();
   renderShop();
 }
 function closeShop(){
@@ -5021,7 +5114,7 @@ function sprDataUrl(k){
 }
 function openBestiary(){
   if(!G)return;
-  state='bestiary';dirStack=[];clearMsgPop();
+  state='bestiary';clearDirections();clearMsgPop();
   const keys=Object.keys(ET);
   const found=keys.filter(k=>(G.bestiary[k]||0)>0).length;
   const cards=keys.map(k=>{
@@ -5129,7 +5222,7 @@ function buildMinimap(){
 
 function showGameOver(){
   if(state!=='over')return;
-  dirStack=[];clearMsgPop();
+  clearDirections();clearMsgPop();
   showOverlay(`<div class="ov-over">GAME OVER</div>
     <div class="ov-btns">
       ${retrySave?`<button id="oRetry" class="${btnCls}">再挑戦</button>`:''}
@@ -5144,7 +5237,7 @@ function closeBag(){
   state='play';hideOverlay();
 }
 function openBag(){
-  state='bag';dirStack=[];P.tapDir=null;clearMsgPop();
+  state='bag';clearDirections();clearMsgPop();
   const rows=toolIds.filter(id=>inStock(id)||ownedTools(id)).map(id=>{
     const count=availableTools(id),tool=TOOLS[id];
     const status=tool.element&&ownedTools(id)?' stoneHeld':'';
@@ -5274,10 +5367,9 @@ function drawAngelsAndNPCs(ox, oy) {
     drawSpr(IMG.npc[n.spr],nx,ny+(Math.floor(now/500+n.x)%2?0:-1),false);
   }
   if(screenKey()==='world:2,2'){
-    ctx.font='bold 7px monospace';ctx.textAlign='center';
-    ctx.fillStyle='#ffe066';ctx.fillText('INN',(45-ox)*TS+8,(26-oy)*TS+10);
-    ctx.fillText('HINT',(50-ox)*TS+8,(26-oy)*TS+10);
-    ctx.fillText('SHOP',(54-ox)*TS+8,(26-oy)*TS+10);
+    for(const [label,x] of [['INN',45],['HINT',50],['SHOP',54]]){
+      drawFieldLabel(label,(x-ox)*TS+8,(26-oy)*TS);
+    }
   }
 }
 
@@ -5430,36 +5522,43 @@ function drawProjectiles(ox, oy) {
   }
 }
 
+// フィールドに重ねる名前だけを英語にし、図鑑やヒントは日本語で表示。
+const bossLabels={
+  vampire:'VAMPIRE',ancient_treant:'ANCIENT TREANT',wizard:'WIZARD',minotaur:'MINOTAUR',
+  siren:'SIREN',mad_dragon:'THREE-HEADED MAD DRAGON',cyclops:'CYCLOPS',
+  kraken:'KRAKEN',dragon:'VARGA',
+};
 function drawBossHealth() {
   // ボスHPバー (画面上部: マッドドラゴンは3連ゲージ!)
   const boss=enemies.find(e=>e.d.boss&&e.hp>0);
   if(boss){
     if(boss.heads){
-      ctx.fillStyle='rgba(0,0,0,0.75)';ctx.fillRect(18,3,VW-36,18);
-      ctx.strokeStyle='#4ade80';ctx.lineWidth=1;ctx.strokeRect(18.5,3.5,VW-37,17);
-      ctx.font='bold 7px monospace';ctx.textAlign='left';ctx.fillStyle='#fde047';
-      ctx.fillText('三つ首マッドドラゴン',22,10);
+      ctx.fillStyle='rgba(0,0,0,0.75)';ctx.fillRect(18,3,VW-36,20);
+      ctx.strokeStyle='#4ade80';ctx.lineWidth=1;ctx.strokeRect(18.5,3.5,VW-37,19);
+      ctx.font='bold 9px monospace';ctx.textAlign='left';ctx.fillStyle='#fde047';
+      ctx.fillText(bossLabels[boss.type],22,11);
       const bw=84,gap=8;
+      ctx.font='bold 8px monospace';
       boss.heads.forEach((h,i)=>{
         const bx=22+i*(bw+gap);
-        ctx.fillStyle='#14261a';ctx.fillRect(bx,12,bw,6);
+        ctx.fillStyle='#14261a';ctx.fillRect(bx,13,bw,8);
         ctx.fillStyle=h.hp>0?'#15803d':'#334155';
-        ctx.fillRect(bx,12,bw*Math.max(0,h.hp)/h.maxHp,6);
-        const lbl=h.hp>0?`${h.name}:${Math.ceil(h.hp)}`:`${h.name}:撃破`;
+        ctx.fillRect(bx,13,bw*Math.max(0,h.hp)/h.maxHp,8);
+        const lbl=['LEFT','CENTER','RIGHT'][i]+' '+(h.hp>0?Math.ceil(h.hp):'DOWN');
         ctx.textAlign='center';
-        ctx.fillStyle='#000';ctx.fillText(lbl,bx+bw/2+1,17.5);
-        ctx.fillStyle='#fff';ctx.fillText(lbl,bx+bw/2,16.5);
+        ctx.fillStyle='#000';ctx.fillText(lbl,bx+bw/2+1,21);
+        ctx.fillStyle='#fff';ctx.fillText(lbl,bx+bw/2,20);
       });
     }else{
-      ctx.fillStyle='rgba(0,0,0,0.72)';ctx.fillRect(28,4,VW-56,14);
-      ctx.strokeStyle=boss.enraged?'#ff5252':'#b08a2e';ctx.lineWidth=1;ctx.strokeRect(28.5,4.5,VW-57,13);
-      ctx.fillStyle='#2a1215';ctx.fillRect(32,12,VW-64,4);
+      ctx.fillStyle='rgba(0,0,0,0.72)';ctx.fillRect(28,3,VW-56,16);
+      ctx.strokeStyle=boss.enraged?'#ff5252':'#b08a2e';ctx.lineWidth=1;ctx.strokeRect(28.5,3.5,VW-57,15);
+      ctx.fillStyle='#2a1215';ctx.fillRect(32,13,VW-64,4);
       ctx.fillStyle=boss.enraged?'#ff3b3b':'#e53935';
-      ctx.fillRect(32,12,(VW-64)*Math.max(0,boss.hp)/boss.d.hp,4);
-      ctx.font='bold 7px monospace';ctx.textAlign='left';ctx.fillStyle='#ffe066';
-      const tag=boss.type==='dragon'?(boss.enraged?' [激怒!]':!hasAllGems()?' [結界中]':''):boss.type==='kraken'?(boss.enraged?' [大渦!]':''):(boss.type==='wizard'&&boss.barrier>0?` [障壁:${boss.barrier}]`:'');
-      ctx.fillText(boss.d.n+tag,32,11);
-      ctx.textAlign='right';ctx.fillStyle='#fff';ctx.fillText(`${Math.ceil(boss.hp)}/${boss.d.hp}`,VW-32,11);
+      ctx.fillRect(32,13,(VW-64)*Math.max(0,boss.hp)/boss.d.hp,4);
+      ctx.font='bold 9px monospace';ctx.textAlign='left';ctx.fillStyle='#ffe066';
+      const tag=boss.type==='dragon'?(boss.enraged?' [ENRAGED]':!hasAllGems()?' [BARRIER]':''):boss.type==='kraken'?(boss.enraged?' [WHIRLPOOL]':''):(boss.type==='wizard'&&boss.barrier>0?` [SHIELD ${boss.barrier}]`:'');
+      ctx.fillText(bossLabels[boss.type]+tag,32,12);
+      ctx.textAlign='right';ctx.fillStyle='#fff';ctx.fillText(`${Math.ceil(boss.hp)}/${boss.d.hp}`,VW-32,12);
     }
   }
 }
@@ -5714,7 +5813,7 @@ const TITLE_LOGO_SVG=`
 </svg>`;
 
 function showTitle(){
-  G=P=null;state='title';dirStack=[];clearMsgPop();
+  G=P=null;state='title';clearDirections();clearMsgPop();
   document.body.classList.remove('finale');
   $('msg').textContent='';$('endMenu').hidden=true;
   const slot=readSlot(getSave());
@@ -5740,7 +5839,7 @@ function showTitle(){
 // 魔竜が消え、牢が開き、向かい合った二人の間にハートが浮かぶ。
 let endT=0;
 function startEnding(){
-  state='win';endT=0;dirStack=[];enemies=[];projs=[];fx=[];
+  state='win';endT=0;clearDirections();enemies=[];projs=[];fx=[];
   clearMsgPop();hideOverlay();
   document.body.classList.add('finale');
   $('endMenu').hidden=true;
