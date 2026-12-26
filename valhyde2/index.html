@@ -245,7 +245,10 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
   color:#ffe495;font:12px system-ui;text-align:left;background:#191e31;padding:5px;
   border:1px solid #4a5671;border-radius:4px;cursor:pointer;touch-action:pan-y;
 }
-.bagItem:disabled{opacity:.6}
+.bagItem:disabled{opacity:.6;cursor:default}
+.bagItem.stoneHeld:disabled{opacity:1;background:#151827;border-color:#343c52;color:#d2d7e0}
+.stoneActive{color:#80e4dc}
+.stoneRest{color:#ffb684}
 .bagItem small{display:block;color:#c1c9dc}
 .bagFoot{padding-top:5px;justify-content:space-between;color:#c1c9dc;font-size:11px}
 .bagFoot .ov-btn{font-size:12px;padding:5px 12px}
@@ -328,6 +331,7 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
       <li>矢印キー・WASD・画面の十字キーで移動。敵に体当たりして攻撃。背後を狙うと大ダメージ。</li>
       <li>道具選択（Z・Space）で持っている道具を順送り。持ち物（J）からも選べます。使う（X）で使用。HP用の薬だけは即使用、ほかはもう一度押して決定。別のボタンで取り消せます。</li>
       <li>薬はHPを1/3回復し、HPが0のときも自動使用。魔法の薬はMPを全回復。各3個まで。ほかの道具は宝箱で見つけると村の店に並びます。</li>
+      <li>精霊は主人公のMPで魔法を使い、近くの敵には体当たりします。倒れると石に戻り、宿に泊まると再び召喚できます。</li>
       <li>魔法は V で選び、C で発動。光の剣を取るとBEAMも選べます。斥候は同方向を素早く2回押すとダッシュ。持ち物でオン・オフできます。</li>
       <li>レベルアップではHP・MPは回復しません。野外で立ち止まるとHPが自然回復します。村の長老に触れるとヒントが聞けます。</li>
       <li>H でヒント、B で図鑑、M で音、K でセーブ、L でロード。宿と城の泉でも自動保存。</li>
@@ -1307,7 +1311,7 @@ function newState(){
       gem_blue:0,gem_yellow:0,gem_red:0
     },
     keys:0,job:'sword',dash:true,
-    bag:{},stock:{},selectedTool:'medicine',barrierMs:0,windMs:0,spirits:[],
+    bag:{},stock:{},spentStones:{},selectedTool:'medicine',barrierMs:0,windMs:0,spirits:[],
     angels:{},mill:{gate:false,boar:false,drained:false},
     flags:{
       chests:{},burned:{},beeClaimed:{},revealed:{},
@@ -2776,11 +2780,16 @@ function stepDash(){
 <script>
 // 道具と販売条件。装備・鍵・宝石と違い、選択して使う道具は各3個。
 const TOOL_LIMIT=3;
+const spiritSpell=kind=>SPELLS.find(sp=>sp.id===kind);
+const spiritDescription=kind=>{
+  const spell=spiritSpell(kind);
+  return '体当たりと'+spell.n+'で援護（主人公のMP−'+spell.mp+'）。休眠したら宿で回復';
+};
 const TOOLS={
   medicine:{n:'薬',d:'HPを最大値の1/3回復。倒れたときも自動で1個使う',price:90,always:true},
   ether:{n:'魔法の薬',d:'MPを全回復',price:110,always:true},
-  flameStone:{n:'火の召喚石',d:'火の精霊がFIREで援護。倒れるまで同行',price:260,element:'fire'},
-  frostStone:{n:'氷の召喚石',d:'氷の精霊がICEで援護。倒れるまで同行',price:280,element:'ice'},
+  flameStone:{n:'火の召喚石',d:spiritDescription('fire'),price:260,element:'fire'},
+  frostStone:{n:'氷の召喚石',d:spiritDescription('ice'),price:280,element:'ice'},
   bomb:{n:'爆弾',d:'前方に投げて半径約2マスの敵を攻撃',price:85},
   teleport:{n:'テレポートの石',d:'始まりの村に戻る',price:75},
   barrier:{n:'バリアの石',d:'30秒間、防御力が10上がる',price:170},
@@ -2792,10 +2801,14 @@ for(const id of toolIds){
   SHOP_ITEMS.push({id,price:TOOLS[id].price,max:TOOL_LIMIT});
 }
 const toolCount=id=>G.bag[id]||0;
+// 召喚中は石が戻る枠を確保し、休眠中の石は持ち物に残す。
+const activeStone=id=>!!TOOLS[id].element&&G.spirits.some(s=>s.kind===TOOLS[id].element);
+const ownedTools=id=>toolCount(id)+Number(activeStone(id));
+const availableTools=id=>activeStone(id)?0:toolCount(id)-(G.spentStones[id]||0);
 const inStock=id=>!TOOLS[id]||TOOLS[id].always||G.stock[id];
 function giveTool(id,fromChest=false){
-  if(toolCount(id)>=TOOL_LIMIT)return false;
-  if(!toolCount(G.selectedTool))G.selectedTool=id;
+  if(ownedTools(id)>=TOOL_LIMIT)return false;
+  if(!availableTools(G.selectedTool)&&!activeStone(id))G.selectedTool=id;
   G.bag[id]=toolCount(id)+1;
   if(fromChest)G.stock[id]=true;
   return true;
@@ -2804,13 +2817,15 @@ function cycleTool(){
   const start=toolIds.indexOf(G.selectedTool);
   for(let i=1;i<=toolIds.length;i++){
     const id=toolIds[(start+i)%toolIds.length];
-    if(toolCount(id)){G.selectedTool=id;sfx('mode');return}
+    if(availableTools(id)){G.selectedTool=id;sfx('mode');return}
   }
-  msg('道具がありません。宝箱や村の店で手に入ります。');
+  if(toolIds.some(id=>G.spentStones[id]))msg('休眠中の召喚石は宿で回復します。');
+  else if(G.spirits.length)msg('精霊は召喚中です。');
+  else msg('道具がありません。宝箱や村の店で手に入ります。');
 }
 function spendTool(id){
   G.bag[id]--;
-  if(!toolCount(G.selectedTool)&&toolIds.some(toolCount))cycleTool();
+  if(!availableTools(G.selectedTool)&&toolIds.some(availableTools))cycleTool();
 }
 function drinkMedicine(auto){
   if(!toolCount('medicine')||G.hp>=maxHP())return;
@@ -2832,13 +2847,14 @@ function cancelTool(){
   $('useText').textContent='使う';
 }
 function unusable(id){
+  if(activeStone(id))return 'その精霊はすでにいます。';
   if(!toolCount(id))return 'その道具は持っていません。';
+  if(!availableTools(id))return 'この召喚石は休眠中です。宿で回復します。';
   if(id==='medicine'&&G.hp>=maxHP())return 'HPは満タンです。';
   if(id==='ether'&&G.mp>=maxMP())return 'MPは満タンです。';
   if(id==='teleport'&&screenKey()==='world:2,2')return 'すでに村にいます。';
   if(id==='barrier'&&G.barrierMs>0)return 'バリアが残っています。';
   if(id==='flute'&&G.windMs>0)return 'まだ風が吹いています。';
-  if(TOOLS[id].element&&G.spirits.some(s=>s.kind===TOOLS[id].element))return 'その精霊はすでにいます。';
 }
 function useTool(){
   if(state!=='play'&&state!=='confirm')return;
@@ -2855,7 +2871,9 @@ function useTool(){
     $('useText').textContent='決定';
     return;
   }
-  cancelTool();spendTool(id);sfx('item');
+  cancelTool();
+  if(tool.element)summonSpirit(tool.element);
+  spendTool(id);sfx('item');
   if(id==='ether'){G.mp=maxMP();msg('MPを全回復しました。','#9adfff')}
   if(id==='teleport')warp('world',50,30,'up');
   if(id==='barrier'){G.barrierMs=30000;sfx('flash')}
@@ -2863,11 +2881,6 @@ function useTool(){
     G.windMs=3000;clearHostileShots();sfx('turn');
   }
   if(id==='bomb')throwBomb();
-  if(tool.element){
-    const hp=36+2*grade();
-    G.spirits.push({kind:tool.element,hp,max:hp,cd:200,inv:0,x:P.x*TS+8,y:P.y*TS+8});
-    sfx(tool.element==='fire'?'fire':'ice');
-  }
 }
 function clearHostileShots(){
   for(const p of projs)if(p.team==='enemy')puff(p.x,p.y,'#bdfff2');
@@ -2902,16 +2915,53 @@ function explode(b){
   }
 }
 
-// 精霊は独自のHPと詠唱間隔を持つ。移動・宿泊・レベルアップでHPを戻さない。
+function updateTools(dt){
+  G.barrierMs=Math.max(0,G.barrierMs-dt);
+  if(G.windMs>0){clearHostileShots();G.windMs=Math.max(0,G.windMs-dt)}
+  for(const s of [...G.spirits]){
+    updateSpirit(s,dt);
+    if(state!=='play')return;
+  }
+  for(const b of bombs){
+    b.time+=dt;
+    if(b.time>=460)explode(b);
+  }
+  bombs=bombs.filter(b=>b.time<460);
+}
+
+</script>
+<script>
+// 使用中と休眠中の召喚石も、種類ごとに3個の所持枠を使う。
+function summonSpirit(kind){
+  const hp=36+2*grade();
+  G.spirits.push({kind,hp,max:hp,cd:200,meleeCd:0,inv:0,x:P.x*TS+8,y:P.y*TS+8});
+  sfx(kind);
+}
+
+function restSpirits(){
+  const healed=G.spirits.some(s=>s.hp<s.max)||Object.values(G.spentStones).some(n=>n>0);
+  for(const s of G.spirits)s.hp=s.max;
+  G.spentStones={};
+  if(!availableTools(G.selectedTool))G.selectedTool=toolIds.find(availableTools)||G.selectedTool;
+  return healed;
+}
+
 function hurtSpirit(s,dmg){
   if(s.hp<=0||s.inv>0)return;
   s.hp=Math.max(0,s.hp-Math.max(1,Math.round(dmg*.65)));s.inv=650;
   puff(s.x,s.y,s.kind==='fire'?'#ffb677':'#c9f9ff');
-  if(!s.hp){
-    G.spirits=G.spirits.filter(a=>a!==s);
-    msg((s.kind==='fire'?'火':'氷')+'の精霊が消えた。');
+  if(s.hp)return;
+  G.spirits=G.spirits.filter(a=>a!==s);
+  const id=toolIds.find(k=>TOOLS[k].element===s.kind);
+  // 旧版では召喚したまま予備を3個買えた。その場合も手持ちの予備は減らさない。
+  if(toolCount(id)<TOOL_LIMIT){
+    G.bag[id]=toolCount(id)+1;
+    G.spentStones[id]=(G.spentStones[id]||0)+1;
   }
+  if(!availableTools(G.selectedTool))G.selectedTool=id;
+  msg(TOOLS[id].n+'に戻った。宿に泊まると回復します。');
 }
+
 function spiritIntercept(p){
   for(const s of G.spirits){
     if(Math.hypot(p.x-s.x,p.y-s.y)<8){
@@ -2920,47 +2970,86 @@ function spiritIntercept(p){
   }
   return false;
 }
-function updateSpirit(s,dt){
-  s.cd=Math.max(0,s.cd-dt);s.inv=Math.max(0,s.inv-dt);
-  const [px,py]=playerPix(),fire=s.kind==='fire';
-  // 通路で精霊が壁の中から撃ち続けないよう、空いている側へ寄せる。
-  const side=fire?-16:16;
+
+function spiritPathClear(s,x,y){
+  const steps=Math.ceil(Math.hypot(x-s.x,y-s.y)/4);
+  for(let i=0;i<=steps;i++){
+    const t=steps?i/steps:0;
+    const tx=Math.floor(lerp(s.x,x,t)/TS),ty=Math.floor(lerp(s.y,y,t)/TS);
+    if(!inCurrentScreen(tx,ty)||isSolidBlock(getT(MAPS[G.map],tx,ty)))return false;
+  }
+  return true;
+}
+
+function spiritTarget(s){
+  let target=null,best=TS*10;
+  function consider(e,x,y,reach,head){
+    const d=Math.hypot(x-s.x,y-s.y);
+    if(d>=best||!spiritPathClear(s,x,y))return;
+    target={e,x,y,reach,head,d};best=d;
+  }
+  for(const e of enemies){
+    if(e.hp<=0||e.burrowed||e.disguised)continue;
+    if(e.heads){
+      for(const h of e.heads)if(h.hp>0)consider(e,h.hx,h.hy,12,h);
+    }else{
+      const x=(lerp(e.fx,e.x,e.t)+e.size/2)*TS,y=(lerp(e.fy,e.y,e.t)+e.size/2)*TS;
+      consider(e,x,y,e.size*8+5);
+    }
+  }
+  return target;
+}
+
+function followHero(s,px,py,dt){
+  const side=s.kind==='fire'?-16:16;
   for(const [dx,dy] of [[side,-11],[side,0],[0,-15],[0,0]]){
-    const x=clamp(px+8+dx,cur.sx*VW+7,(cur.sx+1)*VW-7);
-    const y=clamp(py+8+dy,cur.sy*VH+8,(cur.sy+1)*VH-8);
+    const x=clamp(px+dx,cur.sx*VW+7,(cur.sx+1)*VW-7);
+    const y=clamp(py+dy,cur.sy*VH+8,(cur.sy+1)*VH-8);
     if(isSolidBlock(getT(MAPS[G.map],Math.floor(x/TS),Math.floor(y/TS))))continue;
     const step=Math.min(1,dt/100);
     s.x+=step*(x-s.x);s.y+=step*(y-s.y);
     break;
   }
-  let target=null,best=TS*10;
-  function consider(x,y,r,e){
-    const d=Math.hypot(x-s.x,y-s.y);
-    if(d<r&&e.stun<=0&&e.freeze<=0)hurtSpirit(s,e.d.atk);
-    if(d<best){target={x,y};best=d}
+}
+
+// 体当たりは魔法耐性を無視できるが、敵の防御力とボスの結界は有効。
+function spiritMelee(s,target){
+  const {e,head,x,y}=target;
+  if(!s.meleeCd){
+    s.meleeCd=900;s.strikeAngle=Math.atan2(y-s.y,x-s.x);
+    const dmg=Math.max(1,Math.round(3+grade()-e.d.def*.7));
+    const color=s.kind==='fire'?'#ffbb80':'#9ceaff';
+    sfx('hit');
+    if(head)damageMadHead(e,head,dmg,color);
+    else damageEnemy(e,dmg,color,false,false,'spirit');
   }
-  for(const e of enemies){
-    if(e.hp<=0||e.burrowed||e.disguised)continue;
-    if(e.heads){
-      for(const h of e.heads)if(h.hp>0)consider(h.hx,h.hy,12,e);
-    }else consider((lerp(e.fx,e.x,e.t)+e.size/2)*TS,(lerp(e.fy,e.y,e.t)+e.size/2)*TS,e.size*8+4,e);
+  if(e.hp>0&&(!head||head.hp>0)&&e.stun<=0&&e.freeze<=0)hurtSpirit(s,e.d.atk);
+}
+
+function updateSpirit(s,dt){
+  s.cd=Math.max(0,s.cd-dt);s.inv=Math.max(0,s.inv-dt);
+  s.meleeCd=Math.max(0,s.meleeCd-dt);
+  const [left,top]=playerPix(),px=left+8,py=top+8;
+  const t=spiritTarget(s);
+  if(!t){followHero(s,px,py,dt);return}
+  const fire=s.kind==='fire',spell=spiritSpell(s.kind);
+  const canCast=G.mp>=spell.mp&&!t.e.d.immuneMagic&&!(fire&&t.e.d.immuneFire);
+  // 至近距離ではMPを温存。魔法を使えない時は主人公の近くの敵を追う。
+  if((!canCast||t.d<=t.reach+TS)&&Math.hypot(t.x-px,t.y-py)<=6*TS){
+    const step=Math.min(dt*.10,Math.max(0,t.d-t.reach+1))/(t.d||1);
+    s.x+=step*(t.x-s.x);s.y+=step*(t.y-s.y);
+    if(Math.hypot(t.x-s.x,t.y-s.y)<=t.reach)spiritMelee(s,t);
+    return;
   }
-  if(!s.hp||!target||s.cd>0)return;
-  const a=Math.atan2(target.y-s.y,target.x-s.x);
+  followHero(s,px,py,dt);
+  if(!canCast||s.cd>0||!spiritPathClear(s,t.x,t.y))return;
+  // 先に動いた精霊が使った分を差し引いたMPで、次の精霊が判定する。
+  G.mp-=spell.mp;
+  const a=Math.atan2(t.y-s.y,t.x-s.x);
   projs.push({team:'player',kind:s.kind,x:s.x,y:s.y,vx:.16*Math.cos(a),vy:.16*Math.sin(a),
     dmg:10+grade()*2,armorPierce:fire ? .5 : .75,col:fire?'#fb923c':'#7dd3fc',life:1400,r:3});
   s.cd=fire?1450:1800;
   sfx('shoot');
-}
-function updateTools(dt){
-  G.barrierMs=Math.max(0,G.barrierMs-dt);
-  if(G.windMs>0){clearHostileShots();G.windMs=Math.max(0,G.windMs-dt)}
-  for(const s of [...G.spirits])updateSpirit(s,dt);
-  for(const b of bombs){
-    b.time+=dt;
-    if(b.time>=460)explode(b);
-  }
-  bombs=bombs.filter(b=>b.time<460);
 }
 
 </script>
@@ -2992,9 +3081,16 @@ function drawTools(ox,oy){
   const px=ox*TS,py=oy*TS;
   ctx.save();
   for(const s of G.spirits){
-    const x=Math.round(s.x-px),y=Math.round(s.y-py+2*Math.sin(now/180));
+    const strike=s.meleeCd>720&&Number.isFinite(s.strikeAngle);
+    const lunge=strike?Math.sin((900-s.meleeCd)/180*Math.PI)*6:0;
+    const dx=Math.cos(s.strikeAngle||0),dy=Math.sin(s.strikeAngle||0);
+    const x=Math.round(s.x-px+lunge*dx),y=Math.round(s.y-py+lunge*dy+2*Math.sin(now/180));
     millGlow(x,y,12,s.kind==='fire'?'#ff6c2588':'#5ddeff88');
-    if(s.inv<=0||Math.floor(now/80)%2)ctx.drawImage(spiritArt[s.kind],x-6,y-6);
+    if(strike){
+      const ix=Math.round(x+6*dx),iy=Math.round(y+6*dy);
+      millPixel(ix-3,iy,7,1,'#fffbd3');millPixel(ix,iy-3,1,7,'#fffbd3');
+    }
+    if(strike||s.inv<=0||Math.floor(now/80)%2)ctx.drawImage(spiritArt[s.kind],x-6,y-6);
     millPixel(x-6,y+6,12,2,'#131827');
     millPixel(x-6,y+6,Math.ceil(12*s.hp/s.max),1,s.kind==='fire'?'#ffb745':'#85edff');
   }
@@ -3201,11 +3297,16 @@ function readSlot(raw){
     if(g.exp>=needExp(g.lv))return null;
     if(!Object.hasOwn(SPAWN,roomAt(g.map,p.x,p.y))||!g.bag||!g.stock||
        !Array.isArray(g.spirits)||!Object.hasOwn(TOOLS,g.selectedTool))return null;
+    // 以前のセーブには休眠中の石と体当たりの待ち時間がない。
+    g.spentStones??={};
     for(const id of toolIds){
       const n=g.bag[id]??0;
+      const spent=g.spentStones[id]??0;
       if(!Number.isInteger(n)||n<0||n>TOOL_LIMIT)return null;
+      if(!Number.isInteger(spent)||spent<0||spent>n||(spent&&!TOOLS[id].element))return null;
     }
     if(g.spirits.some(s=>!s||!['fire','ice'].includes(s.kind)||!(s.hp>0&&s.hp<=s.max)))return null;
+    for(const s of g.spirits)s.meleeCd??=0;
     delete g.look;
     return {g,p};
   }catch{return null}
@@ -3318,7 +3419,7 @@ function enterScreen(){
   const m=MAPS[G.map];
 
   retrySave=null;bombs=[];
-  for(const s of G.spirits){s.x=P.x*TS+8;s.y=P.y*TS+8}
+  for(const s of G.spirits){s.x=P.x*TS+8;s.y=P.y*TS+8;s.strikeAngle=null}
   refreshAngels();
   traps=[];
   if(G.map==='mill')return enterMillRoom(key);
@@ -3536,8 +3637,9 @@ function interactNPC(npc){
     const cost=grade()<=2?0:20;
     if(G.gold<cost){sfx('tink');msg(`宿泊には ${cost}G 必要。`,'#ff8a8a');return}
     G.gold-=cost;G.hp=maxHP();G.mp=maxMP();
+    const restored=restSpirits();
     sfx('inn');
-    if(save(true))msg(`宿屋　${cost}G　全回復・セーブ`,'#a7f3d0');
+    if(save(true))msg(`宿屋　${cost}G　${restored?"精霊も全回復":"全回復"}・セーブ`,'#a7f3d0');
   }else if(npc.id==='shop'){
     openShop();
   }else if(npc.id==='elder'){
@@ -3629,7 +3731,7 @@ function openChest(x,y){
   const c=CHESTS.find(c=>c.map===G.map&&c.x===x&&c.y===y);
   if(!c||G.flags.chests[c.id])return;
   if(c.spawnFlag&&!G.flags[c.spawnFlag])return;
-  if((TOOLS[c.item]&&toolCount(c.item)>=TOOL_LIMIT)||(c.item==='key'&&G.keys>=3)){
+  if((TOOLS[c.item]&&ownedTools(c.item)>=TOOL_LIMIT)||(c.item==='key'&&G.keys>=3)){
     if(c.hidden){G.flags.revealed[c.id]=1;setT(MAPS[c.map],c.x,c.y,T.CHEST)}
     P.atkCd=380;sfx('tink');msg(ITEMS[c.item].n+'は3個まで。宝箱に残しました。','#fde047');return;
   }
@@ -4822,13 +4924,19 @@ function openShop(){
 function closeShop(){
   state='play';hideOverlay();
 }
+function toolStatus(id){
+  let text=Math.min(ownedTools(id),TOOL_LIMIT)+'/'+TOOL_LIMIT;
+  if(activeStone(id))text+='　<span class="stoneActive">召喚中</span>';
+  if(G.spentStones[id])text+='　<span class="stoneRest">休眠 '+G.spentStones[id]+'</span>';
+  return text;
+}
 function renderShop(){
   const scroll=ov.querySelector('.shop-list')?.scrollTop||0;
   const rows=SHOP_ITEMS.filter(it=>inStock(it.id)).map(it=>{
     const meta=ITEMS[it.id];
     let owned=false,cntTxt='';
     if(it.id==='key'){cntTxt=`所持:${G.keys}/${it.max}`;owned=G.keys>=it.max}
-    else if(TOOLS[it.id]){cntTxt='所持 '+toolCount(it.id)+'/3';owned=toolCount(it.id)>=it.max}
+    else if(TOOLS[it.id]){cntTxt='所持 '+toolStatus(it.id);owned=ownedTools(it.id)>=it.max}
     else{owned=Boolean(G.items[it.id]);cntTxt=owned?'購入済':''}
     const can=!owned&&G.gold>=it.price;
     return `<div class="shop-row">${TOOLS[it.id]?toolIcon(it.id):''}
@@ -4913,12 +5021,14 @@ function hud(){
   setTxt('exptxt',G.lv>=MAXLV?'MAX':`${G.exp}/${ne}`);
   setTxt('lv',String(G.lv));setTxt('atk',String(pAtk()));setTxt('def',String(pDef()));
   setTxt('gold',`${G.gold}G`);
-  const held=toolCount(G.selectedTool);
+  const held=availableTools(G.selectedTool);
   const icon=$('toolIcon');
   icon.hidden=!held;
   if(held&&icon.dataset.id!==G.selectedTool){icon.dataset.id=G.selectedTool;icon.src=toolIcons[G.selectedTool]}
   setTxt('allies',G.spirits.map(s=>(s.kind==='fire'?'火':'氷')+' HP'+s.hp).join('　'));
-  setTxt('selectedTool',held?TOOLS[G.selectedTool].n+' ×'+held:'道具なし');
+  const empty=activeStone(G.selectedTool)?'召喚中':
+    G.spentStones[G.selectedTool]?TOOLS[G.selectedTool].n+' 休眠中':'道具なし';
+  setTxt('selectedTool',held?TOOLS[G.selectedTool].n+' ×'+held:empty);
   const barrier=G.barrierMs?'バリア '+Math.ceil(G.barrierMs/1000)+'秒':'';
   const wind=G.windMs?'風 '+Math.ceil(G.windMs/1000)+'秒':'';
   setTxt('buff',[barrier,wind].filter(Boolean).join(' '));
@@ -4986,9 +5096,10 @@ function closeBag(){
 function openBag(){
   state='bag';dirStack=[];P.tapDir=null;clearMsgPop();
   const rows=toolIds.filter(inStock).map(id=>{
-    const count=toolCount(id),tool=TOOLS[id];
-    return '<button class="bagItem" data-tool="'+id+'" '+(count?'':'disabled')+'>'+
-      toolIcon(id)+'<span><b>'+tool.n+'　'+count+'/3</b><small>'+tool.d+'</small></span></button>';
+    const count=availableTools(id),tool=TOOLS[id];
+    const status=tool.element&&ownedTools(id)?' stoneHeld':'';
+    return '<button class="bagItem'+status+'" data-tool="'+id+'" '+(count?'':'disabled')+'>'+
+      toolIcon(id)+'<span><b>'+tool.n+'　'+toolStatus(id)+'</b><small>'+tool.d+'</small></span></button>';
   });
   showOverlay('<div class="shop-box"><div class="shop-head"><span>持ち物　'+JOBS[G.job][0]+'</span>'+
     (G.job==='scout'?'<label><input id="dashToggle" type="checkbox" '+(G.dash?'checked':'')+'>ダッシュ</label>':'')+
