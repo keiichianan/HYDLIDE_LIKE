@@ -257,6 +257,8 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
 .shop-box .shop-buy{touch-action:pan-y}
 #bSelect,#bUse{color:#ffe5a0;border-color:#987640;background:#302712}
 #bUse.armed{color:#231700;background:#ffda75;border-color:#fff4bc}
+#beamSelect{font:inherit;cursor:pointer;touch-action:manipulation}
+#bagBeam{border-color:#b08a2e;color:#ffe090}
 #bCycle,#bCast{color:#b8e9ff;border-color:#416888;background:#14283c}
 
 </style>
@@ -314,7 +316,7 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
     <div class="actions">
       <button id="bSelect" class="gbtn">道具選択 <span class="kbd">Space</span></button>
       <button id="bUse" class="gbtn"><span id="useText">使う</span> <span class="kbd">X</span></button>
-      <button id="bCast" class="gbtn">魔法 <span class="kbd">C</span></button>
+      <button id="bCast" class="gbtn"><span id="castText">魔法</span> <span class="kbd">C</span></button>
       <button id="bCycle" class="gbtn">魔法切替 <span class="kbd">V</span></button>
       <button id="bBag" class="gbtn">持ち物 <span class="kbd">J</span></button>
       <button id="bHint" class="gbtn">ヒント <span class="kbd">H</span></button>
@@ -330,9 +332,9 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
     <ul>
       <li>矢印キー・WASD・画面の十字キーで移動。敵に体当たりして攻撃。背後を狙うと大ダメージ。</li>
       <li>道具選択（Z・Space）で持っている道具を順送り。持ち物（J）からも選べます。使う（X）で使用。HP用の薬だけは即使用、ほかはもう一度押して決定。別のボタンで取り消せます。</li>
-      <li>薬はHPを1/3回復し、HPが0のときも自動使用。魔法の薬はMPを全回復。各3個まで。ほかの道具は宝箱で見つけると村の店に並びます。</li>
-      <li>精霊は主人公のMPで魔法を使い、近くの敵には体当たりします。倒れると石に戻り、宿に泊まると再び召喚できます。</li>
-      <li>魔法は V で選び、C で発動。光の剣を取るとBEAMも選べます。斥候は同方向を素早く2回押すとダッシュ。持ち物でオン・オフできます。</li>
+      <li>薬はHPを1/3回復し、HPが0のときも自動使用。魔法の薬はMPを全回復。各3個まで。爆弾・テレポートの石・バリアの石・風の笛は宝箱で見つけると村の店に並びます。</li>
+      <li>火と氷の召喚石は宝箱に各1個。召喚中に同じ石を選び「戻す」とHPを保って石に戻ります。精霊は主人公のMPで魔法を使い、近くの敵には体当たりします。HPが0になると休眠し、宿で全回復します。</li>
+      <li>光の剣を取ると「魔法」（C）でビームを撃てます。MP不要。「魔法切替」（V）でBEAMを選ぶか、光の剣をタップして再選択できます。斥候は同方向を素早く2回押すとダッシュ。持ち物でオン・オフできます。</li>
       <li>レベルアップではHP・MPは回復しません。野外で立ち止まるとHPが自然回復します。村の長老に触れるとヒントが聞けます。</li>
       <li>H でヒント、B で図鑑、M で音、K でセーブ、L でロード。宿と城の泉でも自動保存。</li>
       <li>天使4人で城への橋が開く。宝石3個で魔竜の結界が消える。</li>
@@ -461,15 +463,15 @@ const ENEMY_NOTES={
   zombie:'鈍重だがタフな不死者。背後から1.5倍を狙おう',
   wisp:'洞窟の壁をすり抜ける蒼い鬼火。魔法が有効',
   ghost:'表裏迷宮や偽宝箱に潜む亡霊。壁をすり抜けて追う',
-  gold_armor:'地下道の黄金騎士。3体連続撃破で青い宝石が出現!',
+  gold_armor:'光弾を放つ黄金騎士。3体連続撃破で青い宝石が出現!',
   lady_armor:'地下道の白銀女騎士。3体連続撃破で正義の盾が出現!',
   darkeye:'目を閉じている間は物理無効。開いた瞬間か魔法で叩け',
-  skeleton:'高い機動力を持つ骸骨剣士。背後を取れば安全',
+  skeleton:'矢も放つ骸骨剣士。射線から外れて背後へ',
   scorpion:'砂漠の高速猛毒サソリ。横からの体当たりが有効',
   hslime:'魔法・ビーム無効の超硬銀スライム。素早く逃げ回り画面外へ消える。止まったらライトニングに注意!',
   golem:'不燃・無生物の石巨人。FIRE無効、ICEは凍結のみ有効',
   other:'定位置から炎弾を放つ召喚師。炎攻撃は無効',
-  knight:'魔竜に仕える黒騎士。玉座の間では増援が絶えない',
+  knight:'闇の弾を放つ黒騎士。玉座の間では増援が絶えない',
   sky_knight:'雲の浮島を守る蒼翼の聖騎士。素早く手強い',
   vampire:'【ボス】廃教会の主。十字架がないと一切ダメージが通らない',
   wizard:'【ボス】火球と雷を連発。呪文を3回受けて反撃',
@@ -618,8 +620,26 @@ const SPR={
   mad_head2:["..oo........oo..",".owyo......oywo.","..oygoooooogyo..","...ogllllllgo...","..oglgggggglgo..",".oglgryggyrglgo.",".oggryyggyygggo.",".oggggggggggggo.",".odgwrrffrrwgdo.",".odgwrffffrwgdo.","..odgwrffrwgdo..","..oodwrrrrwdoo..","...ooddddddoo...","....oodggdoo....",".....ooggoo.....","................"],
   mad_body:["................................","................................","................................",".oo..........................oo.","olgo........................oglo","oGlg.oo....oo..oo....oo....glGo.","oGGlooGgooogg..ggoooGgoo..oGGlGo","oGGmGGloGgogllllgogGoolGGmGGloGo","oGmmGGmGGoodggggdoodGGmGGmmGGo..",".oGGmGGmGdolgggglodGmGGmGGmGo...",".oGmmGGmGodgYYYYgdodGmGGmmGo....","..oGGmGGodglYyyYlgdoGGmGGGo.....","..oGmmGGodglYYYYlgdoGGmmGo......","...oGGmGodglYyyYlgdoGmGGo.......","...oGmmGodglYYYYlgdoGmmGo.......","....oGGoodglYyyYlgdooGGo........","....oGgodgglYYYYlggdogGo........",".....ooodgglYyyYlggdooo.........","......odggglYYYYlgggdo..........",".....owdwgglYyyYlggwdwo.........","......owoodlYYYYldoowo..........",".........odlYyyYldo.............",".........odlYYYYldo...dd........","........ogdlYyyYldgo.dggdo......","........oggdYYYYdggodgo.owg.....",".......oggdodggdodggoo...oo.....",".......ogddoooooooodgo..........","......oggddo......oddggo........",".....owdwdwo......owdwdwo.......","......ooooo........ooooo........","................................","................................"],
   mad_body2:["................................","................................","................................","................................","................................",".....oo....oo..oo....oo.........","....oGgoooogg..ggoooGgo.........","...oGglGgoogllllgooggGlGo.......",".ooGGmGGgoodggggdoodGGmGGoo.....","olGGmmGGmdolgggglodmGGmmGGlo....","oGGmGGmGGodgYYYYgdodGGmGGmGGo...","oGmmGGmGGodglYyyYlgdoGGmGGmmGo..","oGGmGGmGGodglYYYYlgdoGGmGGmGGo..",".oGmmGGmGodglYyyYlgdoGmGGmmGo...",".oGGmGGmGodglYYYYlgdoGmGGmGGo...","..oGmmGGooglYyyYlggooGGmmGo.....","..oGGmGodgglYYYYlggdogGmGGo.....","...oGGoodgglYyyYlggdooGGo.......","...oGgodggglYYYYlgggdogGo.......","....oowdwgglYyyYlggwdwoo........","......owoodlYYYYldoowo..........",".........odlYyyYldo.............","........ogdlYYYYldgo..dd........","........oggdYyyYdggo.dggd.......",".......oggddYYYYddggodggdo......",".......ogddodggdodgdgo..owg.....","......oggddoooooooodggo..oo.....",".....owdwdwo......owdwdwo.......","......ooooo........ooooo........","................................","................................","................................"],
-  kraken:["...........oooooooooo...........",".........oollppppppddoo.........","........olllppppppppppdo........",".......olllppclppclppppdo.......","......ollpppccppppccppppdo......",".....ollppppppppppppppppddo.....",".....olppppppppppppppppppdo.....",".....olppplppppppppppplppdo.....","....oolppppppppppppppppppdoo....","....olpppoooolppppoooolpppdo....","....olppoyyyroppppyryyopppdo....","....olppoyykkoppppkkyyopppdo....","....odpppoooooppppooooopppdo....",".....odppppppppppppppppppdo.....",".....oodppppppooooooppppdoo.....","......oodppppoowwwwooppdoo......","....oo..oodppowwkkwwopdoo..oo...","...oppoo..oooodoooooodo..ooppo..","..opclppo..oodppppppdo..opplcp..",".opccpppoooodpppppddooooopppcco.",".opppdoopppppdooppdooppppodpppo.",".odpdo.odppdo.odppdo.odppdo.odo.","..ooo.odppdo..odppdo..odppdo....","......opcldo..opcldo..opcldo....",".....opccpo...opccpo...opccpo...","....opppdo....opppdo....opppdo..","...opcldo.....odppdo.....odlcpo.","..opccpo......opclpo......opcco.","..odpdo.......odppdo.......oddo.","...ooo........ooddoo........oo..","...............oooo.............","................................"],
-  kraken2:["................................","...........oooooooooo...........",".........oollppppppddoo.........","........olllppppppppppdo........",".......olllppclppclppppdo.......","......ollpppccppppccppppdo......",".....ollppppppppppppppppddo.....",".....olppppppppppppppppppdo.....",".....olppplppppppppppplppdo.....","....oolppppppppppppppppppdoo....","....olpppoooolppppoooolpppdo....","....olppoyyyroppppyryyopppdo....","....olppoyykkoppppkkyyopppdo....","....odpppoooooppppooooopppdo....",".....odppppppppppppppppppdo.....",".....oodppppppooooooppppdoo.....","..oo..oodppppoowwwwooppdoo..oo..",".oppoo..oodppowwkkwwopdoo..ooppo","opclppo...oooodoooooodo...opplco","opccpppooooodpppppppddoooopppcco",".odppdoopppppdooppdooppppodppdo.","..oodo.odppdo.odppdo.odppdo.oo..","......odppdo..odppdo..odppdo....",".....opcldo...opcldo...opcldo...","....opccpo....opccpo....opccpo..","....opppdo....opppdo....opppdo..","....odcldo....odppdo....odlcdo..",".....opcco....opclpo....opcco...","......oddo....odppdo....oddo....",".......oo.....ooddoo.....oo.....","...............oooo.............","................................"],
+  kraken:[
+    "...............oo...............","..............occo..............",".............ocllco.............","............ocwllwco............",
+    "...........ocwllllwco...........","..........oclllpplllco..........",".........oclpllllllplco.........","........oclpllpccpllplco........",
+    ".......ocldplwlpplwlpdlco.......","......oclpdlwllppllwldplco......",".....ocllpdlwllppllwldpllco.....","....oclpdpdllplpplplldpdplco....",
+    "...oclpddoplplpppplplpoddplco...","..oclpdd.opppplpplppppo.ddplco..","..ooooo..opplppddpplppo..ooooo..",".........odppddddddppdo.........",
+    "........oodddoooooodddoo........",".......ocwooooppppoooowco.......",".......owyykyooppooykyywo.......",".......owwykyroooorykywwo.......",
+    "........owryrooppooryrwo........","........ooddoppooppoddoo........","..oo...opllplplpplplpllpo...oo..",".oclo.opolpcldpllpdlcplopo.olco.",
+    "owpdooploloolopllpoloololpoodpwo","opdopcloolodlocppcoldoloolcpodpo",".owplo.lol.olooppoolo.lol.olpwo.","..ooo.olo.olo.oppo.olo.olo.ooo..",
+    ".....olo..opo.oooo.opo..olo.....","....oco..opo........opo..oco....","...owlo...oo........oo...olwo...","....oo....................oo....",
+  ],
+  kraken2:[
+    "...............oo...............","..............occo..............",".............ocllco.............","............ocwllwco............",
+    "...........ocwllllwco...........","..........oclllpplllco..........",".........oclpllllllplco.........","........oclpllpccpllplco........",
+    ".......ocldplwlpplwlpdlco.......","......oclpdlwllppllwldplco......",".....ocllpdlwllppllwldpllco.....","....oclpdpdllplpplplldpdplco....",
+    "...oclpddoplplpppplplpoddplco...","..oclpdd.opppplpplppppo.ddplco..","..ooooo..opplppddpplppo..ooooo..",".........odppddddddppdo.........",
+    "........oodddoooooodddoo........",".......ocwooooppppoooowco.......",".......owyykyooppooykyywo.......",".......owwykyroooorykywwo.......",
+    "........owryrooppooryrwo........","........ooddoppooppoddoo........",".......ocllplplpplplpllco.......","..oo..opploplolpplolpolppo..oo..",
+    ".ocloolo.loololpplolool.oloolco.","opdoocp.olodloollooldolo.pcoodpo","opdploo.olo.olo..olo.olo.oolpdpo",".oclo..opo..opo..opo..opo..olco.",
+    "..oo..oloo..opo..opo..oolo..oo..",".....olo..oo.oo..oo.oo..olo.....","....oclo.opo........opo.olco....",".....oo...o..........o...oo.....",
+  ],
 };
 const PAL_PLAYER={"o":"#141824","h":"#9a4f1f","H":"#5e2b0d","m":"#d4823b","g":"#38bdf8","w":"#ffffff","y":"#facc15","Y":"#ca8a04","s":"#f5c694","S":"#c98f5c","e":"#1e293b","b":"#2563eb","B":"#1d4ed8","d":"#1e3a8a","a":"#93c5fd","k":"#78350f","K":"#3b1806"};
 const PAL_CHEST={"o":"#1c0f05","b":"#a1551c","l":"#d4863c","d":"#5e2d0a","y":"#facc15","Y":"#b45309","w":"#fef9c3"};
@@ -1299,7 +1319,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 const hasAllGems=()=>Boolean(G.items.gem_blue&&G.items.gem_yellow&&G.items.gem_red);
 
-const SAVE_VERSION=3;
+const SAVE_VERSION=4;
 function newState(){
   return{
     ver:SAVE_VERSION,edition:'VALHYDE2',map:'world',x:30,y:30,dir:'down',lv:1,exp:0,hp:30,mp:10,gold:0,
@@ -1311,7 +1331,7 @@ function newState(){
       gem_blue:0,gem_yellow:0,gem_red:0
     },
     keys:0,job:'sword',dash:true,
-    bag:{},stock:{},spentStones:{},selectedTool:'medicine',barrierMs:0,windMs:0,spirits:[],
+    bag:{},stock:{},spentStones:{},storedSpirits:{},selectedTool:'medicine',barrierMs:0,windMs:0,spirits:[],
     angels:{},mill:{gate:false,boar:false,drained:false},
     flags:{
       chests:{},burned:{},beeClaimed:{},revealed:{},
@@ -2168,23 +2188,6 @@ function updateTraps(dt){
   }
 }
 
-// 岩場から灯台までついてくるヤドカリ。はさみを上げてから水の弾を吐く。
-ET.crab={n:'ヤドカリ',hp:48,atk:20,def:7,lv:9,spd:490,chase:.34,
-  exp:0,gold:0,spr:'crab',pal:{o:'#21162d',r:'#bc3732',c:'#ff7240',w:'#fff9bf',a:'#ffc779',s:'#803547',b:'#71439b',l:'#b781cf'}};
-ENEMY_NOTES.crab='はさみを振り上げて水の弾を吐く。横によけて懐へ。';
-SPAWN['coast:0,0']=[['crab',2]];
-SPAWN['coast:1,0']=[['crab',3]];
-SPAWN['lighthouse:1,0']=[['crab',1]];
-SPAWN['lighthouse:2,0']=[['crab',2]];
-SPAWN['lighthouse:3,0']=[['crab',1]];
-function updateCrab(e,dt){
-  e.cd-=dt;
-  if(e.cd<=0){
-    shoot(e,.073,e.d.atk,'#a9f5ff',null,'wave');
-    e.cd=2350;
-  }
-}
-
 </script>
 <script>
 // docs の天使とサイクロプスの原画を本編と同じドット配列で持つ。
@@ -2554,19 +2557,6 @@ function drawAdventure(ox,oy){
   }
   ctx.restore();
 }
-SPR.crab=[
-  '................','......oooo......','....oowllloo....','...owllbbbbo....',
-  '...ollboobboo...','...obblobblbo...','...obblllbboo...','....osbbbboo....',
-  '.oo.ooaooaao.oo.','ocroowooowoorcco','oacooccooccorcao','.ororrcaccrroro.',
-  '..ooocrccrcooo..','.oco.oooooo.oco.','.oo.ooc..coo.oo.','....oo....oo....',
-];
-SPR.crab2=[
-  '................','......oooo......','....oowllloo....','...owllbbbbo....',
-  '...ollboobboo...','oo.obblobblbo.oo','ocrobblllbborcoo','oacrosbbbborcao.',
-  '.oroooaooaaooro.','..roowooowooro..','..rooccooccor...','..oorrcaocroo...',
-  '..ooocrccrcooo..','.oco.oooooo.oco.','.oo.ooc..coo.oo.','....oo....oo....',
-];
-
 function drawStonework(ox,oy){
   const jail=G.map==='prison';
   const b=millPixel,m=MAPS[G.map];
@@ -2598,6 +2588,7 @@ function drawStonework(ox,oy){
 <script>
 function adventureHint(){
   const a=G.angels,f=G.flags,key=screenKey();
+  if(key==='world:4,4')return a.mill?'左下の橋を南へ渡ると岩の岬。':'水車小屋の地下で天使を救うと、左下に岩の岬への橋が架かる。';
   if(G.map==='mill'||G.map==='cellar')return millHint();
   if(G.map==='world'&&cur.sy===5&&cur.sx!==2)return cur.sx<2?'橋を渡って東へ。川の先に水車小屋がある。':'西は水車小屋。岬の北は崖へ続く。';
   if(key===MILL_ROOM.river)return a.mill?'左のワープホールは村へ。右の船は南の浜へ。':millHint();
@@ -2710,18 +2701,7 @@ function buildHeroes(){
   };
   function hero(frames,pal){
     const make=rows=>makeSprite(rows,pal);
-    // 抱き合うときは目を閉じて足を寄せ、帽子のつばを少し後ろに傾ける。
-    const hug=frames.side[0].map(row=>row.replace('se','ee'));
-    if(frames===mage){
-      hug[5]='..ooyyyyYyyYo...';
-      hug[6]='oallabbbbbbBBo..';
-      hug[7]='.ooHhhhseeso....';
-      hug[8]='...ohhHsssso....';
-      hug[15]='...okko.okko....';
-    }else{
-      hug.splice(13,3,'....oBbo.oBbo...','...okKko.okKko..','...oooo..oooo...');
-    }
-    return {pal,down:frames.down.map(make),up:frames.up.map(make),side:frames.side.map(make),hug:make(hug)};
+    return {pal,down:frames.down.map(make),up:frames.up.map(make),side:frames.side.map(make)};
   }
   return {
     sword:hero(adventurer,PAL_PLAYER),
@@ -2778,39 +2758,41 @@ function stepDash(){
 
 </script>
 <script>
-// 道具と販売条件。装備・鍵・宝石と違い、選択して使う道具は各3個。
+// 道具と販売条件。召喚石は各1個だけ。消耗品は各3個。
 const TOOL_LIMIT=3;
 const spiritSpell=kind=>SPELLS.find(sp=>sp.id===kind);
 const spiritDescription=kind=>{
   const spell=spiritSpell(kind);
-  return '体当たりと'+spell.n+'で援護（主人公のMP−'+spell.mp+'）。休眠したら宿で回復';
+  return '体当たりと'+spell.n+'で援護（主人公のMP−'+spell.mp+'）。再使用で石に戻る。回復は宿で';
 };
 const TOOLS={
   medicine:{n:'薬',d:'HPを最大値の1/3回復。倒れたときも自動で1個使う',price:90,always:true},
   ether:{n:'魔法の薬',d:'MPを全回復',price:110,always:true},
-  flameStone:{n:'火の召喚石',d:spiritDescription('fire'),price:260,element:'fire'},
-  frostStone:{n:'氷の召喚石',d:spiritDescription('ice'),price:280,element:'ice'},
+  flameStone:{n:'火の召喚石',d:spiritDescription('fire'),element:'fire'},
+  frostStone:{n:'氷の召喚石',d:spiritDescription('ice'),element:'ice'},
   bomb:{n:'爆弾',d:'前方に投げて半径約2マスの敵を攻撃',price:85},
   teleport:{n:'テレポートの石',d:'始まりの村に戻る',price:75},
   barrier:{n:'バリアの石',d:'30秒間、防御力が10上がる',price:170},
   flute:{n:'風の笛',d:'敵の弾を吹き消し、3秒間は新たな弾も防ぐ',price:130},
 };
 const toolIds=Object.keys(TOOLS);
+const stoneIds=toolIds.filter(id=>TOOLS[id].element);
+const toolLimit=id=>TOOLS[id]?.element?1:TOOL_LIMIT;
 for(const id of toolIds){
   ITEMS[id]=TOOLS[id];
-  SHOP_ITEMS.push({id,price:TOOLS[id].price,max:TOOL_LIMIT});
+  if(!TOOLS[id].element)SHOP_ITEMS.push({id,price:TOOLS[id].price,max:TOOL_LIMIT});
 }
 const toolCount=id=>G.bag[id]||0;
-// 召喚中は石が戻る枠を確保し、休眠中の石は持ち物に残す。
-const activeStone=id=>!!TOOLS[id].element&&G.spirits.some(s=>s.kind===TOOLS[id].element);
-const ownedTools=id=>toolCount(id)+Number(activeStone(id));
-const availableTools=id=>activeStone(id)?0:toolCount(id)-(G.spentStones[id]||0);
-const inStock=id=>!TOOLS[id]||TOOLS[id].always||G.stock[id];
+// 召喚中も同じ石を選んで戻せる。休眠中は宿に泊まるまで使えない。
+const activeSpirit=id=>TOOLS[id].element&&G.spirits.find(s=>s.kind===TOOLS[id].element);
+const ownedTools=id=>activeSpirit(id)?1:toolCount(id);
+const availableTools=id=>ownedTools(id)-(G.spentStones[id]||0);
+const inStock=id=>!TOOLS[id]||TOOLS[id].always||(!TOOLS[id].element&&G.stock[id]);
 function giveTool(id,fromChest=false){
-  if(ownedTools(id)>=TOOL_LIMIT)return false;
-  if(!availableTools(G.selectedTool)&&!activeStone(id))G.selectedTool=id;
+  if(ownedTools(id)>=toolLimit(id))return false;
+  if(!availableTools(G.selectedTool))G.selectedTool=id;
   G.bag[id]=toolCount(id)+1;
-  if(fromChest)G.stock[id]=true;
+  if(fromChest&&!TOOLS[id].element)G.stock[id]=true;
   return true;
 }
 function cycleTool(){
@@ -2820,7 +2802,6 @@ function cycleTool(){
     if(availableTools(id)){G.selectedTool=id;sfx('mode');return}
   }
   if(toolIds.some(id=>G.spentStones[id]))msg('休眠中の召喚石は宿で回復します。');
-  else if(G.spirits.length)msg('精霊は召喚中です。');
   else msg('道具がありません。宝箱や村の店で手に入ります。');
 }
 function spendTool(id){
@@ -2844,11 +2825,10 @@ function cancelTool(){
   if(state==='confirm')state='play';
   $('toolAsk').hidden=true;
   $('bUse').classList.remove('armed');
-  $('useText').textContent='使う';
+  setTxt('useText',G&&activeSpirit(G.selectedTool)?'戻す':'使う');
 }
 function unusable(id){
-  if(activeStone(id))return 'その精霊はすでにいます。';
-  if(!toolCount(id))return 'その道具は持っていません。';
+  if(!ownedTools(id))return 'その道具は持っていません。';
   if(!availableTools(id))return 'この召喚石は休眠中です。宿で回復します。';
   if(id==='medicine'&&G.hp>=maxHP())return 'HPは満タンです。';
   if(id==='ether'&&G.mp>=maxMP())return 'MPは満タンです。';
@@ -2861,18 +2841,20 @@ function useTool(){
   const id=G.selectedTool,tool=TOOLS[id],blocked=unusable(id);
   if(blocked){cancelTool();msg(blocked);return}
   if(id==='medicine'){drinkMedicine(false);return}
+  const spirit=activeSpirit(id);
   if(pendingTool!==id){
     clearMsgPop();dirStack=[];P.tapDir=null;P.dashLeft=0;P.lastDir=null;
     state='confirm';pendingTool=id;
     $('toolAsk').hidden=false;
-    $('askTitle').textContent='「'+tool.n+'」を本当に使いますか？';
-    $('askDetail').textContent=tool.d;
+    $('askTitle').textContent=spirit?tool.n[0]+'の精霊を石に戻しますか？':'「'+tool.n+'」を本当に使いますか？';
+    $('askDetail').textContent=spirit?'HP '+spirit.hp+'/'+spirit.max+' のまま石に戻ります。':tool.d;
     $('bUse').classList.add('armed');
-    $('useText').textContent='決定';
+    setTxt('useText','決定');
     return;
   }
   cancelTool();
-  if(tool.element)summonSpirit(tool.element);
+  if(spirit){returnToStone(spirit);sfx('item');return}
+  if(tool.element)summonSpirit(id);
   spendTool(id);sfx('item');
   if(id==='ether'){G.mp=maxMP();msg('MPを全回復しました。','#9adfff')}
   if(id==='teleport')warp('world',50,30,'up');
@@ -2931,16 +2913,36 @@ function updateTools(dt){
 
 </script>
 <script>
-// 使用中と休眠中の召喚石も、種類ごとに3個の所持枠を使う。
-function summonSpirit(kind){
-  const hp=36+2*grade();
-  G.spirits.push({kind,hp,max:hp,cd:200,meleeCd:0,inv:0,x:P.x*TS+8,y:P.y*TS+8});
+// 石にいる間はHPと攻撃の待ち時間を固定し、再召喚時の位置だけ主人公に合わせる。
+function summonSpirit(id){
+  const kind=TOOLS[id].element,hp=36+2*grade();
+  const stats=G.storedSpirits[id]||{hp,max:hp,cd:200,meleeCd:0,inv:0};
+  G.spirits.push({...stats,kind,x:P.x*TS+8,y:P.y*TS+8});
+  delete G.storedSpirits[id];
   sfx(kind);
 }
 
+function returnToStone(s){
+  const id=stoneIds.find(k=>TOOLS[k].element===s.kind);
+  G.spirits=G.spirits.filter(a=>a!==s);
+  G.bag[id]=1;
+  const {hp,max,cd,meleeCd,inv}=s;
+  if(hp>0){
+    G.storedSpirits[id]={hp,max,cd,meleeCd,inv};
+    msg(TOOLS[id].n+'に戻った。HP '+hp+'/'+max);
+  }else{
+    G.spentStones[id]=1;
+    msg(TOOLS[id].n+'に戻った。宿に泊まると回復します。');
+  }
+}
+
 function restSpirits(){
-  const healed=G.spirits.some(s=>s.hp<s.max)||Object.values(G.spentStones).some(n=>n>0);
+  const healed=G.spirits.some(s=>s.hp<s.max)||stoneIds.some(id=>{
+    const s=G.storedSpirits[id];
+    return G.spentStones[id]||(s&&s.hp<s.max);
+  });
   for(const s of G.spirits)s.hp=s.max;
+  G.storedSpirits={};
   G.spentStones={};
   if(!availableTools(G.selectedTool))G.selectedTool=toolIds.find(availableTools)||G.selectedTool;
   return healed;
@@ -2950,16 +2952,7 @@ function hurtSpirit(s,dmg){
   if(s.hp<=0||s.inv>0)return;
   s.hp=Math.max(0,s.hp-Math.max(1,Math.round(dmg*.65)));s.inv=650;
   puff(s.x,s.y,s.kind==='fire'?'#ffb677':'#c9f9ff');
-  if(s.hp)return;
-  G.spirits=G.spirits.filter(a=>a!==s);
-  const id=toolIds.find(k=>TOOLS[k].element===s.kind);
-  // 旧版では召喚したまま予備を3個買えた。その場合も手持ちの予備は減らさない。
-  if(toolCount(id)<TOOL_LIMIT){
-    G.bag[id]=toolCount(id)+1;
-    G.spentStones[id]=(G.spentStones[id]||0)+1;
-  }
-  if(!availableTools(G.selectedTool))G.selectedTool=id;
-  msg(TOOLS[id].n+'に戻った。宿に泊まると回復します。');
+  if(!s.hp)returnToStone(s);
 }
 
 function spiritIntercept(p){
@@ -3130,75 +3123,116 @@ function drawTools(ox,oy){
 // 南の川沿いと岬。敵のレベルは成長前の強さを表す1〜14の区分。
 {
   const palette={o:'#181729',w:'#fffed9',y:'#ffce57',r:'#e34134',s:'#f9aa6a',l:'#a9ea73',g:'#4da154',d:'#155457',b:'#a36a44',p:'#7644a5',a:'#ca87f5'};
-  SPR.frog=[
-    '................','...ooo....ooo...','..olllo..olllo..','.olwaaloolwaalo.',
-    '.olwoollllwoolo.','..ollggllggllo..','..oglgoggoglgo..','.ogoooooooooogo.',
-    '.oggrrrrrrrrggo.','..oggyyyyyyggo..','.ogdowwwwwwodgo.','olgdoywwwwyodglo',
-    'ogdgoogyygoogdgo','.ooddooooddddoo.','.olgggo..oggglo.','..oooo....oooo..'];
-  SPR.archer=[
-    '......oooo......','.....olgggo.....','....olggggdo....','...olggggggo.oo.',
-    '...ogdooooogobyo','..ogdossssoogobo','..oddowoswooo.oy','...odosssooyooob',
-    '....ooddoogssgyb','...oggyyygooo.oy','..ogogggggdo.obo','..odobbbybooobyo',
-    '...ooggggdo..oo.','....obboobo.....','...oddo.odd.....','...ooo..ooo.....'];
-  SPR.moth=[
-    '.....o....o.....','..oo..o..o..oo..','.oaao.oooo.oaao.','oawwpooyyoopwwao',
-    'oawrpaoggoaprwao','oaprpooyyooprpao','.oaapoggggopaao.','..oppooyyooppo..',
-    '...oopoyyopoo...','..oapooogoopao..','.oawpaoyyoapwao.','.oarpaooaoaprao.',
-    '..opoop..poopo..','..oo........oo..','................','................'];
+  // ドラゴニット。翼を振り下ろして炎を吐く。
+  SPR.dragonet=[
+    '......o...o.....','..oo..oy.oyo....','..oro.osorrroo..','.orrroorrrworo..',
+    '.orsrrosrrowrroo','orrdrorrrrroooso','orodrooryyorooo.','oo.dororyyyow.w.',
+    'o..orrooyyyo....','o.orrroyysyo..oo','.orodroyysyo.oro','orooddrryyrorodo',
+    'oo.oorroorrrdoo.','...oro...oroo...','..orwwo..orwwo..','..oooo...oooo...'];
+  SPR.dragonet2=[
+    '................','......o...o.....','......oy.oyo....','......osorrroo..',
+    '..ooooorrrworo..','.orsrrosrrowrroo','orrdrorrrrroooso','orodrooryyoroow.',
+    'oo.dororyyyow...','o..orrooyyyo....','.orrdroyysyo...o','oroordrryyrororo',
+    'oo.odrroorrddoo.','....oro..oroo...','...orwwo.orwwo..','...oooo..oooo...'];
+  ET.dragonet={n:'ドラゴニット',hp:46,atk:16,def:4,lv:7,spd:660,chase:.4,exp:42,gold:50,spr:'dragonet',
+    pal:{o:'#240d25',r:'#e13231',s:'#ff8154',d:'#8b1835',y:'#ffcd4b',w:'#fffbd5'}};
+
+  // ロックリィ。岩の割れ目に溶岩が光る。
+  SPR.rockDemon=[
+    '..oo........oo..','.olo..oooo..olo.','.oslooassooalso.','.odsslasdslsddo.',
+    '..odsaasdssddo..','.oosdoorroodsoo.','olsooyrooryooslo','ossooddoooddosso',
+    'odssoawowwaossdo','oydlsodrrdoslryo','orosoasryrsosoro','osdo.ossrso.odso',
+    '.oo.olddodlo.oo.','...osso..osso...','..olsdo..odslo..','..oooo....oooo..'];
+  SPR.rockDemon2=SPR.rockDemon.slice();
+  SPR.rockDemon2.splice(9,7,
+    'oydlsodrydoslryo','oyosoasryrsosoyo','osdo.ossyso.odso','.oo.olsdodlo.oo.',
+    '....osdo.osso...','....olso.odslo..','....ooo..ooooo..');
+  ET.rockDemon={n:'ロックリィ',hp:54,atk:19,def:5,lv:8,spd:720,chase:.3,exp:52,gold:65,spr:'rockDemon',
+    pal:{o:'#1d1223',l:'#dedbc2',a:'#b2a59e',s:'#776974',d:'#484057',r:'#ff511a',y:'#fff148',w:'#fff7d3'}};
+
+  // ガルーダの翼は大きく上下させる。
+  SPR.garuda=[
+    'o..............o','owo...oo.o...owo','ocwo.oyyyo..owco','obcwowwwwooowcbo',
+    'owbcoowowoyocbwo','.ocbboowyyyoobo.','oowcboowwyoobwoo','.obcbbywwybbcbo.',
+    '..owboyyryyobwo.','..oboobyybboobo.','...o.oybbyo..o..','....oyyboyyo....',
+    '....oooobooo....','......ocbo......','.....ocbbbo.....','.....oo.ooo.....'];
+  SPR.garuda2=[
+    '................','......oo.o......','.....oyyyo......','....owwwwoo.....',
+    '....oowowoyo....','..oo.oowyyyo.oo.','.owcboowwyoobcwo','owcbbyywwyybbcwo',
+    'ocbbooyyryyoobco','obco.obyybo.ocbo','oco..oybbyo..oco','oo..oyyboyyo..oo',
+    'o...oooobooo...o','......ocbo......','.....ocbbbo.....','.....oo.ooo.....'];
+  ET.garuda={n:'ガルーダ',hp:39,atk:16,def:4,lv:7,spd:415,chase:.65,exp:38,gold:45,spr:'garuda',ghost:1,
+    pal:{o:'#191638',w:'#fffde9',c:'#54e5ff',b:'#3661cd',y:'#ffb923',r:'#e41a38'}};
+
+  // マーマンは三叉槍を掲げて水弾を撃つ。
+  SPR.merman=[
+    '......o.........','.....oyo.....y..','..o.oyro.o.y.y.y','.oyoccccooyy.y.y',
+    '.orgccggggo.yyy.','..ogoyogoyo..y..','.oyggogggdo..b..','..oocwwwdo..obo.',
+    '..ogocccgoooggo.','.ocgoyyyogggobo.','.ogoccrcco...b..','o.oodgggdo...b..',
+    'ogoodggdo....b..','ocgggdgo.....b..','.oddgoo.....obo.','..ooo........o..'];
+  SPR.merman2=[
+    '......o......y..','.....oyo...y.y.y','..o.oyro.o.y.y.y','.oyoccccooy.yyy.',
+    '.orgccggggo..y..','..ogoyogoyo..b..','.oyggogggdo.obo.','..oocwwwdoooggo.',
+    '..ogocccgoggobo.','.ocgoyyyogo..b..','.ogoccrcco...b..',
+    '...odgggdo...b..','.oogdggdo....b..','ogcggdgo....obo.','oodddoo......o..','o.ooo...........'];
+  ET.merman={n:'マーマン',hp:48,atk:20,def:7,lv:9,spd:490,chase:.34,exp:0,gold:0,spr:'merman',
+    pal:{o:'#0c1732',y:'#ffde5c',b:'#b86e32',r:'#ff6043',c:'#8dffef',g:'#0caca2',d:'#1b528a',w:'#ffffff'}};
   SPR.lizard=[
     '.....r..r.......','....orrooro.....','...ogggggggo....','..olllggoowgo...',
     '..olwggooollllo.','..ogggggooooooo.','...oddgggyyyo..w','o.ooogooogoo..ww',
     'googgggyyoogoow.','ggooggoyyooglbo.','ogooggbbbbogob..','.ogdgoggggo.o...',
     '..oooggoogo.....','....oggo.ogo....','...olgo..oggo...','...ooo...oooo...'];
-  for(const id of ['frog','archer','lizard']){
-    const second=SPR[id].slice();
-    if(id==='frog'){
-      second[14]='...olggoolggo...';second[15]='...oooo..oooo...';
-    }else if(id==='archer'){
-      second[14]='..oddo...oddo...';second[15]='..ooo....ooo....';
-    }else{
-      second[14]='....oggo.oggo...';second[15]='....oooo.oooo...';
-    }
-    SPR[id+'2']=second;
-  }
-  SPR.moth2=SPR.moth.map(row=>'...'+row.slice(3,13)+'...');
-  Object.assign(ET,{
-    frog:{n:'大ガエル',hp:46,atk:16,def:4,lv:7,spd:660,chase:.4,exp:42,gold:50,spr:'frog',pal:palette},
-    archer:{n:'山賊の弓兵',hp:54,atk:19,def:5,lv:8,spd:720,chase:.3,exp:52,gold:65,spr:'archer',pal:palette},
-    moth:{n:'毒ガ',hp:39,atk:16,def:4,lv:7,spd:415,chase:.65,exp:38,gold:45,spr:'moth',pal:palette,ghost:1},
-    lizard:{n:'リザードマン',hp:79,atk:23,def:9,lv:10,spd:365,chase:.8,exp:76,gold:103,spr:'lizard',pal:palette}
-  });
+  SPR.lizard2=SPR.lizard.slice();
+  SPR.lizard2.splice(14,2,'....oggo.oggo...','....oooo.oooo...');
+  ET.lizard={n:'リザードマン',hp:79,atk:23,def:9,lv:10,spd:365,chase:.8,exp:76,gold:103,spr:'lizard',pal:palette};
   Object.assign(ENEMY_NOTES,{
-    frog:'川辺で水弾を吐く。弾をよけたら一気に近づく。',
-    archer:'林の向こうから矢を放つ。木を盾にしよう。',
-    moth:'木々をすり抜けて飛ぶ。止まって迎え撃とう。',
-    lizard:'岬に棲む剣士。深追いさせて背後を取ろう。',
+    dragonet:'小さな翼竜。川岸から火球を吐く。',
+    rockDemon:'溶岩を宿す岩の悪魔。二つの岩をまとめて投げる。',
+    garuda:'樹上を飛び、翼から風の刃を放つ。',
+    merman:'三叉槍を掲げると水弾が飛んでくる。横によけて懐へ。',
+    lizard:'岬に棲む剣士。離れると投げ矢を放つ。',
     golem:'石つぶてを投げる石巨人。火は無効、氷で動きを止められる。',
     darkeye:'目を開くと光弾を撃つ。閉じている間は物理無効。',
     sky_knight:'翼で風の刃を二つ飛ばす。近づいて横から攻める。'
   });
-  SPAWN['world:0,5']=[['frog',2]];
-  SPAWN['world:1,5']=[['frog',1],['moth',1]];
-  SPAWN['world:3,5']=[['archer',2],['moth',2]];
-  SPAWN['world:4,5']=[['lizard',2],['archer',1]];
+  SPAWN['world:0,5']=[['dragonet',2]];
+  SPAWN['world:1,5']=[['dragonet',1],['garuda',1]];
+  SPAWN['world:3,5']=[['rockDemon',2],['garuda',2]];
+  SPAWN['world:4,5']=[['lizard',2],['rockDemon',1]];
+  SPAWN['coast:0,0']=[['merman',2]];
+  SPAWN['coast:1,0']=[['merman',3]];
+  SPAWN['lighthouse:1,0']=[['merman',1]];
+  SPAWN['lighthouse:2,0']=[['merman',2]];
+  SPAWN['lighthouse:3,0']=[['merman',1]];
 
-  // 序盤の敵は据え置き。強さに応じて最大でHP+10%、攻撃力+7%。
+  // 序盤と廃教会は従来の補正を維持。長期戦になるボスは通常の敵より緩やかに強化。
   for(const d of Object.values(ET)){
     const ratio=clamp((d.lv-5)/9,0,1);
-    d.hp=Math.round(d.hp*(1+.10*ratio));
-    d.atk=Math.round(d.atk*(1+.07*ratio));
+    if(d.lv<=6||d===ET.vampire||d===ET.skeleton||d.heavy){
+      d.hp=Math.round(d.hp*(1+.10*ratio));
+      d.atk=Math.round(d.atk*(1+.07*ratio));
+      continue;
+    }
+    d.hp=Math.round(d.hp*(d.boss?1.06+.14*ratio:1.10+.30*ratio));
+    d.atk=Math.round(d.atk*(d.boss?1.025+.10*ratio:1.05+.17*ratio));
   }
 }
 const volleys={
   golem:{src:'stone',speed:.082,color:'#b7ab9e',delay:2400},
   darkeye:{src:'eye',speed:.105,color:'#ee78e4',delay:2550},
   sky_knight:{src:'gust',speed:.095,color:'#bafaff',delay:2550,spread:[-.18,.18]},
-  frog:{src:'wave',speed:.071,color:'#75ddff',delay:2450},
-  archer:{src:'arrow',speed:.132,color:'#ffd68d',delay:1970}
+  dragonet:{src:'fire_enemy',speed:.092,color:'#ff7939',delay:2250},
+  rockDemon:{src:'stone',speed:.085,color:'#ff8443',delay:2300,spread:[-.16,.16]},
+  garuda:{src:'gust',speed:.111,color:'#bafaff',delay:2450},
+  merman:{src:'wave',speed:.083,color:'#a9f5ff',delay:2250},
+  lizard:{src:'arrow',speed:.132,color:'#ffd68d',delay:2100},
+  skeleton:{src:'arrow',speed:.12,color:'#fff1d1',delay:2900},
+  gold_armor:{src:'sun',speed:.087,color:'#ffd44d',delay:3100},
+  knight:{src:'dark',speed:.098,color:'#e479ff',delay:2650}
 };
 function rangedAttack(e,dt){
   const v=volleys[e.type];
-  if(!v)return;
+  if(!v||G.map==='church')return;
   e.cd-=dt;
   const distance=Math.hypot(P.x-e.x,P.y-e.y);
   if(e.cd>0||distance<2||distance>10||e.closed)return;
@@ -3282,10 +3316,27 @@ function migrateSplitLevels(g){
     g.exp=Math.floor(g.exp*needExp(g.lv)/previousCost);
   }
 }
+function migrateStonesAndBestiary(g){
+  // 旧版の予備はまとめる。同行中の個体を優先し、全滅した石は宿で再使用可能にする。
+  for(const id of stoneIds){
+    const active=g.spirits.some(s=>s.kind===TOOLS[id].element);
+    const count=g.bag[id]||0;
+    if(active||count||g.stock[id]||g.flags.chests[id]){
+      g.bag[id]=active?0:1;
+      if(!active&&count===(g.spentStones[id]||0))g.spentStones[id]=1;
+      else delete g.spentStones[id];
+    }
+    delete g.stock[id];
+  }
+  for(const [old,id] of Object.entries({frog:'dragonet',moth:'garuda',archer:'rockDemon',crab:'merman'})){
+    if(g.bestiary[old])g.bestiary[id]=g.bestiary[old];
+    delete g.bestiary[old];
+  }
+}
 function readSlot(raw){
   try{
     const {G:g,P:p}=JSON.parse(raw);
-    if(g.edition!=='VALHYDE2'||![1,2,SAVE_VERSION].includes(g.ver)||!g.angels||!g.mill||!g.flags?.chests||
+    if(g.edition!=='VALHYDE2'||![1,2,3,SAVE_VERSION].includes(g.ver)||!g.angels||!g.mill||!g.flags?.chests||
        !g.items||!g.visited||!g.bestiary||!g.flags.burned||
        !Object.hasOwn(JOBS,g.job)||
        !Number.isInteger(g.lv)||g.lv<1||g.lv>(g.ver===1?15:MAXLV)||!(g.hp>0)||
@@ -3293,7 +3344,6 @@ function readSlot(raw){
     if(!Number.isInteger(g.exp)||g.exp<0)return null;
     if(g.ver===1)migrateFirstSave(g,p);
     else if(g.ver===2)migrateSplitLevels(g);
-    g.ver=SAVE_VERSION;
     if(g.exp>=needExp(g.lv))return null;
     if(!Object.hasOwn(SPAWN,roomAt(g.map,p.x,p.y))||!g.bag||!g.stock||
        !Array.isArray(g.spirits)||!Object.hasOwn(TOOLS,g.selectedTool))return null;
@@ -3307,6 +3357,16 @@ function readSlot(raw){
     }
     if(g.spirits.some(s=>!s||!['fire','ice'].includes(s.kind)||!(s.hp>0&&s.hp<=s.max)))return null;
     for(const s of g.spirits)s.meleeCd??=0;
+    g.storedSpirits??={};
+    if(g.ver<4)migrateStonesAndBestiary(g);
+    g.ver=SAVE_VERSION;
+    for(const id of stoneIds){
+      const stored=g.storedSpirits[id],count=g.bag[id]||0;
+      const active=g.spirits.filter(s=>s.kind===TOOLS[id].element);
+      if(active.length+count>1)return null;
+      if(stored&&(count!==1||g.spentStones[id]||!(stored.hp>0&&stored.hp<=stored.max)||
+          ![stored.cd,stored.meleeCd,stored.inv].every(Number.isFinite)))return null;
+    }
     delete g.look;
     return {g,p};
   }catch{return null}
@@ -3731,9 +3791,9 @@ function openChest(x,y){
   const c=CHESTS.find(c=>c.map===G.map&&c.x===x&&c.y===y);
   if(!c||G.flags.chests[c.id])return;
   if(c.spawnFlag&&!G.flags[c.spawnFlag])return;
-  if((TOOLS[c.item]&&ownedTools(c.item)>=TOOL_LIMIT)||(c.item==='key'&&G.keys>=3)){
+  if((TOOLS[c.item]&&ownedTools(c.item)>=toolLimit(c.item))||(c.item==='key'&&G.keys>=3)){
     if(c.hidden){G.flags.revealed[c.id]=1;setT(MAPS[c.map],c.x,c.y,T.CHEST)}
-    P.atkCd=380;sfx('tink');msg(ITEMS[c.item].n+'は3個まで。宝箱に残しました。','#fde047');return;
+    P.atkCd=380;sfx('tink');msg(ITEMS[c.item].n+'は'+toolLimit(c.item)+'個まで。宝箱に残しました。','#fde047');return;
   }
   if(c.locked){
     if(G.keys<=0){
@@ -3764,6 +3824,15 @@ function openChest(x,y){
   const isGem=c.item.startsWith('gem_')||c.item==='sky_key'||c.item==='sky_armor'||c.item==='dragon_ring'||c.item==='hero_crown';
   puff(x*TS+8,y*TS+8,isGem?'#38bdf8':'#ffe066');
   sfx(isGem?'gem':'item');
+  if(c.item==='light_sword'){
+    G.spell='beam';
+    msg('光の剣！「魔法」でビーム発射（MP不要）。「魔法切替」で再選択。','#ffe066');
+    return;
+  }
+  if(TOOLS[c.item]?.element){
+    msg(ITEMS[c.item].n+'！ もう一度使うと精霊が石に戻る。','#ffe066');
+    return;
+  }
   const restock=TOOLS[c.item]&&!TOOLS[c.item].always;
   msg(ITEMS[c.item].n+(restock?'　村の店に入荷！':''),isGem?'#7dd3fc':'#ffe066');
 }
@@ -4067,6 +4136,11 @@ function enemyHit(e){
 const unlockedSpells=()=>SPELLS.filter(s=>G.lv>=s.lv&&(!s.req||G.items[s.req]));
 const currentSpell=()=>{const u=unlockedSpells();if(!u.length)return null;return u.find(s=>s.id===G.spell)||u[0]};
 
+function selectBeam(){
+  if(state!=='play'||!G.items.light_sword)return;
+  G.spell='beam';sfx('mode');
+  msg('光の剣　「魔法」でビーム発射（MP不要）','#ffe066');
+}
 function cycleSpell(){
   const u=unlockedSpells();
   if(!u.length){msg('まだ魔法を覚えていない (LV3で「FIRE」を習得)','#bbb');return}
@@ -4601,7 +4675,6 @@ function updateMadDragon(e,dt){
 
 function specialAI(e,dt){
   if(e.stun>0||e.freeze>0)return;
-  if(e.type==='crab')updateCrab(e,dt);
   rangedAttack(e,dt);
   if(e.heads){updateMadDragon(e,dt);return}
   if(e.d.flee){
@@ -4817,6 +4890,11 @@ function bindInput() {
   $('bSelect').onclick=()=>{if(state==='play')cycleTool()};
   $('bUse').onclick=useTool;
   $('bBag').onclick=()=>{if(state==='play')openBag();else if(state==='bag')closeBag()};
+  $('items').onclick=e=>{
+    if(e.target.id!=='beamSelect')return;
+    if(state==='confirm')cancelTool();
+    else selectBeam();
+  };
   $('bCast').onclick=()=>{if(state==='play')castSpell()};
   $('bCycle').onclick=()=>{if(state==='play')cycleSpell()};
   $('bBest').onclick=()=>{if(state==='play')openBestiary();else if(state==='bestiary')closeBestiary()};
@@ -4925,10 +5003,11 @@ function closeShop(){
   state='play';hideOverlay();
 }
 function toolStatus(id){
-  let text=Math.min(ownedTools(id),TOOL_LIMIT)+'/'+TOOL_LIMIT;
-  if(activeStone(id))text+='　<span class="stoneActive">召喚中</span>';
-  if(G.spentStones[id])text+='　<span class="stoneRest">休眠 '+G.spentStones[id]+'</span>';
-  return text;
+  const active=activeSpirit(id),stored=G.storedSpirits[id];
+  if(active)return '<span class="stoneActive">召喚中　HP '+active.hp+'/'+active.max+'</span>';
+  if(stored)return '石の中　HP '+stored.hp+'/'+stored.max;
+  if(G.spentStones[id])return '<span class="stoneRest">休眠中　宿で回復</span>';
+  return ownedTools(id)+'/'+toolLimit(id);
 }
 function renderShop(){
   const scroll=ov.querySelector('.shop-list')?.scrollTop||0;
@@ -5026,13 +5105,15 @@ function hud(){
   icon.hidden=!held;
   if(held&&icon.dataset.id!==G.selectedTool){icon.dataset.id=G.selectedTool;icon.src=toolIcons[G.selectedTool]}
   setTxt('allies',G.spirits.map(s=>(s.kind==='fire'?'火':'氷')+' HP'+s.hp).join('　'));
-  const empty=activeStone(G.selectedTool)?'召喚中':
-    G.spentStones[G.selectedTool]?TOOLS[G.selectedTool].n+' 休眠中':'道具なし';
-  setTxt('selectedTool',held?TOOLS[G.selectedTool].n+' ×'+held:empty);
+  const id=G.selectedTool,active=activeSpirit(id),stored=G.storedSpirits[id];
+  const status=active?' 召喚中':stored?' HP'+stored.hp:G.spentStones[id]?' 休眠中':TOOLS[id].element?'':' ×'+held;
+  setTxt('selectedTool',ownedTools(id)?TOOLS[id].n+status:'道具なし');
+  if(state!=='confirm')setTxt('useText',active?'戻す':'使う');
   const barrier=G.barrierMs?'バリア '+Math.ceil(G.barrierMs/1000)+'秒':'';
   const wind=G.windMs?'風 '+Math.ceil(G.windMs/1000)+'秒':'';
   setTxt('buff',[barrier,wind].filter(Boolean).join(' '));
   const sp=currentSpell(),sEl=$('spell');
+  setTxt('castText',sp?.id==='beam'?'魔法・ビーム':'魔法');
   if(sp){setTxt('spell',`${sp.n}(${sp.mp})`);sEl.style.color=sp.col}else{setTxt('spell','魔法なし');sEl.style.color='#666'}
   let locTxt=G.map==='world'?LOCNAME[screenKey()]||'':MAP_TITLE[G.map]||'ダンジョン';
   if(G.map==='tower')locTxt=`天空の塔 ${cur.sx+1}F`;
@@ -5047,7 +5128,8 @@ function hud(){
   const shK=G.items.shield?'shield':'iron_shield';
   const showKeys=[swordK,shK,'sky_armor','sun_amulet','dragon_ring','hero_crown','warrior_stone','lamp','cross','ruby','bracer','magic_ring','sky_key','tome_flash'];
   setHTML('items',
-    showKeys.map(k=>`<span class="chip ${G.items[k]?'on':''}" title="${ITEMS[k].d}">${ITEMS[k].n}</span>`).join('')+
+    showKeys.map(k=>k==='light_sword'?'<button class="chip on" id="beamSelect">光の剣 → 魔法 BEAM</button>':
+      `<span class="chip ${G.items[k]?'on':''}" title="${ITEMS[k].d}">${ITEMS[k].n}</span>`).join('')+
     (G.keys?'<span class="chip on">鍵×'+G.keys+'</span>':'')+
     (toolCount('medicine')?'<span class="chip on">薬×'+toolCount('medicine')+'</span>':'')
   );
@@ -5095,17 +5177,19 @@ function closeBag(){
 }
 function openBag(){
   state='bag';dirStack=[];P.tapDir=null;clearMsgPop();
-  const rows=toolIds.filter(inStock).map(id=>{
+  const rows=toolIds.filter(id=>inStock(id)||ownedTools(id)).map(id=>{
     const count=availableTools(id),tool=TOOLS[id];
     const status=tool.element&&ownedTools(id)?' stoneHeld':'';
     return '<button class="bagItem'+status+'" data-tool="'+id+'" '+(count?'':'disabled')+'>'+
       toolIcon(id)+'<span><b>'+tool.n+'　'+toolStatus(id)+'</b><small>'+tool.d+'</small></span></button>';
   });
+  if(G.items.light_sword)rows.unshift('<button id="bagBeam" class="bagItem"><span><b>光の剣　BEAM（MP 0）</b><small>選ぶと「魔法」でビーム発射。「魔法切替」でも選べます。</small></span></button>');
   showOverlay('<div class="shop-box"><div class="shop-head"><span>持ち物　'+JOBS[G.job][0]+'</span>'+
     (G.job==='scout'?'<label><input id="dashToggle" type="checkbox" '+(G.dash?'checked':'')+'>ダッシュ</label>':'')+
-    '</div><div class="shop-list">'+rows.join('')+'</div><div class="bagFoot">選んでから「使う」で発動'+
+    '</div><div class="shop-list">'+rows.join('')+'</div><div class="bagFoot">道具は「使う」で発動'+
     '<button class="gbtn ov-btn" id="closeBag">戻る</button></div></div>');
   $('closeBag').onclick=closeBag;
+  if($('bagBeam'))$('bagBeam').onclick=()=>{closeBag();selectBeam()};
   if($('dashToggle'))$('dashToggle').onchange=e=>{G.dash=e.target.checked;P.lastDir=null;P.dashLeft=0};
   ov.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{
     G.selectedTool=b.dataset.tool;closeBag();sfx('mode');
@@ -5258,7 +5342,7 @@ function drawCharacters(ox, oy, frame) {
     }
     let fi=im.f.length>1?(Math.floor(now/(e.enraged?180:320)+e.id)%2):0;
     if(e.d.blink)fi=e.closed?1:0;
-    if(e.type==="crab")fi=e.cd<520?1:0;
+    if(e.type==='merman')fi=e.cd<520?1:0;
     let bob=im.f.length>1?0:(Math.floor(now/300+e.id)%2);
     if(e.d.charger){
       drawChargeCue(e,ox,oy);
@@ -5688,7 +5772,7 @@ function showTitle(){
 
 </script>
 <script>
-// 企画書の再会シーン。最後の抱擁で止め、画面内に文字を重ねない。
+// 魔竜が消え、牢が開き、向かい合った二人の間にハートが浮かぶ。
 let endT=0;
 function startEnding(){
   state='win';endT=0;dirStack=[];enemies=[];projs=[];fx=[];
@@ -5726,30 +5810,20 @@ function player(x,y,k,rear=0,step=0){
  ctx.drawImage((rear?hero.up:hero.down)[step],R(x)-k*8,R(y)-k*16,k*16,k*16);
 }
 function girl(x,y,k,step=0){sprite(assets.princess[step],x-k*8,y-k*16,k)}
-const girlSide=['.....o.oo.o.....','.....oyryyo.....','....ooyyyyoo....','...ohhllhhHho...','..ohsssssshHho..','..osesessshHho..','..ossssssshHho..','...oSsssShhHho..','....oywppphhHo..','...owppppphhHo..','...osspPpphHHo..','....oppPpppHo...','...oppwPppppo...','..oppwwppppppo..','..oPPyyPPPPPPo..','...oooooooooo...'];
+const girlSide=['.....o.oo.o.....','.....oyryyo.....','....ooyyyyoo....','...ohhllhhHho...','..ohsssssshHho..','..osssessshHho..','..ossssssshHho..','...oSsssShhHho..','....oywppphhHo..','...owppppphhHo..','...osspPpphHHo..','....oppPpppHo...','...oppwPppppo...','..oppwwppppppo..','..oPPyyPPPPPPo..','...oooooooooo...'];
+const heart=[[
+ '.oo...oo.','oppo.oppo','owpppppro','oppppprro','.opppbro.','..oprro..','...oro...','....o....'
+],{o:'#670e40',w:'#fffced',p:'#ff6294',r:'#f31b54',b:'#ff3867'}];
 function reunite(t){
- const left=hero.pal,right=assets.princess[0][1];
- const meet=ease((t-3.36)/.95);
- const x=R(144+7*meet),u=R(182-13*meet),y=136;
- const g=girlSide.slice();
- if(meet>.6)g[5]='..ossseesshHho..';
- sprite([g,right],u-16,y+(meet<.85?0:-2),2);
- ctx.drawImage(meet>.6?hero.hug:hero.side[0],x-16,y,32,32);
- // 体を寄せてから、肘と手首の角度を変えて短い腕を回す。
- if(t<3.83)return;
- function arm(ax,ay,dir,tuck,p,cloth,cuff){
-  const a=.55+.48*tuck,b=1.45+.59*tuck;
-  const bx=ax+dir*R(5*sin(a)),by=ay+R(5*cos(a));
-  const ex=bx+dir*R(6*sin(b)),ey=by+R(6*cos(b));
-  for(const [d,col] of [[6,p.o],[4,cloth]]){
-   line(ax-d/2,ay-d/2,bx-d/2,by-d/2,col,d);
-   line(bx-d/2,by-d/2,ex-d/2,ey-d/2,col,d)
-  }
-  box(bx-2,by-2,4,1,cuff);
-  box(ex-2,ey-2,4,4,p.s);
- }
- arm(u-3,y+18,-1,ease((t-3.83)/.51),right,right.p,right.w);
- arm(x+2,y+22,1,ease((t-3.83)/.63),left,left.b,left.a);
+ const walk=ease((t-3.36)/.54);
+ ctx.drawImage(hero.side[0],128,136,32,32);
+ sprite([girlSide,assets.princess[0][1]],166-6*walk,136,2);
+ const rise=ease((t-3.95)/1.25);
+ if(!rise)return;
+ const k=rise<.64?1:2;
+ const y=142-21*rise+sin((t-5.2)*5);
+ glow(160,y+5,15*rise,'#ff67966e');
+ sprite(heart,160-4.5*k,y,k);
 }
 
 function hall(t){
