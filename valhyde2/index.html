@@ -329,7 +329,7 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
       <li>道具選択（Z・Space）で持っている道具を順送り。持ち物（J）からも選べます。使う（X）で使用。HP用の薬だけは即使用、ほかはもう一度押して決定。別のボタンで取り消せます。</li>
       <li>薬はHPを1/3回復し、HPが0のときも自動使用。魔法の薬はMPを全回復。各3個まで。ほかの道具は宝箱で見つけると村の店に並びます。</li>
       <li>魔法は V で選び、C で発動。光の剣を取るとBEAMも選べます。斥候は同方向を素早く2回押すとダッシュ。持ち物でオン・オフできます。</li>
-      <li>野外で立ち止まると回復。村の長老に触れるとヒントが聞けます。</li>
+      <li>レベルアップではHP・MPは回復しません。野外で立ち止まるとHPが自然回復します。村の長老に触れるとヒントが聞けます。</li>
       <li>H でヒント、B で図鑑、M で音、K でセーブ、L でロード。宿と城の泉でも自動保存。</li>
       <li>天使4人で城への橋が開く。宝石3個で魔竜の結界が消える。</li>
     </ul>
@@ -383,7 +383,7 @@ const ITEMS={
   bracer:{n:'力の腕輪',d:'攻撃力+4'},
   magic_ring:{n:'魔力の指輪',d:'最大MP+16・MP回復2倍'},
   sky_key:{n:'天空の鍵',d:'天空の塔の古の封印を解く鍵'},
-  tome_flash:{n:'雷光の書',d:'LV28以上で貫通魔法「LIGHTNING」を解放'},
+  tome_flash:{n:'雷光の書',d:'LV10以上で貫通魔法「LIGHTNING」を解放'},
   key:{n:'魔法の鍵',d:'施錠宝箱を開ける (消耗品)'},
   gem_blue:{n:'青い宝石',d:'3つの宝石の1つ (魔竜の結界を破る)'},
   gem_yellow:{n:'黄色い宝石',d:'3つの宝石の1つ (魔竜の結界を破る)'},
@@ -399,12 +399,12 @@ const SHOP_ITEMS=[
 ];
 
 const SPELLS=[
-  {id:'fire',     n:'FIRE',     lv:7,  mp:8,  col:'#fb923c', d:'前方へ火球。枯れ木を燃やす (炎を吐く敵・ゴーレムには無効)'},
-  {id:'search',   n:'SEARCH',   lv:10,  mp:6,  col:'#fde047', d:'6秒間、隠し宝箱・本物の宝箱・枯れ木・人面岩・潜伏敵を光らせる'},
-  {id:'ice',      n:'ICE',      lv:13,  mp:10, col:'#7dd3fc', d:'氷弾。命中した敵を少し凍結させる (ゴーレムには凍結のみ)'},
-  {id:'ghost',    n:'GHOST',    lv:19,  mp:12, col:'#e0f2fe', d:'最も近い敵を自動追尾する幽霊を放つ (壁通過・ボスには無効)'},
-  {id:'turn',     n:'TURN',     lv:22,  mp:8,  col:'#67e8f9', d:'周囲の敵を反転・ひるませ背後を取りやすくする (大型ボスには無効)'},
-  {id:'lightning',n:'LIGHTNING',lv:28, mp:12, req:'tome_flash', col:'#fef08a', d:'唱えた瞬間に届く敵貫通のイナズマ (枯れ木も焼く・壁で止まる・要:雷光の書・LV28)'},
+  {id:'fire',     n:'FIRE',     lv:3,  mp:8,  col:'#fb923c', d:'前方へ火球。枯れ木を燃やす (炎を吐く敵・ゴーレムには無効)'},
+  {id:'search',   n:'SEARCH',   lv:4,  mp:6,  col:'#fde047', d:'6秒間、隠し宝箱・本物の宝箱・枯れ木・人面岩・潜伏敵を光らせる'},
+  {id:'ice',      n:'ICE',      lv:5,  mp:10, col:'#7dd3fc', d:'氷弾。命中した敵を少し凍結させる (ゴーレムには凍結のみ)'},
+  {id:'ghost',    n:'GHOST',    lv:7,  mp:12, col:'#e0f2fe', d:'最も近い敵を自動追尾する幽霊を放つ (壁通過・ボスには無効)'},
+  {id:'turn',     n:'TURN',     lv:8,  mp:8,  col:'#67e8f9', d:'周囲の敵を反転・ひるませ背後を取りやすくする (大型ボスには無効)'},
+  {id:'lightning',n:'LIGHTNING',lv:10, mp:12, req:'tome_flash', col:'#fef08a', d:'唱えた瞬間に届く敵貫通のイナズマ (枯れ木も焼く・壁で止まる・要:雷光の書・LV10)'},
   {id:'beam',n:'BEAM',lv:1,mp:0,req:'light_sword',col:'#facc15',d:'光の剣のビーム'},
 ];
 
@@ -442,7 +442,7 @@ const ET={
 };
 
 const ENEMY_NOTES={
-  slime:'草原の魔物。LV13以上で倒すと怒ってローパーに変身することも',
+  slime:'草原の魔物。LV5以上で倒すと怒ってローパーに変身することも',
   bslime:'少し硬い青いスライム。背後攻撃の練習に最適',
   bat:'廃教会や森を飛び回る吸血コウモリ。壁を越えて迫る',
   wasp:'揺れる蜂の木から飛び出す超高速の毒蜂',
@@ -1295,9 +1295,10 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 const hasAllGems=()=>Boolean(G.items.gem_blue&&G.items.gem_yellow&&G.items.gem_red);
 
+const SAVE_VERSION=3;
 function newState(){
   return{
-    ver:2,edition:'VALHYDE2',map:'world',x:30,y:30,dir:'down',lv:1,exp:0,hp:30,mp:10,gold:0,
+    ver:SAVE_VERSION,edition:'VALHYDE2',map:'world',x:30,y:30,dir:'down',lv:1,exp:0,hp:30,mp:10,gold:0,
     spell:'fire',
     items:{
       sword:0,steel_sword:0,light_sword:0,
@@ -3152,7 +3153,7 @@ function getSave(){
   try{return localStorage.getItem(SAVE_KEY)}catch{return null}
 }
 // 更新前の川マップは、同じ区画の道沿いに移す。小屋前は座標を維持。
-function migrateSave(g,p){
+function migrateFirstSave(g,p){
   if(g.map==='river'){
     if(p.x<20){
       // 旧東出口は現在の道より1マス北にあった。
@@ -3167,23 +3168,37 @@ function migrateSave(g,p){
     if(g.visited[k])g.visited['world:'+(2-i)+',5']=1;
     delete g.visited[k];
   }
-  g.lv=1+(g.lv-1)*3;
-  while(g.lv<MAXLV&&g.exp>=needExp(g.lv)){
-    g.exp-=needExp(g.lv);g.lv++;
-  }
   g.bag={medicine:Math.min(3,g.med||0)};g.stock={};g.selectedTool='medicine';
-  g.barrierMs=0;g.windMs=0;g.spirits=[];g.ver=2;
+  g.barrierMs=0;g.windMs=0;g.spirits=[];
   delete g.med;delete g.mode;delete g.spellBook;
+}
+// 分割版（ver 2）は旧1レベルを3つに分けていた。取得した能力値と
+// 途中の経験値を引き継ぐ。LV43以降は能力の伸び1回につき1レベル。
+function migrateSplitLevels(g){
+  const steps=g.lv-1,rank=1+Math.floor(steps/3),part=steps%3;
+  const total=expForGrade(rank),spent=Math.floor(total*part/3);
+  if(rank<ORIGINAL_CAP){
+    g.lv=rank;
+    g.exp+=spent;
+  }else{
+    const previousCost=Math.floor(total*(part+1)/3)-spent;
+    g.lv=ORIGINAL_CAP+steps-(ORIGINAL_CAP-1)*3;
+    g.exp=Math.floor(g.exp*needExp(g.lv)/previousCost);
+  }
 }
 function readSlot(raw){
   try{
     const {G:g,P:p}=JSON.parse(raw);
-    if(g.edition!=='VALHYDE2'||![1,2].includes(g.ver)||!g.angels||!g.mill||!g.flags?.chests||
+    if(g.edition!=='VALHYDE2'||![1,2,SAVE_VERSION].includes(g.ver)||!g.angels||!g.mill||!g.flags?.chests||
        !g.items||!g.visited||!g.bestiary||!g.flags.burned||
        !Object.hasOwn(JOBS,g.job)||
        !Number.isInteger(g.lv)||g.lv<1||g.lv>(g.ver===1?15:MAXLV)||!(g.hp>0)||
        !Number.isInteger(p.x)||!Number.isInteger(p.y)||!Object.hasOwn(DIRV,p.dir))return null;
-    if(g.ver===1)migrateSave(g,p);
+    if(!Number.isInteger(g.exp)||g.exp<0)return null;
+    if(g.ver===1)migrateFirstSave(g,p);
+    else if(g.ver===2)migrateSplitLevels(g);
+    g.ver=SAVE_VERSION;
+    if(g.exp>=needExp(g.lv))return null;
     if(!Object.hasOwn(SPAWN,roomAt(g.map,p.x,p.y))||!g.bag||!g.stock||
        !Array.isArray(g.spirits)||!Object.hasOwn(TOOLS,g.selectedTool))return null;
     for(const id of toolIds){
@@ -3342,17 +3357,25 @@ function warp(map,x,y,dir){G.map=map;resetPlayer(x,y,dir||P.dir);P.lastAct=now;s
 // 主人公の能力値・成長・移動・自然回復。
 let regenAcc = 0, mpAcc = 0;
 
-// 旧1段階の成長量と必要経験値を3段階に分配。旧LV15相当から先にも成長できる。
-const grade=()=>1+Math.floor((G.lv-1)/3);
-const maxHP=()=>30+(G.lv-1)*4+(G.items.ruby?25:0)+(G.items.dragon_ring?35:0);
-const maxMP=()=>10+Math.round((G.lv-1)*4/3)+(G.items.magic_ring?16:0)+(G.items.hero_crown?10:0);
-const pAtk=()=>3+Math.round((G.lv-1)*2/3)+(G.items.light_sword?11:G.items.steel_sword?9:G.items.sword?6:0)+(G.items.bracer?4:0)+(G.items.dragon_ring?3:0)+(G.items.hero_crown?5:0);
-const pDef=()=>grade()-1+(G.barrierMs>0?10:0)+(G.items.shield?6:G.items.iron_shield?3:0)+(G.items.sun_amulet?2:0)+(G.items.sky_armor?5:0)+(G.items.hero_crown?3:0);
-function needExp(lv){
-  const tier=1+Math.floor((lv-1)/3),i=(lv-1)%3;
-  const total=Math.floor(6*Math.pow(tier,1.6));
-  return Math.floor(total*(i+1)/3)-Math.floor(total*i/3);
+// LV15までの必要経験値と弱敵補正は、上限が15だった版と同じ。
+// その後は3レベルで従来の1レベル分の能力が上がる。
+const ORIGINAL_CAP=15;
+const grade=(lv=G.lv)=>lv<=ORIGINAL_CAP?lv:ORIGINAL_CAP+Math.floor((lv-ORIGINAL_CAP)/3);
+const expForGrade=n=>Math.floor(6*Math.pow(n,1.6));
+const needExp=lv=>expForGrade(grade(lv));
+
+// 旧版のLV2に届くまでの6EXPなら、2・4・6EXPで能力値が少しずつ伸びる。
+// 経験値バーが満ちたときだけレベルアップし、現在のHP・MPは変えない。
+function growthSteps(){
+  if(G.lv>=ORIGINAL_CAP)return (ORIGINAL_CAP-1)*3+(G.lv-ORIGINAL_CAP);
+  const total=needExp(G.lv);
+  const partial=G.exp>=Math.floor(total*2/3)?2:G.exp>=Math.floor(total/3)?1:0;
+  return (G.lv-1)*3+partial;
 }
+const maxHP=()=>30+growthSteps()*4+(G.items.ruby?25:0)+(G.items.dragon_ring?35:0);
+const maxMP=()=>10+Math.round(growthSteps()*4/3)+(G.items.magic_ring?16:0)+(G.items.hero_crown?10:0);
+const pAtk=()=>3+Math.round(growthSteps()*2/3)+(G.items.light_sword?11:G.items.steel_sword?9:G.items.sword?6:0)+(G.items.bracer?4:0)+(G.items.dragon_ring?3:0)+(G.items.hero_crown?5:0);
+const pDef=()=>grade()-1+(G.barrierMs>0?10:0)+(G.items.shield?6:G.items.iron_shield?3:0)+(G.items.sun_amulet?2:0)+(G.items.sky_armor?5:0)+(G.items.hero_crown?3:0);
 
 function resetPlayer(x,y,dir){
   P={x,y,fx:x,fy:y,t:1,moving:false,dir:dir||'down',anim:0,inv:0,atkCd:0,shootCd:0,atkAnim:0,lastAct:0,lastHurt:0};
@@ -3361,12 +3384,12 @@ function resetPlayer(x,y,dir){
 function playerPix(){return[lerp(P.fx,P.x,P.t)*TS,lerp(P.fy,P.y,P.t)*TS]}
 
 function gainExp(base,elv){
+  if(G.lv>=MAXLV)return;
   let x=base;
   if(elv<grade()-2){x=Math.floor(x/4);if(!G.flags.toldExp){msg('(弱い敵からはほとんど経験値を得られない)','#bbb');G.flags.toldExp=1}}
-  if(G.lv>=MAXLV)return;
   G.exp+=x;
   while(G.lv<MAXLV&&G.exp>=needExp(G.lv)){
-    G.exp-=needExp(G.lv);G.lv++;G.hp=maxHP();G.mp=maxMP();
+    G.exp-=needExp(G.lv);G.lv++;
     msg(`レベルアップ! LV${G.lv} になった!`,'#ffe066');sfx('level');
     for(const sp of SPELLS){
       if(sp.id!=='beam'&&sp.lv===G.lv&&(!sp.req||G.items[sp.req])){
@@ -3633,8 +3656,8 @@ function openChest(x,y){
   if(c.item==='dragon_ring')G.hp+=35;
   if(c.item==='magic_ring'||c.item==='hero_crown')G.mp=maxMP();
   if(c.item==='tome_flash'){
-    if(G.lv>=28){G.spell='lightning';msg('雷光の書を読み解いた! 貫通魔法「LIGHTNING」が使えるようになった!','#fef08a')}
-    else msg('雷光の書を手に入れた! LV28以上になると貫通魔法「LIGHTNING」が使える!','#fef08a');
+    if(G.lv>=10){G.spell='lightning';msg('雷光の書を読み解いた! 貫通魔法「LIGHTNING」が使えるようになった!','#fef08a')}
+    else msg('雷光の書を手に入れた! LV10以上になると貫通魔法「LIGHTNING」が使える!','#fef08a');
   }
   const isGem=c.item.startsWith('gem_')||c.item==='sky_key'||c.item==='sky_armor'||c.item==='dragon_ring'||c.item==='hero_crown';
   puff(x*TS+8,y*TS+8,isGem?'#38bdf8':'#ffe066');
@@ -3944,7 +3967,7 @@ const currentSpell=()=>{const u=unlockedSpells();if(!u.length)return null;return
 
 function cycleSpell(){
   const u=unlockedSpells();
-  if(!u.length){msg('まだ魔法を覚えていない (LV7で「FIRE」を習得)','#bbb');return}
+  if(!u.length){msg('まだ魔法を覚えていない (LV3で「FIRE」を習得)','#bbb');return}
   const idx=u.findIndex(s=>s.id===G.spell);
   const nxt=u[(idx+1)%u.length];
   G.spell=nxt.id;sfx('mode');
@@ -3952,7 +3975,7 @@ function cycleSpell(){
 
 function castSpell(){
   const sp=currentSpell();
-  if(!sp){msg('まだ魔法を覚えていない (LV7で「FIRE」を習得)','#bbb');return}
+  if(!sp){msg('まだ魔法を覚えていない (LV3で「FIRE」を習得)','#bbb');return}
   if(sp.id==='beam')return fireRanged();
   if(G.mp<sp.mp){sfx('tink');msg(`MPが足りない! (${sp.n} には MP${sp.mp} 必要)`,'#ff8a8a');return}
   G.mp-=sp.mp;P.lastAct=now;
