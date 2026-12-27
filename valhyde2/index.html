@@ -161,10 +161,11 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
 .wrap:has(.title-mode),.finale .wrap{padding-top:clamp(10px,12svh,110px)}
 #endMenu{text-align:center;padding:14px 0}
 #valhallaNote{margin:0 auto 16px;max-width:33em;padding:0 9px;font-size:clamp(13px,3.7vw,16px);line-height:1.75;color:#d9edff;text-wrap:pretty}
-#valhallaNote strong{display:block;margin-bottom:.35em;color:#ffe59b}
+#valhallaNote span{display:inline-block}
+#valhallaNote strong{display:block;margin:.4em 0 .6em;color:#ffe59b;font-size:1.28em;line-height:1.3;letter-spacing:.1em}
 @media (orientation:landscape) and (max-height:540px){
   .finale .wrap:has(#endMenu:not([hidden]) #valhallaNote:not([hidden])){max-width:min(100%,calc(100svh + 240px));display:grid;grid-template-columns:minmax(0,1fr) 228px;align-items:center;gap:8px}
-  #valhallaNote{font-size:13px;text-align:left}
+  #valhallaNote{font-size:13px;line-height:1.55}
   #endMenu .tbtn{margin-block:3px}
 }
 .help summary{padding:6px}
@@ -286,7 +287,8 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
   </div>
 
   <div id="endMenu" hidden>
-    <p id="valhallaNote" hidden><strong>バルキリーの力を借りすぎましたね。</strong>
+    <p id="valhallaNote" hidden>あなたは、バルキリーと<span>Valhallaに旅立ってしまいました。</span>
+      <strong class="pix">VALHYDE BAD END</strong>
       次は、バルキリーが削る分を魔竜の最大HPの半分未満に抑えて挑戦してみましょう。</p>
     <button id="replay" class="tbtn">もう一度見る</button>
     <button id="backTitle" class="tbtn">タイトルへ</button>
