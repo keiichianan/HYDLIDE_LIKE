@@ -903,7 +903,7 @@ const SIGNS=[
   {map:'world',    x:47,y:7, text:'「天空の塔」── 古の封印を解くには「天空の鍵」が必要。鍵はローパーの森の『幻の表裏迷宮』にあるという。'},
   {map:'world',    x:4, y:14,text:'「幻の表裏迷宮」── 水晶スイッチで表裏の壁が反転する。人面岩は正面から押せるぞ。'},
   {map:'world',    x:76,y:18,text:'城のウィザードを倒すと、水が引いて東の砂浜に渡れる。'},
-  {map:'world',    x:42,y:31,text:'← 西: 始まりの草原・古い墓地 ／ 東: 東の草原・廃教会 →'},
+  {map:'world',    x:42,y:31,text:'← ローパーの森（草原で北へ）　廃教会 →'},
   {map:'world',    x:68,y:41,text:'「砂漠への地下連絡道」── 岩山に囲まれた西の砂漠へ通じる。黄金と白銀の騎士に注意。'},
   {map:'labyrinth',x:23,y:5, text:'「七つの宝箱の試練」── 本物はたったひとつ! 偽物には亡霊が潜む。「ヒント」で見破れ!'},
   {map:'tower',    x:45,y:3, text:'「天空の昇降機」── 上の水晶を起動すれば、1Fと3Fを瞬時に行き来できる!'},
@@ -1022,7 +1022,9 @@ function buildWorld(){
   rect(m,1,24,19,35,T.GRASS);outline(m,2,25,17,34,T.TREE);
   setT(m,17,29,T.GRASS);setT(m,17,30,T.GRASS);setT(m,9,25,T.GRASS);setT(m,10,25,T.GRASS);
   for(const gx of [5,7,12,14])for(const gy of [27,29,32])setT(m,gx,gy,T.GRAVE);
-  rect(m,27,27,33,33,T.GRASS);path(m,[[30,30],[41,30]],T.SAND);
+  rect(m,27,27,33,33,T.GRASS);
+  // 村の西口から始まりの草原、北の草原を経て、十字架の宝箱の手前まで。
+  path(m,[[40,30],[30,30],[30,18],[15,18],[15,15]],T.SAND);
   rect(m,40,24,59,35,T.GRASS);
   outline(m,41,25,58,34,T.TREE);
   setT(m,41,29,T.SAND);setT(m,41,30,T.SAND);
@@ -2570,7 +2572,17 @@ function adventureHint(){
   if(G.map==='church'&&G.items.cross&&!G.items.lamp)return f.vampireDead?'祭壇の右の宝箱にランプ。':'東の祭壇でヴァンパイアを倒す。';
   if(G.map==='tunnel'&&G.items.lamp)return a.ruins?'右下の階段で東へ戻れる。':'左上の階段が西の砂漠に通じている。';
   if(key==='world:2,4'&&!f.wizardDead)return '障壁は火球や雷を3回受けると消える。';
-  if(!G.items.cross)return '草原の北西、ローパーの森の右上に十字架。村は草原の東。';
+  if(key==='world:2,2'&&!G.items.lamp){
+    if(!G.items.cross)return '西の道をたどれば、ローパーの森に着くぞ。森の右上の宝箱に十字架があるはずじゃ。';
+    if(!f.vampireDead)return '次は東の道をたどって廃教会へ行くのじゃ。十字架があれば、奥のヴァンパイアを倒せるぞ。';
+    return '廃教会の祭壇の右にある宝箱から、永遠のランプを取ってくるのじゃ。';
+  }
+  if(!G.items.cross){
+    if(key==='world:1,2')return '道を北へ進み、西へ曲がるとローパーの森。東へ進むと村。';
+    if(key==='world:1,1')return '西へ続く道をたどるとローパーの森。';
+    if(key==='world:0,1')return '道の先、森の右上の宝箱に十字架。';
+    return '草原の北西、ローパーの森の右上に十字架。村は草原の東。';
+  }
   if(!G.items.lamp)return '村から東に進み、廃教会の奥で永遠のランプを取ろう。';
   if(!a.ruins){
     if(key==='world:0,4')return f.treantDead?'羽の壁の奥へ。':'遺跡の中央、金色に光る木を攻撃。';
