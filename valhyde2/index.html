@@ -301,7 +301,6 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
 .shop-box .shop-buy{touch-action:pan-y}
 #bSelect,#bUse{color:#ffe5a0;border-color:#987640;background:#302712}
 #bUse.armed{color:#231700;background:#ffda75;border-color:#fff4bc}
-#beamSelect{font:inherit;cursor:pointer;touch-action:manipulation}
 #bagBeam{border-color:#b08a2e;color:#ffe090}
 #bCycle,#bCast{color:#b8e9ff;border-color:#416888;background:#14283c}
 
@@ -383,9 +382,9 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
     <summary>遊び方</summary>
     <ul>
       <li>矢印キー・WASD・画面の十字キーで移動。敵に体当たりして攻撃。背後を狙うと大ダメージ。</li>
-      <li>道具選択（Z・Space）で持っている道具を順送り。持ち物（J）からも選べます。使う（X）で使用。HP用の薬とビームは即使用、ほかはもう一度押して決定。別のボタンで取り消せます。</li>
+      <li>道具選択（Z・Space）で持っている道具を順送り。持ち物（J）からも選べます。使う（X）で使用。HP用の薬は即使用、ほかはもう一度押して決定。別のボタンで取り消せます。</li>
       <li>薬はHPを1/3回復し、HPが0のときも自動使用。魔法の薬はMPを全回復。各3個まで。爆弾・バリアの石・風の笛は宝箱で見つけると村の店に並びます。</li>
-      <li>光の剣を取ると「ビーム」（X）で発射できます（MP不要）。「道具選択」で次の「光の精霊」に切り替え、使うと召喚。エネルギー弾はどの敵にも効きます。装備欄の光の剣を押すとビームに戻ります。</li>
+      <li>光の剣から光の精霊を召喚できます。精霊は呼んだ順に、剣士が通った道を追います。折り返すと重なり、止まるとその位置で待ちます。</li>
       <li>火と氷の召喚石は宝箱に各1個。精霊は魔法が届く敵のうち、残りHPが最も多い敵を狙います。FIREは4、ICEは5、エネルギー弾は4MP。クラーケンを倒して精霊の冠を取ると精霊の消費MPが0になります。</li>
       <li>召喚中に同じ道具を選び「戻す」とHPを保って石や剣に戻ります。精霊の最大HPは主人公の最大HPの50％。火の精霊は火球を無効化します。宿や城の聖なる泉、ボス撃破で休眠中の精霊も全回復します。</li>
       <li>トルネードは主人公の周りを旋回し、渦に触れた敵の飛び道具を吹き飛ばします。</li>
@@ -394,7 +393,7 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
       <li>レベルアップではHP・MPは回復しません。野外で立ち止まるとHPが自然回復します。村の長老に触れるとヒントが聞けます。</li>
       <li>H でヒント、B で図鑑、M で音、K でセーブ、L でロード。宿と城の泉でも自動保存。</li>
       <li>ボスを倒すと主人公と精霊が全回復。城のボスは何度倒しても同じ経験値がもらえます。</li>
-      <li>天使4人で城への橋が架かり、宝石3個で魔竜の結界が消えます。城を出ると城内のボスが全員復活します。</li>
+      <li>天使4人で城への橋が架かり、宝石3個で魔竜の結界が消えます。城のウィザードを倒すと最初の3体は復活しません。城を出ると地下の5体は復活します。</li>
     </ul>
   </details>
 </div>
@@ -432,14 +431,14 @@ function mulberry32(a){
 const ITEMS={
   sword:{n:'旅人の剣',d:'攻撃力+6'},
   steel_sword:{n:'鋼の剣',d:'攻撃力+8'},
-  light_sword:{n:'光の剣',d:'攻撃力+10・道具選択でビーム（MP不要）と光の精霊の召喚'},
+  light_sword:{n:'光の剣',d:'攻撃力+10・光の精霊を召喚できる'},
   iron_shield:{n:'鉄の盾',d:'防御力+3'},
   shield:{n:'正義の盾',d:'防御力+5'},
   sun_amulet:{n:'太陽の護符',d:'防御力+2・敵の魔法/炎ダメージ20%軽減'},
   sky_armor:{n:'勇者の鎧',d:'防御力+6・ブレスと魔法ダメージ35%軽減!'},
   dragon_ring:{n:'竜の護り石',d:'最大LIFE+35・攻撃力+2・全ダメージ15%軽減!'},
   hero_crown:{n:'精霊の冠',d:'精霊の魔法の消費MPが0。攻撃力+3・防御力+2・最大MP+10'},
-  warrior_stone:{n:'戦士の石',d:'攻撃・ビームの連射速度UP!'},
+  warrior_stone:{n:'戦士の石',d:'剣の攻撃速度UP!'},
   lamp:{n:'永遠のランプ',d:'暗い洞窟や地下道を照らす'},
   cross:{n:'十字架',d:'ヴァンパイアに効く'},
   ruby:{n:'ルビー',d:'最大LIFE+25'},
@@ -458,7 +457,7 @@ const SHOP_ITEMS=[
   {id:'sword',         price:24,  once:1, d:'攻撃力+6 (ウィスプの洞窟でも入手可)'},
   {id:'iron_shield',   price:120, once:1, d:'防御力+3 (序盤〜中盤の心強い盾)'},
   {id:'steel_sword',   price:340, once:1, d:'攻撃力+8 (村限定の名剣!)'},
-  {id:'warrior_stone', price:420, once:1, d:'攻撃・ビームの連射速度が大幅アップ!'},
+  {id:'warrior_stone', price:420, once:1, d:'剣の攻撃速度が大幅アップ!'},
   {id:'key',           price:150, once:0, max:3, d:'施錠宝箱を開ける鍵 (墓地などで使用)'},
 ];
 
@@ -501,7 +500,7 @@ const ET={
   vampire:{n:'ヴァンパイア',hp:180,atk:23,def:8,exp:140,gold:200,lv:7,spd:440,chase:.8,spr:'vampire',pal:{o:'#0b0912',k:'#27273b',d:'#141422',s:'#e5e7eb',S:'#9ca3af',r:'#dc2626',R:'#7f1d1d',w:'#ffffff',y:'#facc15'},boss:1},
   wizard:{n:'ウィザード',hp:216,atk:25,def:10,exp:190,gold:260,lv:9,spd:560,chase:.45,spr:'wizard',pal:{o:'#140a24',p:'#7c3aed',l:'#c4b5fd',d:'#4c1d95',y:'#fde047',c:'#38bdf8',w:'#ffffff',k:'#090514',b:'#92400e'},boss:1},
   mad_dragon:{n:'ヒュドラ',hp:440,atk:28,def:10,exp:770,gold:500,lv:12,spd:780,chase:.4,spr:'mad_body',pal:{o:'#0a1f10',g:'#16a34a',l:'#4ade80',d:'#14532d',G:'#15803d',m:'#052e16',y:'#fde047',Y:'#ca8a04',w:'#fef9c3'},boss:1,size:2,multiHead:1,immuneTurn:1,immuneFire:1},
-  kraken:{n:'海魔クラーケン',hp:560,atk:32,def:12,exp:650,gold:800,lv:13,spd:540,chase:.68,spr:'kraken',pal:{o:'#120a24',d:'#312e81',p:'#4f46e5',l:'#818cf8',c:'#38bdf8',y:'#facc15',r:'#ef4444',k:'#09090b',w:'#f8fafc'},boss:1,size:2,immuneTurn:1,weakLightning:1},
+  kraken:{n:'海魔クラーケン',hp:760,atk:43,def:16,exp:650,gold:800,lv:13,spd:540,chase:.68,spr:'kraken',pal:{o:'#120a24',d:'#312e81',p:'#4f46e5',l:'#818cf8',c:'#38bdf8',y:'#facc15',r:'#ef4444',k:'#09090b',w:'#f8fafc'},boss:1,size:2,immuneTurn:1,weakLightning:1},
   dragon:{n:'魔竜ガルド',hp:2750,atk:76,def:34,exp:0,gold:0,lv:14,spd:500,chase:.72,spr:'dragon',pal:{o:'#1a0606',r:'#dc2626',l:'#f87171',d:'#7f1d1d',m:'#450a0a',M:'#991b1b',y:'#facc15',Y:'#ca8a04',w:'#fef3c7',g:'#d6d3d1',f:'#fb923c'},boss:1,size:2,immuneTurn:1,immuneFire:1},
 };
 
@@ -526,7 +525,7 @@ const ENEMY_NOTES={
   darkeye:'目を閉じている間は物理無効。開いた瞬間か魔法で叩け',
   skeleton:'矢も放つ骸骨剣士。射線から外れて背後へ',
   scorpion:'砂漠の高速猛毒サソリ。横からの体当たりが有効',
-  hslime:'魔法・ビーム無効の超硬銀スライム。光の精霊の弾は有効。素早く逃げ回り画面外へ消える。止まったらライトニングに注意!',
+  hslime:'魔法無効の超硬銀スライム。光の精霊の弾は有効。素早く逃げ回り画面外へ消える。止まったらライトニングに注意!',
   golem:'不燃・無生物の石巨人。FIRE無効、ICEは凍結のみ有効',
   other:'定位置から炎弾を放つ召喚師。炎攻撃は無効',
   knight:'闇の弾を放つ黒騎士。玉座の間では倒しても増援が現れる',
@@ -534,7 +533,7 @@ const ENEMY_NOTES={
   vampire:'【ボス】廃教会の主。十字架が必要。光の精霊の弾だけは十字架がなくても効く',
   wizard:'【ボス】火球と雷を連発。呪文を3回受けて反撃',
   mad_dragon:'【ボス】雲の浮島の三つ首竜。伸びる3本の首を1本ずつ砕け!(炎無効)',
-  kraken:'【ボス】東の砂浜の海魔。水棲ゆえLIGHTNINGが1.6倍の特効!',
+  kraken:'【ボス】東の砂浜と地下の浅瀬に出現。墨で視界を奪う。LIGHTNINGの威力は1.6倍。',
   dragon:'【ラスボス】'+ET.dragon.n+'。3宝石で結界解除。炎無効・激怒後は苛烈!',
 };
 
@@ -1000,7 +999,7 @@ const SIGNS=[
   {map:'world',    x:68,y:41,text:'「砂漠への地下連絡道」── 岩山に囲まれた西の砂漠へ通じる。黄金と白銀の騎士に注意。'},
   {map:'labyrinth',x:23,y:5, text:'「七つの宝箱の試練」── 本物はたったひとつ! 偽物には亡霊が潜む。「ヒント」で見破れ!'},
   {map:'tower',    x:45,y:3, text:'「天空の昇降機」── 上の水晶を起動すれば、1Fと3Fを瞬時に行き来できる!'},
-  {map:'castle',   x:8, y:20,text:'城を出るとボスが全員復活する。東の泉では復活しない。'},
+  {map:'castle',   x:8, y:20,text:'水門が開けば地上の3体は復活しない。城を出ると地下の5体は復活する。'},
   {map:'castle',   x:28,y:6, text:'ウィザードを倒すと水が引き、湖底と東の砂浜へ渡れる。'},
 ];
 
@@ -1030,7 +1029,7 @@ const PORTALS=[
   {from:'world',    x:28,y:41, to:'tunnel',   tx:3, ty:2, dir:'right',msgDark:1},
   {from:'tunnel',   x:2, y:2,  to:'world',    tx:28,ty:42,dir:'down', msg:'岩山に囲まれた西の砂漠地帯に出た!'},
   // 魔竜の城 ([4,0] -> 4部屋構成の入口広間 castle:0,1)
-  {from:'world',    x:90,y:8,  to:'castle',   tx:10,ty:21,dir:'up',   msg:'城を出るとボスが全員復活する。'},
+  {from:'world',    x:90,y:8,  to:'castle',   tx:10,ty:21,dir:'up',   msg:'城のウィザードを倒すと、地上の3体は復活しない。'},
   {from:'castle',   x:10,y:22, to:'world',    tx:90,ty:9, dir:'down', msg:'魔竜の城の外に出た。'},
 ];
 
@@ -1392,14 +1391,14 @@ let G = null, P = null;
 let state = 'title', now = 0;
 let MAPS = {}, cur = { sx: 0, sy: 0 };
 let enemies = [], projs = [], pickups = [], fx = [];
-let fade = 0, shake = 0, flashFx = 0, searchTimer = 0;
+let fade = 0, shake = 0, flashFx = 0, inkMs = 0, searchTimer = 0;
 
 const lerp=(a,b,t)=>a+(b-a)*t;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 const hasAllGems=()=>Boolean(G.items.gem_blue&&G.items.gem_yellow&&G.items.gem_red);
 
-const SAVE_VERSION=5;
+const SAVE_VERSION=6;
 function newState(){
   return{
     ver:SAVE_VERSION,edition:'VALHYDE2',map:'world',x:30,y:30,dir:'down',lv:1,exp:0,hp:30,mp:10,gold:0,
@@ -1975,9 +1974,9 @@ const ROOMS={
   'lighthouse:0,0':'灯台 1F','lighthouse:1,0':'灯台 2F','lighthouse:2,0':'灯台 3F',
   'lighthouse:3,0':'灯台 4F','lighthouse:4,0':'灯台・灯室',
   'prison:0,1':'地下牢・入口','prison:1,1':'地下牢・水の間',
-  'prison:1,0':'地下牢・竜の間','prison:0,0':'地下牢・大広間',
+  'prison:1,0':'地下牢・竜の間','prison:0,0':'地下牢・浅瀬','hall:0,0':'地下牢・大広間',
 };
-Object.assign(MAP_TITLE,{mill:'水車小屋',cellar:'水車小屋・地下水路',coast:'磯',lighthouse:'灯台',prison:'地下牢'});
+Object.assign(MAP_TITLE,{mill:'水車小屋',cellar:'水車小屋・地下水路',coast:'磯',lighthouse:'灯台',prison:'地下牢',hall:'地下牢・大広間'});
 for(const key of Object.keys(ROOMS))SPAWN[key]=[];
 
 // 行き先の印がある近道では、南の浜に向かう便だけが船。
@@ -2015,8 +2014,10 @@ passage('coast',47,9,'world',10,19,'up',()=>G.angels.light,'FOREST');
 passage('coast',56,9,'world',71,6,'right',()=>G.angels.light,'NORTH');
 passage('castle',35,6,'prison',4,20,'up',()=>G.rush>=3);
 passage('prison',4,21,'castle',35,7,'down');
-passage('prison',9,2,'castle',10,10,'up',()=>G.rush===RUSH.length);
-passage('prison',3,8,'castle',31,17,'left',()=>G.rush===RUSH.length);
+passage('prison',9,2,'hall',10,9,'up',()=>G.rush>=7);
+passage('hall',10,10,'prison',9,3,'down');
+passage('hall',9,2,'castle',10,10,'up',()=>G.rush===RUSH.length);
+passage('hall',3,8,'castle',31,17,'left',()=>G.rush===RUSH.length);
 
 // 最南段も地上と同じ座標系。遺跡の橋から水車小屋、岬へ歩いて渡れる。
 function buildSouth(m){
@@ -2097,11 +2098,21 @@ function buildLighthouse(){
 function buildPrison(){
   const m=makeMap(40,24,T.WALL);
   for(const x of [0,20])for(const y of [0,12])rect(m,x+1,y+1,x+18,y+10,T.FLOOR);
+  // ヒュドラの西は地下水が入り込む砂地。東の門から北の階段まで通行できる。
+  rect(m,1,1,18,10,T.SAND);
+  for(const x of [1,15])for(const y of [1,9])rect(m,x,y,x+3,y+1,T.WATER);
   setT(m,4,21,T.STAIRS);
   for(const [x,y] of [[6,15],[13,15],[6,20],[13,20],[24,8],[35,8]])
     setT(m,x,y,T.ROCK);
   for(const [x,y] of [[22,14],[36,14],[22,20],[36,20]])
     rect(m,x,y,x+1,y+1,T.WATER);
+  return m;
+}
+
+function buildHall(){
+  const m=makeMap(SW,SH,T.WALL);
+  rect(m,1,1,18,10,T.FLOOR);
+  setT(m,10,10,T.STAIRS);
   return m;
 }
 
@@ -2166,7 +2177,7 @@ function setupAdventure(){
 ET.siren={n:'セイレーン',hp:220,atk:24,def:9,exp:350,gold:0,lv:10,spd:500,spr:'siren',size:2,boss:1,immuneTurn:1};
 ET.cyclops={n:'サイクロプス',hp:350,atk:34,def:13,exp:0,gold:0,lv:13,spd:450,spr:'cyclops',size:2,boss:1,immuneTurn:1};
 ENEMY_NOTES.siren='分身と一緒に水の弾を放つ。';
-ENEMY_NOTES.cyclops='長い槍で突く。槍を引く隙に回り込む。';
+ENEMY_NOTES.cyclops='離れると魔法を弾く大斧を投げる。槍を引く隙に回り込もう。';
 const SIREN_SITES=[[84,3],[90,3],[93,7],[86,7]];
 const PRISON_SITES=[[25,15],[33,15],[32,20],[25,20]];
 function enterAdventureRoom(key){
@@ -2218,13 +2229,23 @@ function spearLine(e,aim=enemyAim(e)){
   for(let i=1;i<=6;i++){
     const x=dx?e.x+(dx===1?i+1:-i):clamp(aim.x,e.x,e.x+1);
     const y=dy?e.y+(dy===1?i+1:-i):clamp(aim.y,e.y,e.y+1);
-    if(!inCurrentScreen(x,y)||!isPassable(getT(MAPS.prison,x,y)))break;
+    if(!inCurrentScreen(x,y)||!isPassable(getT(MAPS[G.map],x,y)))break;
     line.push([x,y]);
   }
   return line;
 }
 function updateCyclops(e,dt){
-  if(e.moving||e.freeze>0||e.stun>0)return;
+  if(e.freeze>0||e.stun>0)return;
+  e.axeCd-=dt;
+  if(e.phase==='follow'&&e.axeCd<=0){
+    const aim=enemyAim(e);
+    if(Math.hypot(aim.x-e.x-.5,aim.y-e.y-.5)>=3){
+      shoot(e,.14,e.d.atk,'#ffce7e',[0],'axe');
+      projs.at(-1).r=10;
+      e.axeCd=e.hp<=e.d.hp/2?1250:1800;
+    }
+  }
+  if(e.moving)return;
   e.timer-=dt;
   if(e.timer>0)return;
   if(e.phase==='follow'){
@@ -2466,6 +2487,30 @@ const spearBlade=makeSprite([
   '.owwssdo.','.owwssdo.','owwwssddo','owwsdsddo','.osdydso.',
   '..oyyyo..','..oyyyo..','..orRro..','..orrRo..','..oyyyo..',
 ],{o:'#25142a',w:'#fcffff',s:'#9adcf9',d:'#4878ad',y:'#ffcd55',r:'#df3236',R:'#ff8470'});
+// 大斧は両刃。暗い床に埋もれないよう外縁に白い刃を置く。
+const axeSprite=makeSprite([
+  '...oo...ooooo...oo...',
+  '..owso..oygyo..oswo..',
+  '.owwcsoooygyoooscwwo.',
+  '.owcccsssoyossscccwo.',
+  'owwccssgggggggssccwwo',
+  'owccsssggyyyggsssccwo',
+  'owccsssgywywygsssccwo',
+  'owwccssggyyyggssccwwo',
+  '.owcccssogggosscccwo.',
+  '.owwcsooobbroooscwwo.',
+  '..owso..obbbo..oswo..',
+  '...oo...orgbo...oo...',
+  '........obbbo........',
+  '........orgbo........',
+  '........obbbo........',
+  '........orgbo........',
+  '........obbbo........',
+  '........orgbo........',
+  '........oygyo........',
+  '........ogbgo........',
+  '.........ooo.........'
+],{o:'#1e1421',w:'#fffbe7',s:'#56617f',c:'#9edbff',y:'#ffe578',g:'#c86a23',b:'#783321',r:'#f3a650'});
 function drawCyclops(e,sprite,x,y,bob){
   const b=millPixel,hit=e.phase==='strike'&&e.line.length;
   const [dx,dy]=hit?DIRV[e.dir]:[0,-1];
@@ -2554,8 +2599,8 @@ function drawFieldLabel(marker,x,y,minX=1){
 function drawAdventure(ox,oy){
   const b=millPixel,key=screenKey(),f=G.flags;
   ctx.save();
-  if(G.map==='lighthouse'||G.map==='prison'){
-    b(0,0,VW,VH,G.map==='prison'?'#3e113151':'#1979c637');
+  if(G.map==='lighthouse'||['prison','hall'].includes(G.map)){
+    b(0,0,VW,VH,['prison','hall'].includes(G.map)?'#3e113151':'#1979c637');
     drawStonework(ox,oy);
     for(const x of [9,293])for(const y of [32,147])drawMillLamp(x,y);
   }
@@ -2607,7 +2652,7 @@ function drawAdventure(ox,oy){
   ctx.restore();
 }
 function drawStonework(ox,oy){
-  const jail=G.map==='prison';
+  const jail=['prison','hall'].includes(G.map);
   const b=millPixel,m=MAPS[G.map];
   for(let j=0;j<SH;j++)for(let i=0;i<SW;i++){
     const x=ox+i,y=oy+j,u=i*TS,v=j*TS;
@@ -2637,7 +2682,7 @@ function drawStonework(ox,oy){
 <script>
 function adventureHint(){
   const a=G.angels,f=G.flags,key=screenKey();
-  if(key==='world:4,0'&&f.bridge)return '城を出ると城内のボスが全員復活する。薬は村で買える。';
+  if(key==='world:4,0'&&f.bridge)return '城のウィザードを倒せば地上の3体は復活しない。城を出ると地下の敵は戻る。';
   if(key==='world:4,4')return a.mill?'左下の橋を南へ渡ると岩の岬。':'水車小屋の地下で天使を救うと、左下に岩の岬への橋が架かる。';
   if(G.map==='mill'||G.map==='cellar')return millHint();
   if(G.map==='world'&&cur.sy===5&&cur.sx!==2)return cur.sx<2?'橋を渡って東へ。川の先に水車小屋がある。':'西は水車小屋。岬の北は崖へ続く。';
@@ -2719,7 +2764,7 @@ function equippedHero(g){
 </script>
 <script>
 // 再戦は元のボスと進行フラグを共有しない。G.rush は突破済みの部屋数。
-const inCastle=map=>map==='castle'||map==='prison';
+const inCastle=map=>map==='castle'||map==='prison'||map==='hall';
 const rushStat=value=>Math.round(value*1.5);
 const RUSH=[
   {key:'castle:0,1',type:'vampire',at:[9,15],hp:612,atk:42,def:17,exp:375,next:'東の門から泉へ。'},
@@ -2727,19 +2772,21 @@ const RUSH=[
   {key:'castle:1,0',type:'wizard',at:[30,4],hp:792,atk:47,def:19,exp:425,next:'東の階段で地下へ。地上では湖と東の川の水が引いた。'},
   {key:'prison:0,1',type:'minotaur',at:[10,15],hp:720,atk:43,def:17,exp:450,next:'東の門へ。'},
   {key:'prison:1,1',type:'siren',at:[30,16],hp:680,atk:43,def:18,exp:475,next:'右上の門から北へ。'},
-  {key:'prison:1,0',type:'mad_dragon',at:[29,2],hp:860,atk:45,def:18,exp:675,next:'西の門から大広間へ。'},
-  {key:'prison:0,0',type:'cyclops',at:[9,4],hp:960,atk:50,def:20,exp:750,next:'北の階段は玉座へ。左下の扉は泉へ。'},
+  {key:'prison:1,0',type:'mad_dragon',at:[29,2],hp:860,atk:45,def:18,exp:675,next:'西の門から浅瀬へ。'},
+  {key:'prison:0,0',type:'kraken',at:[9,4],exp:700,next:'北の階段から大広間へ。'},
+  {key:'hall:0,0',type:'cyclops',at:[9,4],hp:1100,atk:52,def:22,exp:750,next:'北の階段は玉座へ。左下の扉は泉へ。'},
 ];
 const GATES=[
   ['castle',1,19,17],['castle',2,29,11],['prison',4,19,16],
-  ['prison',5,34,11],['prison',6,19,4],['castle',7,9,11],
+  ['prison',5,34,11],['prison',6,19,4],['castle',RUSH.length,9,11],
 ];
 function setRushGates(){
   for(const [map,step,x,y] of GATES)
     rect(MAPS[map],x,y,x+1,y+1,G.rush>=step?T.FLOOR:T.WALL);
   setT(MAPS.castle,35,6,G.rush>=3?T.STAIRS:T.WATER);
-  setT(MAPS.prison,9,2,G.rush>=RUSH.length?T.STAIRS:T.WALL);
-  setT(MAPS.prison,3,8,G.rush>=RUSH.length?T.DOOR:T.WALL);
+  setT(MAPS.prison,9,2,G.rush>=7?T.STAIRS:T.WALL);
+  setT(MAPS.hall,9,2,G.rush>=RUSH.length?T.STAIRS:T.WALL);
+  setT(MAPS.hall,3,8,G.rush>=RUSH.length?T.DOOR:T.WALL);
 }
 function drawRushGates(ox,oy){
   for(const [map,step,x,y] of GATES){
@@ -2748,14 +2795,16 @@ function drawRushGates(ox,oy){
       if(inCurrentScreen(x+i,y+j))drawMillGate((x+i-ox)*TS,(y+j-oy)*TS,16,false);
     }
   }
-  if(screenKey()==='prison:0,0'&&G.rush<RUSH.length)drawMillGate(144,32,16,false);
+  if((screenKey()==='prison:0,0'&&G.rush<7)||(G.map==='hall'&&G.rush<RUSH.length))drawMillGate(144,32,16,false);
   if(screenKey()==='castle:1,0'&&G.rush<3)drawMillGate(240,96,16,false);
 }
 function enterRushRoom(key){
   const room=RUSH[G.rush];
   if(room?.key!==key)return;
   rememberFight();
-  const {type,at,hp,atk,def,exp}=room;
+  const {type,at,exp}=room;
+  // クラーケンは初戦の能力を基準に、他の再戦と同じ倍率を適用する。
+  const {hp,atk,def}=type==='kraken'?ET.kraken:room;
   const d={...ET[type],boss:1,hp:rushStat(hp),atk:rushStat(atk),def:rushStat(def),exp,lv:30,gold:0,mimic:false};
   if(type==='ancient_treant')d.shooter='leaf';
   // 部屋で保存して再開しても主人公と重ならない位置に置く。
@@ -2767,7 +2816,7 @@ function enterRushRoom(key){
   e.rush=true;
   if(type==='minotaur'){e.charge='track';e.timer=450}
   if(type==='siren')scatterSiren(e);
-  if(type==='cyclops'){e.phase='follow';e.timer=450}
+  if(type==='cyclops'){e.phase='follow';e.timer=450;e.axeCd=680}
 }
 function finishRushRoom(e){
   const room=RUSH[G.rush];
@@ -2792,7 +2841,7 @@ function rushHint(key){
   if(room!==RUSH[G.rush])return room.next;
   if(room.type==='vampire'&&!G.items.cross)return 'ローパーの森で十字架を手に入れよう。';
   return ET[room.type].n+'を倒すと門が開く。'+({
-    minotaur:'柱に突進させて背後へ。',cyclops:'槍を引く隙に回り込もう。',
+    minotaur:'柱に突進させて背後へ。',kraken:'黒い墨をかわし、雷で攻撃。',cyclops:'飛ぶ斧は魔法を弾く。横から攻めよう。',
     mad_dragon:'伸びる首を狙おう。',wizard:'火球や雷が3回当たると障壁が消える。',
   }[room.type]||'');
 }
@@ -2812,7 +2861,6 @@ const spiritDescription=kind=>{
   return '残りHPの多い敵に'+spell.n+'（MP '+spiritCost(kind)+'）。'+trait+'再使用で'+spiritHome(kind)+'に戻る。HPは主人公の最大HPの50％。宿・泉・ボス撃破で回復';
 };
 const TOOLS={
-  beam:{n:'光の剣',d:'「ビーム」（X）で正面に発射。魔法と併用でき、MPを消費しません。',gear:'light_sword'},
   lightSpirit:{n:'光の精霊',element:'light',gear:'light_sword',get d(){return spiritDescription(this.element)}},
   medicine:{n:'薬',d:'HPを最大値の1/3回復。倒れたときも自動で1個使う',price:90,always:true},
   ether:{n:'魔法の薬',d:'MPを全回復',price:110,always:true},
@@ -2830,7 +2878,7 @@ for(const id of toolIds){
   ITEMS[id]=TOOLS[id];
   if(TOOLS[id].price)SHOP_ITEMS.push({id,price:TOOLS[id].price,max:TOOL_LIMIT});
 }
-// 光の剣は装備したまま道具として選べる。消耗品の在庫には含めない。
+// 光の剣を装備すると光の精霊を選べる。消耗品の在庫には含めない。
 const toolCount=id=>TOOLS[id]?.gear?Number(!!G.items[TOOLS[id].gear]):G.bag[id]||0;
 // 召喚中も同じ石を選んで戻せる。休眠中は全回復するまで使えない。
 const activeSpirit=id=>TOOLS[id].element&&G.spirits.find(s=>s.kind===TOOLS[id].element);
@@ -2843,10 +2891,6 @@ function giveTool(id,fromChest=false){
   G.bag[id]=toolCount(id)+1;
   if(fromChest&&!TOOLS[id].element)G.stock[id]=true;
   return true;
-}
-function selectBeam(){
-  if(state!=='play'||!G.items.light_sword)return;
-  G.selectedTool='beam';sfx('mode');
 }
 function cycleTool(){
   const start=toolIds.indexOf(G.selectedTool);
@@ -2875,7 +2919,6 @@ function drinkMedicine(auto){
 let pendingTool=null;
 function useButtonText(){
   if(state==='confirm')return '決定';
-  if(G.selectedTool==='beam'&&G.items.light_sword)return 'ビーム';
   return activeSpirit(G.selectedTool)?'戻す':'使う';
 }
 function cancelTool(){
@@ -2897,7 +2940,6 @@ function useTool(){
   if(state!=='play'&&state!=='confirm')return;
   const id=G.selectedTool,tool=TOOLS[id],blocked=unusable(id);
   if(blocked){cancelTool();msg(blocked);return}
-  if(id==='beam')return fireRanged();
   if(id==='medicine'){drinkMedicine(false);return}
   const spirit=activeSpirit(id);
   if(pendingTool!==id){
@@ -2988,6 +3030,7 @@ function summonSpirit(id){
   const kind=TOOLS[id].element,hp=spiritMaxHP();
   const stats=G.storedSpirits[id]||{hp,max:hp,cd:200,meleeCd:0,inv:0};
   G.spirits.push({...stats,kind,x:P.x*TS+8,y:P.y*TS+8});
+  positionSpirits();
   delete G.storedSpirits[id];
   sfx(kind==='light'?'beam':kind);
 }
@@ -2995,6 +3038,7 @@ function summonSpirit(id){
 function recallSpirit(s){
   const id=spiritIds.find(k=>TOOLS[k].element===s.kind);
   G.spirits=G.spirits.filter(a=>a!==s);
+  positionSpirits();
   if(!TOOLS[id].gear)G.bag[id]=1;
   const home=TOOLS[id].gear?'光の精霊が光の剣':TOOLS[id].n;
   const {hp,max,cd,meleeCd,inv}=s;
@@ -3068,17 +3112,15 @@ function enemyAim(e){
   return target;
 }
 
-function followHero(s,px,py,dt){
-  const side=s.kind==='fire'?-16:16;
-  const offsets=s.kind==='light'?[[0,-23],[0,20],[0,-15],[0,0]]:[[side,-11],[side,0],[0,-15],[0,0]];
-  for(const [dx,dy] of offsets){
-    const x=clamp(px+dx,cur.sx*VW+7,(cur.sx+1)*VW-7);
-    const y=clamp(py+dy,cur.sy*VH+8,(cur.sy+1)*VH-8);
-    if(s.kind==='light'&&dy&&Math.abs(y-py)<14)continue;
-    if(isSolidBlock(getT(MAPS[G.map],Math.floor(x/TS),Math.floor(y/TS))))continue;
-    const step=Math.min(1,dt/100);
-    s.x+=step*(x-s.x);s.y+=step*(y-s.y);
-    break;
+// 召喚順に1歩ずつ遅れて、剣士と同じ速さで同じ角を曲がる。
+// 歩数が足りないときは入口で重なって待つ。折り返し時も重なりを許す。
+function positionSpirits(){
+  for(let i=0;i<G.spirits.length;i++){
+    const s=G.spirits[i];
+    const from=P.trail[i]||P.trail.at(-1)||[P.fx,P.fy];
+    const to=P.moving?(i?P.trail[i-1]||from:[P.fx,P.fy]):from;
+    s.x=lerp(from[0],to[0],P.t)*TS+8;
+    s.y=lerp(from[1],to[1],P.t)*TS+8;
   }
 }
 
@@ -3097,8 +3139,6 @@ function spiritAim(s,e,range=Infinity){
 function updateSpirit(s,dt){
   s.cd=Math.max(0,s.cd-dt);s.inv=Math.max(0,s.inv-dt);
   s.meleeCd=Math.max(0,s.meleeCd-dt);
-  const [left,top]=playerPix();
-  followHero(s,left+8,top+8,dt);
   const fire=s.kind==='fire',light=s.kind==='light';
   const attacker=retaliation.get(s);
   if(attacker){
@@ -3143,19 +3183,18 @@ function updateSpirit(s,dt){
 // 12ドットの道具アイコンを店、持ち物、選択欄で共用する。
 const toolArt={},toolIcons={};
 {
-  const sword=['..........ll','.........lwl','........lwl.','.......lwl..','......lwl...','.....lwl....','..g.lwl.....','..ggwl......','...yg.......','..b.gg......','.b...g......','g...........'];
   const vial=['....gggg....','....byyb....','....w..w....','...ww..ww...','..wll...lw..','.wllaaaaddw.','.wlaaaaaadw.','.wlaaaaaddw.','.wlaaaadddw.','..wddddddw..','...wwwwww...','............'];
   const stone=['.....gg.....','....gwwg....','...gwlldg...','..gwllladg..','.gwllaaaddg.','.gwallladdg.','.glaaaaaddg.','..glaaaddg..','...gaaddg...','....gddg....','.....gg.....','............'];
   const orb=['.....y......','....ywy.....','w....y.....w','www......www','lwwggggggwwl','.lgwwwwwwgl.','.wgwawwwwgw.','..gwwwwwlg..','..glwwlllg..','...gggggg...','............','............'];
   const bomb=['.........y..','.......rgyg.','.....bb.y.r.','....gggg....','...daaaad...','..alwlaaad..','.alwlaaaadd.','.alaaaddddd.','.aaaddddddd.','..addddddd..','...dddddd...','............'];
   const flute=['.........gg.','........gwyg','.......gabg.','......gygg..','.....gabg...','....gygg....','...gabg.....','..gygg......','.glgg.......','gygrrr......','.g.r.r......','...r........'];
-  const colors={beam:['#388ad8','#3464ac','#a4efff'],medicine:['#ff574d','#a81a48','#ffbcc2'],ether:['#488cf7','#2036b5','#9af9ff'],
+  const colors={medicine:['#ff574d','#a81a48','#ffbcc2'],ether:['#488cf7','#2036b5','#9af9ff'],
     flameStone:['#ff6823','#a71b13','#ffdc66'],frostStone:['#31c2ff','#2438aa','#d6fbff'],
     bomb:['#535673','#161a31','#a8b2cf'],lightSpirit:['#fff7c0','#a58941','#b2e2ff'],
     barrier:['#30d78b','#126e63','#b3ffbb'],flute:['#c47b1f','#633431','#fff3ae']};
   for(const id of toolIds){
     const [a,d,l]=colors[id];
-    const pic=id==='beam'?sword:id==='lightSpirit'?orb:TOOLS[id].always?vial:id==='bomb'?bomb:id==='flute'?flute:stone;
+    const pic=id==='lightSpirit'?orb:TOOLS[id].always?vial:id==='bomb'?bomb:id==='flute'?flute:stone;
     toolArt[id]=makeSprite(pic,{a,d,l,w:'#fff',b:'#763621',g:'#ffc656',r:'#ff4936',y:'#ffe68f'});
     toolIcons[id]=toolArt[id].toDataURL();
   }
@@ -3183,10 +3222,11 @@ function drawLightSpirit(x,y){
   const sx=x+Math.sin(now/310)*6,sy=y-6+Math.cos(now/220);
   millPixel(sx-1,sy,3,1,'#fff399');millPixel(sx,sy-1,1,3,'#fff');
 }
-function drawTools(ox,oy){
+// 重なったときは先頭の剣士が一番手前に見えるよう、列の後ろから描く。
+function drawSpirits(ox,oy){
   const px=ox*TS,py=oy*TS;
-  ctx.save();
-  for(const s of G.spirits){
+  for(let i=G.spirits.length-1;i>=0;i--){
+    const s=G.spirits[i];
     const strike=s.meleeCd>720&&Number.isFinite(s.strikeAngle);
     const lunge=strike?Math.sin((900-s.meleeCd)/180*Math.PI)*6:0;
     const dx=Math.cos(s.strikeAngle||0),dy=Math.sin(s.strikeAngle||0);
@@ -3205,6 +3245,10 @@ function drawTools(ox,oy){
     millPixel(x-6,y+6,12,2,'#131827');
     millPixel(x-6,y+6,Math.ceil(12*s.hp/s.max),1,light?'#fff09e':s.kind==='fire'?'#ffb745':'#85edff');
   }
+}
+function drawTools(ox,oy){
+  const px=ox*TS,py=oy*TS;
+  ctx.save();
   if(G.barrierMs>0||G.windMs>0){
     const [x,y]=playerPix();
     for(const wind of [false,true]){
@@ -3454,7 +3498,7 @@ function migrateStonesAndBestiary(g){
 function readSlot(raw){
   try{
     const {G:g,P:p}=JSON.parse(raw);
-    if(g.edition!=='VALHYDE2'||![1,2,3,4,SAVE_VERSION].includes(g.ver)||!g.angels||!g.mill||!g.flags?.chests||
+    if(g.edition!=='VALHYDE2'||![1,2,3,4,5,SAVE_VERSION].includes(g.ver)||!g.angels||!g.mill||!g.flags?.chests||
        !g.items||!g.visited||!g.bestiary||!g.flags.burned||
        !['sword','scout','mage'].includes(g.job)||
        !Number.isInteger(g.lv)||g.lv<1||g.lv>(g.ver===1?15:MAXLV)||!(g.hp>0)||
@@ -3463,7 +3507,7 @@ function readSlot(raw){
     if(g.ver===1)migrateFirstSave(g,p);
     else if(g.ver===2)migrateSplitLevels(g);
     // 廃止した石を選択中の旧記録でも、所持品の検証前に選び直せるようにする。
-    if(g.selectedTool==='teleport')g.selectedTool=g.items.light_sword?'beam':'medicine';
+    if(['teleport','beam'].includes(g.selectedTool))g.selectedTool=g.items.light_sword?'lightSpirit':'medicine';
     delete g.bag.teleport;
     delete g.stock.teleport;
     delete g.flags.chests.teleport;
@@ -3493,11 +3537,28 @@ function readSlot(raw){
       }
       if(g.spell==='search')g.spell='fire';
     }
+    if(g.ver<6){
+      // 旧7戦を突破済みなら玉座への道を維持。6戦目までなら浅瀬から再開。
+      if(g.rushBest===7)g.rushBest=RUSH.length;
+      if(g.rush===7){
+        g.rush=RUSH.length;
+        if(roomAt(g.map,p.x,p.y)==='prison:0,0'&&p.x<19){
+          g.map='hall';
+          if(p.x===10&&p.y===10)p.y=9;
+        }
+      }else if(roomAt(g.map,p.x,p.y)==='prison:0,0'&&p.x<19){
+        p.x=17;p.y=4;
+      }
+      if(g.flags.drained){
+        g.rush=Math.max(3,g.rush);
+        g.rushBest=Math.max(3,g.rushBest);
+      }
+    }
     if(!Number.isInteger(g.rush)||g.rush<0||g.rush>RUSH.length||!Number.isInteger(g.rushBest)||g.rushBest<g.rush||g.rushBest>RUSH.length)return null;
     g.job='sword';delete g.dash;
-    // 旧版で選択中のビームを道具欄に移す。書物の取得フラグは共通。
+    // 旧版でビームを選んでいた場合、光の精霊を選んでおく。
     if(g.spell==='beam'){
-      if(g.items.light_sword)g.selectedTool='beam';
+      if(g.items.light_sword)g.selectedTool='lightSpirit';
       g.spell='fire';
     }
     if(g.spell==='ghost'){
@@ -3562,7 +3623,7 @@ function buildMaps(){
     sky:buildSky(),
     castle:buildCastle(),
     mill:buildMill(),cellar:buildCellar(),coast:buildCoast(),
-    lighthouse:buildLighthouse(),prison:buildPrison(),
+    lighthouse:buildLighthouse(),prison:buildPrison(),hall:buildHall(),
   };
   applyFlags();
 }
@@ -3634,8 +3695,10 @@ function enterScreen(){
   enemies=[];projs=[];pickups=[];fx=[];fade=1;
   const m=MAPS[G.map];
 
-  retrySave=null;bombs=[];
-  for(const s of G.spirits){s.x=P.x*TS+8;s.y=P.y*TS+8;s.strikeAngle=null}
+  retrySave=null;bombs=[];inkMs=0;
+  P.trail=[];
+  positionSpirits();
+  for(const s of G.spirits)s.strikeAngle=null;
   refreshAngels();
   zones=[];searchTimer=0;
   if(G.map==='mill')return enterMillRoom(key);
@@ -3667,7 +3730,7 @@ function enterScreen(){
   else if(enemies.some(e=>e.d.boss))setTrack('boss');
   else if(['world','coast'].includes(G.map))setTrack('field');
   else if(G.map==='sky')setTrack('sky');
-  else if(G.map==='castle'||G.map==='prison')setTrack('castle');
+  else if(inCastle(G.map))setTrack('castle');
   else setTrack('dungeon');
 
   buildMinimap();
@@ -3675,7 +3738,7 @@ function enterScreen(){
 
 function warp(map,x,y,dir){
   if(inCastle(G.map)&&!inCastle(map)){
-    G.rush=0;G.flags.cyclopsDead=0;
+    G.rush=G.flags.drained?3:0;G.flags.cyclopsDead=0;
     setRushGates();
   }
   G.map=map;resetPlayer(x,y,dir||P.dir);P.lastAct=now;sfx('warp');enterScreen();
@@ -3711,7 +3774,7 @@ const pDef=()=>G.lv-1+(G.barrierMs>0?10:0)+(G.items.shield?5:G.items.iron_shield
   (G.items.sun_amulet?2:0)+(G.items.sky_armor?6:0)+(G.items.hero_crown?2:0);
 
 function resetPlayer(x,y,dir){
-  P={x,y,fx:x,fy:y,t:1,moving:false,dir:dir||'down',anim:0,inv:0,atkCd:0,shootCd:0,atkAnim:0,lastAct:0,lastHurt:0};
+  P={trail:[],x,y,fx:x,fy:y,t:1,moving:false,dir:dir||'down',anim:0,inv:0,atkCd:0,atkAnim:0,lastAct:0,lastHurt:0};
 }
 
 function playerPix(){return[lerp(P.fx,P.x,P.t)*TS,lerp(P.fy,P.y,P.t)*TS]}
@@ -3746,7 +3809,6 @@ function gainExp(base,elv){
 function updatePlayer(dt) {
   P.inv -= dt;
   P.atkCd -= dt;
-  P.shootCd -= dt;
   P.atkAnim -= dt;
 
   if (P.moving) {
@@ -3754,6 +3816,9 @@ function updatePlayer(dt) {
     if (P.t >= 1) {
       P.t = 1;
       P.moving = false;
+      // 実際に歩き終えたマスだけを記録。壁や敵に向き直っても列は進めない。
+      P.trail.unshift([P.fx,P.fy]);
+      if(P.trail.length>spiritIds.length)P.trail.pop();
       onArrive();
     }
   }
@@ -3763,6 +3828,7 @@ function updatePlayer(dt) {
     P.dir = dir;
     tryMove(...DIRV[dir]);
   }
+  positionSpirits();
 }
 
 function tryMove(dx,dy){
@@ -3913,6 +3979,7 @@ function killEnemy(e){
     for(const ally of enemies)if(ally.escortOf===e)ally.hp=0;
     enemies=enemies.filter(ally=>ally.escortOf!==e);
   }
+  if(e.type==='kraken')inkMs=0;
   if(e.rush)return finishRushRoom(e);
   if(e.d.exp)gainExp(e.d.exp,e.d.boss?MAXLV:e.d.lv);
   if(e.escortOf)return;
@@ -4024,8 +4091,8 @@ function openChest(x,y){
   sfx(isGem?'gem':'item');
   if(c.item==='tome_flash')return;
   if(c.item==='light_sword'){
-    G.selectedTool='beam';
-    msg('光の剣！ ビームはMP不要。「道具選択」で光の精霊を召喚できます。','#ffe066');
+    G.selectedTool='lightSpirit';
+    msg('光の剣！ 「使う」→「決定」で光の精霊を召喚できます。','#ffe066');
     return;
   }
   if(c.item==='hero_crown'){
@@ -4116,7 +4183,7 @@ function incoming(atk,src){
   const dragonFire=src==='dragon_fire';
   const power=dragonFire?atk*(.96+Math.random()*.08):atk*(.85+Math.random()*.3);
   let d=Math.max(1,Math.round(power-pDef()));
-  if(dragonFire||src==='breath'||src==='wizard_spell'||src==='fire_enemy'){
+  if(dragonFire||src==='ink'||src==='breath'||src==='wizard_spell'||src==='fire_enemy'){
     if(G.items.sky_armor)d=Math.max(1,Math.round(d*0.65));
     if(G.items.sun_amulet)d=Math.max(1,Math.round(d*0.8));
   }
@@ -4136,6 +4203,11 @@ function hurt(d,src,attacker){
     }
   }
   if(d<=0){floatText(px+8,py,'GUARD','#9ad0ff');sfx('tink');P.inv=200;return}
+  if(src==='ink'&&!inkMs){
+    inkMs=1350;
+    clearMsgPop();
+    msg(INK_MESSAGE,'#b6b3ff');
+  }
   if(attacker)for(const s of G.spirits)retaliation.set(s,attacker);
   G.hp-=d;P.inv=260;P.lastHurt=now;shake=140;floatText(px+8,py,d,'#ff6b6b');sfx('hurt');
   if(G.hp<=0)die();
@@ -4198,18 +4270,13 @@ function checkDragonEnrage(e){
     dragonFireRing(e);
   }else if(e.type==='kraken'&&!e.enraged&&e.hp>0&&e.hp<=e.d.hp/2){
     e.enraged=true;sfx('roar');shake=320;
-    msg('海魔クラーケンが激昂し、大渦の墨弾を放った!!','#818cf8');
-    const ex=(e.x+1)*TS,ey=(e.y+1)*TS;
-    for(let i=0;i<8;i++){
-      const a=i*Math.PI/4;
-      projs.push({team:'enemy',src:'breath',attacker:e,x:ex,y:ey,vx:Math.cos(a)*0.098,vy:Math.sin(a)*0.098,dmg:28,col:'#6366f1',life:3600,r:4});
-    }
+    krakenInkRing(e);
   }
 }
 
 function damageEnemy(e,dmg,col='#ffffff',isMagic=false,isRanged=false,kind=null){
   const wx=(e.x+e.size/2)*TS,wy=e.y*TS;
-  if(kind!=='energy'&&e.d.immuneMagic&&(isMagic||isRanged||kind==='beam'||kind==='lightning'||kind==='fire'||kind==='ice'||kind==='valkyrie')){
+  if(kind!=='energy'&&e.d.immuneMagic&&(isMagic||isRanged||kind==='lightning'||kind==='fire'||kind==='ice'||kind==='valkyrie')){
     floatText(wx,wy,'NO MAGIC','#cbd5e1');sfx('tink');return false;
   }
   if(e.d.immuneFire&&(kind==='fire'||kind==='flame')){
@@ -4323,7 +4390,7 @@ function enemyHit(e){
 
 </script>
 <script>
-// 魔法の習得と発動、光の剣のビーム、敵味方の飛び道具の移動と衝突。
+// 魔法の習得と発動、敵味方の飛び道具の移動と衝突。
 
 const unlockedSpells=()=>SPELLS.filter(s=>G.lv>=s.lv&&(!s.req||G.items[s.req]));
 const currentSpell=()=>{const u=unlockedSpells();if(!u.length)return null;return u.find(s=>s.id===G.spell)||u[0]};
@@ -4446,18 +4513,6 @@ function castSpell(){
   }
 }
 
-function fireRanged(){
-  if(!G.items.light_sword){
-    msg('ビームには光の剣が必要。','#bbb');return;
-  }
-  if(P.shootCd>0)return;
-  P.shootCd=G.items.warrior_stone?230:380;P.lastAct=now;P.atkAnim=90;
-  const[ppx,ppy]=playerPix(),[dx,dy]=DIRV[P.dir];
-  sfx('beam');
-  // ビームに対する敵の耐性は combat.js の damageEnemy で判定する。
-  projs.push({team:'player',kind:'beam',x:ppx+8,y:ppy+8,vx:dx*0.26,vy:dy*0.26,dmg:Math.max(2,Math.round(pAtk()*0.42)),armorPierce:0.25,col:'#fde047',life:1350,r:3});
-}
-
 // 現在の残りHPを毎フレーム比較。同じなら近い方を狙う。
 // 命中判定は他の弾と同じなので、進路に割り込んだ敵にも当たる。
 function aimValkyrie(p){
@@ -4484,9 +4539,22 @@ function impact(p,x,y){
   p.life=0;
 }
 
+// 斧に当たった飛行中の魔法だけを打ち消す。地面の毒や瞬時に走る雷は残る。
+function deflectMagic(p,axes){
+  if(p.team!=='player')return false;
+  for(const axe of axes){
+    if(axe.life<=0||Math.hypot(axe.x-p.x,axe.y-p.y)>axe.r+p.r)continue;
+    fx.push({k:'deflect',x:p.x,y:p.y,life:200,max:200});
+    sfx('tink');p.life=0;
+    return true;
+  }
+  return false;
+}
+
 function updateProjectiles(dt) {
   const m=MAPS[G.map],[ppx,ppy]=playerPix(),bx=cur.sx*VW,by=cur.sy*VH;
   const wind=zones.find(z=>z.wind);
+  const axes=projs.filter(p=>p.src==='axe');
   for(const p of projs){
     p.life-=dt;
     if(p.kind==='valkyrie'&&p.life>0)aimValkyrie(p);
@@ -4503,6 +4571,7 @@ function updateProjectiles(dt) {
       const blocked=isSolidBlock(t);
       if(blocked&&!p.pierceWall){p.life=0;puff(p.x,p.y,p.col);break}
 
+      if(axes.length&&deflectMagic(p,axes))break;
       if(p.team==='player'){
         let hitDone=false;
         for(const e of enemies.slice()){
@@ -4535,7 +4604,7 @@ function updateProjectiles(dt) {
         }
       }else{
         if(spiritIntercept(p)){p.life=0;break}
-        if(Math.hypot(p.x-(ppx+8),p.y-(ppy+8))<9){hurt(incoming(p.dmg,p.src),p.src,p.attacker);p.life=0;break}
+        if(Math.hypot(p.x-(ppx+8),p.y-(ppy+8))<(p.src==='axe'?14:9)){hurt(incoming(p.dmg,p.src),p.src,p.attacker);p.life=0;break}
       }
     }
   }
@@ -4639,7 +4708,7 @@ const wizardSpellDamage=e=>e.rush?rushStat(22):22;
 
 function enemyCan(d,t){
   if(d.ghost)return t>=0&&t!==T.CLOUD;
-  if(d===ET.kraken)return t===T.SAND;
+  if(d.spr==='kraken')return t===T.SAND;
   if(d.water)return t===T.WATER;
   return isPassable(t)&&t!==T.CHEST&&t!==T.LOCKED_CHEST&&t!==T.CAVE&&t!==T.DOOR&&t!==T.CHURCH_DOOR&&t!==T.STAIRS&&t!==T.WARP&&t!==T.BRIDGE&&t!==T.ELEVATOR;
 }
@@ -5106,23 +5175,21 @@ function specialAI(e,dt){
       }
     }
   }else if(e.type==='kraken'){
-    if(e.enraged){
-      e.cd=850+Math.random()*300;
-      if(Math.random()<0.48){
-        const ex=(e.x+1)*TS,ey=(e.y+1)*TS;
-        for(let i=0;i<8;i++){
-          const a=i*Math.PI/4+Math.random()*0.2;
-          projs.push({team:'enemy',src:'breath',attacker:e,x:ex,y:ey,vx:Math.cos(a)*0.098,vy:Math.sin(a)*0.098,dmg:30,col:'#6366f1',life:3600,r:4});
-        }
-        sfx('shoot');
-      }else{
-        shoot(e,0.105,28,'#38bdf8',[-0.5,-0.25,0,0.25,0.5],'breath');
-      }
+    // 水弾の扇の中央には狙いを定めた墨弾。激怒時は全方位弾と交互に撃つ。
+    e.cd=e.enraged?1000:1400;
+    if(e.enraged&&e.ringNext){
+      krakenInkRing(e);
     }else{
-      e.cd=1150+Math.random()*350;
-      shoot(e,0.095,26,'#38bdf8',[-0.45,-0.15,0.15,0.45],'breath');
+      shoot(e,.098,e.d.atk,'#38bdf8',e.enraged?[-.66,-.44,-.22,.22,.44,.66]:[-.48,-.24,.24,.48],'breath');
+      shoot(e,.12,e.d.atk,'#443171',[0],'ink',false);
     }
+    e.ringNext=e.enraged&&!e.ringNext;
   }
+}
+
+const INK_MESSAGE='墨を浴びて前が見えない！';
+function krakenInkRing(e){
+  shoot(e,.104,e.d.atk,'#443171',Array.from({length:8},(_,i)=>i*Math.PI/4),'ink');
 }
 
 function updateEnemies(dt) {
@@ -5271,11 +5338,6 @@ function bindInput() {
   $('bSelect').onclick=()=>{if(state==='play')cycleTool()};
   $('bUse').onclick=useTool;
   $('bBag').onclick=()=>{if(state==='play')openBag();else if(state==='bag')closeBag()};
-  $('items').onclick=e=>{
-    if(e.target.id!=='beamSelect')return;
-    if(state==='confirm')cancelTool();
-    else selectBeam();
-  };
   $('bCast').onclick=()=>{if(state==='play')castSpell()};
   $('bCycle').onclick=()=>{if(state==='play')cycleSpell()};
   $('bBest').onclick=()=>{if(state==='play')openBestiary();else if(state==='bestiary')closeBestiary()};
@@ -5335,7 +5397,7 @@ function msg(t,col='#e8e8e8'){
   const el=$('msg');el.innerHTML='';
   msgs.forEach((m,i)=>{const d=document.createElement('div');d.textContent=m.t;d.style.color=m.col;d.style.opacity=i===msgs.length-1?1:0.55;el.appendChild(d)});
   const pop=$('msgPop');
-  if(pop&&state==='play'){
+  if(pop&&state==='play'&&!inkMs){
     const isAppend=now-popLastAt<350&&popLines.length<3;
     if(isAppend)popLines.push({t,col});
     else{
@@ -5384,7 +5446,6 @@ function closeShop(){
   state='play';hideOverlay();
 }
 function toolStatus(id){
-  if(id==='beam')return 'BEAM（MP 0）';
   const active=activeSpirit(id),stored=G.storedSpirits[id];
   if(active)return '<span class="stoneActive">召喚中　HP '+active.hp+'/'+active.max+'</span>';
   if(stored)return spiritHome(TOOLS[id].element)+'の中　HP '+stored.hp+'/'+stored.max;
@@ -5490,7 +5551,7 @@ function hud(){
   if(held&&icon.dataset.id!==G.selectedTool){icon.dataset.id=G.selectedTool;icon.src=toolIcons[G.selectedTool]}
   setTxt('allies',G.spirits.map(s=>({fire:'火',ice:'氷',light:'光'})[s.kind]+' HP'+s.hp).join('　'));
   const id=G.selectedTool,active=activeSpirit(id),stored=G.storedSpirits[id];
-  const status=id==='beam'?'　BEAM':active?' 召喚中':stored?' HP'+stored.hp:G.spentStones[id]?' 休眠中':TOOLS[id].element?'':' ×'+held;
+  const status=active?' 召喚中':stored?' HP'+stored.hp:G.spentStones[id]?' 休眠中':TOOLS[id].element?'':' ×'+held;
   setTxt('selectedTool',ownedTools(id)?TOOLS[id].n+status:'道具なし');
   setTxt('useText',useButtonText());
   const barrier=G.barrierMs?'バリア '+Math.ceil(G.barrierMs/1000)+'秒':'';
@@ -5512,8 +5573,7 @@ function hud(){
   const shK=G.items.shield?'shield':'iron_shield';
   const showKeys=[swordK,shK,'sky_armor','sun_amulet','dragon_ring','hero_crown','warrior_stone','lamp','cross','ruby','bracer','magic_ring','sky_key','tome_flash'];
   setHTML('items',
-    showKeys.map(k=>k==='light_sword'?'<button class="chip on" id="beamSelect">光の剣 → 道具 BEAM</button>':
-      `<span class="chip ${G.items[k]?'on':''}" title="${ITEMS[k].d}">${ITEMS[k].n}</span>`).join('')+
+    showKeys.map(k=>`<span class="chip ${G.items[k]?'on':''}" title="${ITEMS[k].d}">${ITEMS[k].n}</span>`).join('')+
     (G.keys?'<span class="chip on">鍵×'+G.keys+'</span>':'')+
     (toolCount('medicine')?'<span class="chip on">薬×'+toolCount('medicine')+'</span>':'')
   );
@@ -5665,11 +5725,19 @@ function render(){
     return;
   }
   if(state==='win'){drawEnding();return}
+  if(inkMs>0&&state!=='over'){
+    ctx.save();
+    ctx.font='bold 15px sans-serif';ctx.textAlign='center';
+    ctx.fillStyle='#fff';ctx.fillText(INK_MESSAGE,VW/2,VH/2+5);
+    ctx.restore();
+    return;
+  }
   const m=MAPS[G.map],ox=cur.sx*SW,oy=cur.sy*SH,frame=Math.floor(now/500)%2;
   ctx.save();
   if(shake>0)ctx.translate((Math.random()*4-2)|0,(Math.random()*4-2)|0);
   drawTerrain(m, ox, oy, frame);
   if(G.map==='mill'||screenKey()===MILL_ROOM.river)drawMillScene(ox,oy);
+  drawBoundaryObstacles(m,ox,oy,frame);
   drawAdventure(ox,oy);
   drawSearchHints(ox, oy);
   drawAngelsAndNPCs(ox, oy);
@@ -5712,6 +5780,20 @@ function drawTerrain(m, ox, oy, frame) {
       drawTile(ctx,m,x,y,lx*TS,ly*TS,frame);
     }
   }
+}
+
+// 隣画面の障害物の手前側を画面端に描き込む。端のマスを横に通る道は残す。
+// 現在の地形から直接描くので、水抜きや架橋に応じて同じフレームで消える。
+function drawBoundaryObstacles(m,ox,oy,frame){
+  function edge(x,y,dx,dy){
+    const ax=ox+x,ay=oy+y;
+    if(!isPassable(getT(m,ax,ay)))return;
+    const next=getT(m,ax+dx,ay+dy);
+    if(next<0||isPassable(next))return;
+    drawTile(ctx,m,ax+dx,ay+dy,x*TS+dx*7,y*TS+dy*7,frame);
+  }
+  for(let x=0;x<SW;x++){edge(x,0,0,-1);edge(x,SH-1,0,1)}
+  for(let y=0;y<SH;y++){edge(0,y,-1,0);edge(SW-1,y,1,0)}
 }
 
 function drawSearchHints(ox, oy) {
@@ -5777,7 +5859,7 @@ function drawCharacters(ox, oy, frame) {
   list.sort((a,b)=>a.y-b.y);
 
   for(const it of list){
-    if(it.p){drawPlayer(ox,oy);continue}
+    if(it.p){drawSpirits(ox,oy);drawPlayer(ox,oy);continue}
     const e=it.e;
     if(e.heads){drawMadDragon(e,ox,oy);continue}
     const ex=(lerp(e.fx,e.x,e.t)-ox)*TS,ey=(lerp(e.fy,e.y,e.t)-oy)*TS,im=IMG[e.type],w=e.size*TS;
@@ -5926,7 +6008,20 @@ function drawEffects(ox, oy) {
 function drawProjectiles(ox, oy) {
   for(const p of projs){
     const x=p.x-ox*TS,y=p.y-oy*TS;
-    if(p.src==='stone'||p.src==='arrow'){
+    if(p.src==='axe'){
+      ctx.save();
+      ctx.translate(Math.round(x),Math.round(y));ctx.rotate(Math.floor(now/45)*Math.PI/4);
+      ctx.drawImage(axeSprite,-10,-10);
+      ctx.restore();
+    }else if(p.src==='ink'){
+      for(let i=2;i>0;i--){
+        const size=5-i;
+        millPixel(x-p.vx*i*32-size,y-p.vy*i*32-size,size*2,size*2,'#422269');
+      }
+      ctx.fillStyle='#b995ff';ctx.beginPath();ctx.arc(x,y,6,0,7);ctx.fill();
+      ctx.fillStyle='#160e25';ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill();
+      millPixel(x-3,y-3,3,2,'#c6a4ff');
+    }else if(p.src==='stone'||p.src==='arrow'){
       drawMissile(p,x,y);
     }else if(p.src==='wizard_spell'){
       for(let i=3;i>0;i--){
@@ -5941,13 +6036,6 @@ function drawProjectiles(ox, oy) {
       for(let i=1;i<=3;i++)millPixel(x-p.vx*i*16-1,y-p.vy*i*16-1,2,2,'#fff7a7');
       millPixel(x-3,y-2,7,5,'#f9cb51');millPixel(x-2,y-3,5,7,'#ffed85');
       millPixel(x-2,y-1,5,3,'#fff');millPixel(x-1,y-2,3,5,'#fff');
-    }else if(p.kind==='beam'){
-      ctx.strokeStyle='rgba(125,211,252,0.55)';ctx.lineWidth=4;
-      ctx.beginPath();ctx.moveTo(x-p.vx*22,y-p.vy*22);ctx.lineTo(x+p.vx*10,y+p.vy*10);ctx.stroke();
-      ctx.strokeStyle='#fde047';ctx.lineWidth=2.2;
-      ctx.beginPath();ctx.moveTo(x-p.vx*20,y-p.vy*20);ctx.lineTo(x+p.vx*10,y+p.vy*10);ctx.stroke();
-      ctx.strokeStyle='#ffffff';ctx.lineWidth=1;
-      ctx.beginPath();ctx.moveTo(x-p.vx*14,y-p.vy*14);ctx.lineTo(x+p.vx*10,y+p.vy*10);ctx.stroke();
     }else if(p.kind==='valkyrie'){
       drawValkyrie(p,x,y);
     }else{
@@ -6492,6 +6580,7 @@ function startNew() {
 function update(dt) {
   if(state!=='play')return;
   G.time += dt;
+  if (inkMs>0) inkMs=Math.max(0,inkMs-dt);
   if (shake > 0) shake -= dt;
   if (fade > 0) fade -= dt / 220;
   if (flashFx > 0) flashFx -= dt;
