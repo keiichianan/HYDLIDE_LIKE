@@ -387,7 +387,7 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
       <li>薬はHPを1/3回復し、HPが0のときも自動使用。魔法の薬はMPを全回復。各3個まで。爆弾・バリアの石・風の笛は宝箱で見つけると村の店に並びます。</li>
       <li>光の剣を取ると「ビーム」（X）で発射できます（MP不要）。「道具選択」で次の「光の精霊」に切り替え、使うと召喚。エネルギー弾はどの敵にも効きます。装備欄の光の剣を押すとビームに戻ります。</li>
       <li>火と氷の召喚石は宝箱に各1個。精霊は魔法が届く敵のうち、残りHPが最も多い敵を狙います。FIREは4、ICEは5、エネルギー弾は4MP。クラーケンを倒して精霊の冠を取ると精霊の消費MPが0になります。</li>
-      <li>召喚中に同じ道具を選び「戻す」とHPを保って石や剣に戻ります。精霊の最大HPは主人公の80％。火の精霊は火球を無効化します。宿や城の聖なる泉、ボス撃破で休眠中の精霊も全回復します。</li>
+      <li>召喚中に同じ道具を選び「戻す」とHPを保って石や剣に戻ります。精霊の最大HPは主人公の最大HPの50％。火の精霊は火球を無効化します。宿や城の聖なる泉、ボス撃破で休眠中の精霊も全回復します。</li>
       <li>トルネードは主人公の周りを旋回し、渦に触れた敵の飛び道具を吹き飛ばします。</li>
       <li>「魔法切替」（V）で選んだ魔法を「魔法」（C）で発動。ライトニングはLV16で覚え、壁や岩を貫通します。バルキリーはLV20以上で、灯台のセイレーンを倒した後の宝箱にある戦乙女の書が必要です。</li>
       <li>「ヒント」（H）で隠し宝や偽物を見分けられます。</li>
@@ -500,7 +500,7 @@ const ET={
   sky_knight:{n:'スカイナイト',hp:94,atk:25,def:11,exp:95,gold:135,lv:11,spd:430,chase:.72,spr:'sky_knight',pal:{o:'#0f172a',w:'#f8fafc',c:'#bae6fd',b:'#38bdf8',B:'#0369a1',y:'#facc15',k:'#1e293b'}},
   vampire:{n:'ヴァンパイア',hp:180,atk:23,def:8,exp:140,gold:200,lv:7,spd:440,chase:.8,spr:'vampire',pal:{o:'#0b0912',k:'#27273b',d:'#141422',s:'#e5e7eb',S:'#9ca3af',r:'#dc2626',R:'#7f1d1d',w:'#ffffff',y:'#facc15'},boss:1},
   wizard:{n:'ウィザード',hp:216,atk:25,def:10,exp:190,gold:260,lv:9,spd:560,chase:.45,spr:'wizard',pal:{o:'#140a24',p:'#7c3aed',l:'#c4b5fd',d:'#4c1d95',y:'#fde047',c:'#38bdf8',w:'#ffffff',k:'#090514',b:'#92400e'},boss:1},
-  mad_dragon:{n:'三つ首マッドドラゴン',hp:440,atk:28,def:10,exp:770,gold:500,lv:12,spd:780,chase:.4,spr:'mad_body',pal:{o:'#0a1f10',g:'#16a34a',l:'#4ade80',d:'#14532d',G:'#15803d',m:'#052e16',y:'#fde047',Y:'#ca8a04',w:'#fef9c3'},boss:1,size:2,multiHead:1,immuneTurn:1,immuneFire:1},
+  mad_dragon:{n:'ヒュドラ',hp:440,atk:28,def:10,exp:770,gold:500,lv:12,spd:780,chase:.4,spr:'mad_body',pal:{o:'#0a1f10',g:'#16a34a',l:'#4ade80',d:'#14532d',G:'#15803d',m:'#052e16',y:'#fde047',Y:'#ca8a04',w:'#fef9c3'},boss:1,size:2,multiHead:1,immuneTurn:1,immuneFire:1},
   kraken:{n:'海魔クラーケン',hp:560,atk:32,def:12,exp:650,gold:800,lv:13,spd:540,chase:.68,spr:'kraken',pal:{o:'#120a24',d:'#312e81',p:'#4f46e5',l:'#818cf8',c:'#38bdf8',y:'#facc15',r:'#ef4444',k:'#09090b',w:'#f8fafc'},boss:1,size:2,immuneTurn:1,weakLightning:1},
   dragon:{n:'魔竜ガルド',hp:2750,atk:76,def:34,exp:0,gold:0,lv:14,spd:500,chase:.72,spr:'dragon',pal:{o:'#1a0606',r:'#dc2626',l:'#f87171',d:'#7f1d1d',m:'#450a0a',M:'#991b1b',y:'#facc15',Y:'#ca8a04',w:'#fef3c7',g:'#d6d3d1',f:'#fb923c'},boss:1,size:2,immuneTurn:1,immuneFire:1},
 };
@@ -1962,7 +1962,7 @@ function drawDepartingAngel(x,y,k,i){
 const ANGELS = [
   {id:'ruins',map:'world',x:8,y:49,name:'砂漠の遺跡',free:()=>G.items.lamp&&G.flags.treantDead},
   {id:'mill',map:'cellar',x:9,y:6,name:'水車小屋',free:()=>G.mill.drained},
-  {id:'light',map:'lighthouse',x:97,y:3,name:'灯台',free:()=>G.flags.beacon},
+  {id:'light',map:'lighthouse',x:92,y:6,name:'灯台',free:()=>G.flags.sirenDead},
   {id:'sky',map:'sky',x:38,y:5,name:'雲の浮島',free:()=>G.flags.madDragonDead},
 ];
 const roomAt=(map,x,y)=>map+':'+Math.floor(x/SW)+','+Math.floor(y/SH);
@@ -2120,10 +2120,8 @@ function applyAdventureFlags(){
   setT(lighthouse,35,4,f.reflect?T.BRIDGE:T.WATER);
   setT(lighthouse,34,4,f.reflect?T.BRIDGE:T.WATER);
   setT(lighthouse,57,3,f.lens?T.STAIRS:T.WALL);
-  if(f.beacon){
-    rect(lighthouse,97,2,98,6,T.FLOOR);
-    setT(lighthouse,96,5,T.FLOOR);
-  }
+  // 旧版で灯室の隠し部屋にセーブした場合も、そのまま外へ出られる。
+  if(f.sirenDead)rect(lighthouse,96,2,98,6,T.FLOOR);
   if(G.angels.light)setT(lighthouse,82,3,T.ELEVATOR);
   if(f.madDragonDead)path(sky,[[37,7],[38,7],[38,5]],T.BRIDGE);
   setRushGates();
@@ -2135,7 +2133,9 @@ function refreshAngels(){
     if(a.map===G.map&&inCurrentScreen(a.x,a.y)&&!G.angels[a.id]&&a.free())pickups.push({...a,i});
   });
 }
-function collect(a){
+function collectAngelHere(){
+  const a=pickups.find(p=>p.x===P.x&&p.y===P.y);
+  if(!a)return;
   G.angels[a.id]=true;
   applyFlags();buildMinimap();
   fx.push({k:'angel',i:a.i,x:a.x*TS,y:a.y*TS,life:1100,max:1100});
@@ -2144,12 +2144,10 @@ function collect(a){
 }
 const PLATES=[
   ['coast',11,2,'tide'],['lighthouse',30,6,'reflect'],['lighthouse',47,2,'lens'],
-  ['lighthouse',93,4,'beacon'],
 ];
 function arriveAdventure(){
   for(const [map,x,y,flag] of PLATES){
     if(G.map!==map||P.x!==x||P.y!==y||G.flags[flag])continue;
-    if(flag==='beacon'&&!G.flags.sirenDead)continue;
     G.flags[flag]=1;
     applyFlags();buildMinimap();sfx('switch');puff(x*TS+8,y*TS+8,'#ffe07a');
   }
@@ -2584,18 +2582,10 @@ function drawAdventure(ox,oy){
   for(const [map,x,y,flag] of PLATES){
     if(map!==G.map||!inCurrentScreen(x,y))continue;
     const u=(x-ox)*TS,v=(y-oy)*TS;
-    if(flag==='beacon'&&!f.sirenDead)continue;
     const col=f[flag]?'#69ded3':'#ffcb52';
     b(u,v,16,16,'#312638');b(u+1,v+1,14,13,col);b(u+2,v+2,12,11,'#514156');
     for(let i=0;i<=4;i++)b(u+4+i,v+7-i,8-i*2,2+i*2,col);
     millGlow(u+8,v+8,19,col+'73');
-    if(flag==='beacon'){
-      drawMillLamp(u,v-4);
-      if(f.beacon){
-        b(u+8,v,48,9,'#ffe98796');
-        ctx.globalAlpha=.6;drawSpr(IMG.angels[2],u+48,v-5,false);ctx.globalAlpha=1;
-      }
-    }
     if(flag==='reflect'&&f.reflect){b(u+8,v-26,2,35,'#fff89f');b(u+8,v-26,81,2,'#fff89f')}
   }
   const siren=enemies.find(e=>e.type==='siren');
@@ -2659,13 +2649,14 @@ function adventureHint(){
   if(G.map==='lighthouse')return [
     '池の周りを回って、右上の階段へ。','中央の踏み板で光を対岸に送ろう。','最初の壁を回って北の踏み板へ。',
     '橋を渡って右上の階段へ。',
-    !f.sirenDead?'セイレーンを倒して灯をともそう。':!G.items.tome_flash?'中央の宝箱に戦乙女の書。LV20でバルキリーを習得できる。':
-    !f.beacon?'右上の灯に触れよう。':!a.light?'壁に映る翼の下から右に入れる。':'左上の昇降機で灯台の外へ。',
+    !f.sirenDead?'セイレーンを倒すと、中央に天使と宝箱が現れる。':
+    !a.light?'部屋の中央から右へ2マス。天使に触れて救い出そう。':
+    !G.items.tome_flash?'中央の宝箱に戦乙女の書。LV20でバルキリーを習得できる。':'左上の昇降機で灯台の外へ。',
   ][cur.sx];
   if(inCastle(G.map))return rushHint(key);
   if(G.map==='labyrinth')return G.items.sky_key?'左上の部屋から森へ。':'水晶で壁を切り替え、北東の宝箱を探そう。本物は金の枠。';
   if(G.map==='tower')return a.sky?'昇降機で下り、塔の外へ。':'右上の階段を目指そう。3階の水晶で近道が開く。';
-  if(G.map==='sky')return a.sky?'西の階段で塔へ戻ろう。':f.madDragonDead?'祭壇の右下から雲の上を渡ろう。':'東の竜の首をひとつずつ狙う。氷と雷も効く。';
+  if(G.map==='sky')return a.sky?'西の階段で塔へ戻ろう。':f.madDragonDead?'祭壇の右下から雲の上を渡ろう。':'東のヒュドラの首をひとつずつ狙う。氷と雷も効く。';
   if(G.map==='church'&&G.items.cross&&!G.items.lamp)return f.vampireDead?'祭壇の右の宝箱にランプ。':'東の祭壇でヴァンパイアを倒す。';
   if(G.map==='tunnel'&&G.items.lamp)return a.ruins?'右下の階段で東へ戻れる。':'左上の階段が西の砂漠に通じている。';
   if(key==='world:2,4'&&!f.wizardDead)return '障壁は火球や雷を3回受けると消える。';
@@ -2731,13 +2722,13 @@ function equippedHero(g){
 const inCastle=map=>map==='castle'||map==='prison';
 const rushStat=value=>Math.round(value*1.5);
 const RUSH=[
-  {key:'castle:0,1',type:'vampire',at:[9,15],hp:612,atk:42,def:17,exp:750,next:'東の門から泉へ。'},
-  {key:'castle:1,1',type:'ancient_treant',at:[31,15],hp:696,atk:46,def:18,exp:800,next:'泉に触れて北の門へ。'},
-  {key:'castle:1,0',type:'wizard',at:[30,4],hp:792,atk:47,def:19,exp:850,next:'東の階段で地下へ。地上では湖と東の川の水が引いた。'},
-  {key:'prison:0,1',type:'minotaur',at:[10,15],hp:720,atk:43,def:17,exp:900,next:'東の門へ。'},
-  {key:'prison:1,1',type:'siren',at:[30,16],hp:680,atk:43,def:18,exp:950,next:'右上の門から北へ。'},
-  {key:'prison:1,0',type:'mad_dragon',at:[29,2],hp:860,atk:45,def:18,exp:1350,next:'西の門から大広間へ。'},
-  {key:'prison:0,0',type:'cyclops',at:[9,4],hp:960,atk:50,def:20,exp:1500,next:'北の階段は玉座へ。左下の扉は泉へ。'},
+  {key:'castle:0,1',type:'vampire',at:[9,15],hp:612,atk:42,def:17,exp:375,next:'東の門から泉へ。'},
+  {key:'castle:1,1',type:'ancient_treant',at:[31,15],hp:696,atk:46,def:18,exp:400,next:'泉に触れて北の門へ。'},
+  {key:'castle:1,0',type:'wizard',at:[30,4],hp:792,atk:47,def:19,exp:425,next:'東の階段で地下へ。地上では湖と東の川の水が引いた。'},
+  {key:'prison:0,1',type:'minotaur',at:[10,15],hp:720,atk:43,def:17,exp:450,next:'東の門へ。'},
+  {key:'prison:1,1',type:'siren',at:[30,16],hp:680,atk:43,def:18,exp:475,next:'右上の門から北へ。'},
+  {key:'prison:1,0',type:'mad_dragon',at:[29,2],hp:860,atk:45,def:18,exp:675,next:'西の門から大広間へ。'},
+  {key:'prison:0,0',type:'cyclops',at:[9,4],hp:960,atk:50,def:20,exp:750,next:'北の階段は玉座へ。左下の扉は泉へ。'},
 ];
 const GATES=[
   ['castle',1,19,17],['castle',2,29,11],['prison',4,19,16],
@@ -2818,7 +2809,7 @@ const spiritHome=kind=>kind==='light'?'光の剣':'石';
 const spiritDescription=kind=>{
   const spell=spiritSpell(kind);
   const trait=kind==='light'?'どの敵にも有効。':kind==='fire'?'火球無効。':'';
-  return '残りHPの多い敵に'+spell.n+'（MP '+spiritCost(kind)+'）。'+trait+'再使用で'+spiritHome(kind)+'に戻る。HPは主人公の80％。宿・泉・ボス撃破で回復';
+  return '残りHPの多い敵に'+spell.n+'（MP '+spiritCost(kind)+'）。'+trait+'再使用で'+spiritHome(kind)+'に戻る。HPは主人公の最大HPの50％。宿・泉・ボス撃破で回復';
 };
 const TOOLS={
   beam:{n:'光の剣',d:'「ビーム」（X）で正面に発射。魔法と併用でき、MPを消費しません。',gear:'light_sword'},
@@ -2981,7 +2972,7 @@ function updateTools(dt){
 
 </script>
 <script>
-const spiritMaxHP=()=>Math.round(maxHP()*.8);
+const spiritMaxHP=()=>Math.round(maxHP()/2);
 // 成長・装備変更・旧セーブの読込時も、石の中を含めて残りHPの割合を保つ。
 function syncSpiritHealth(){
   const max=spiritMaxHP();
@@ -3545,6 +3536,8 @@ function resumeGame(saved,pos){
   state='play';
   hideOverlay();
   enterScreen();
+  // 旧版で保存した位置が、移動した灯台の天使と重なる場合も救出できる。
+  collectAngelHere();
   hud();
 }
 function load(raw=getSave()){
@@ -3777,7 +3770,7 @@ function tryMove(dx,dy){
   if(nx<0||ny<0||nx>=m.w||ny>=m.h)return;
   const npc=npcAt(nx,ny);
   if(npc){if(P.atkCd<=0)interactNPC(npc);return}
-  // マッドドラゴンの首ヒット優先!
+  // ヒュドラの首ヒット優先!
   const mh=madHeadAtTile(nx,ny);
   if(mh){if(P.atkCd<=0){playerAttackMadHead(mh.e,mh.h);P.atkCd=G.items.warrior_stone?145:240}return}
   const e=enemyAt(nx,ny);
@@ -3847,7 +3840,7 @@ function onArrive(){
     if(portal.msgDark&&!G.items.lamp)msg('暗い… 廃教会にランプがある。','#9ad0ff');
     return;
   }
-  const pk=pickups.find(p=>p.x===P.x&&p.y===P.y);if(pk)collect(pk);
+  collectAngelHere();
 }
 
 function updateRecovery(dt) {
@@ -3928,8 +3921,10 @@ function killEnemy(e){
   if(e.d.charger)return finishMillEnemy(e);
   if(e.type==='siren'){
     retrySave=null;
-    G.flags[e.type+'Dead']=1;
+    G.flags.sirenDead=1;
     applyFlags();buildMinimap();projs=[];
+    // 精霊や魔法で倒した瞬間に天使と重なっていれば、その場で救出。
+    if(!P.moving)collectAngelHere();
     const chest=CHESTS.find(c=>c.spawnFlag==='sirenDead');
     if(!G.flags.chests[chest.id])puff(chest.x*TS+8,chest.y*TS+8,'#ffda71');
     sfx('switch');setTrack('dungeon');
@@ -4165,7 +4160,7 @@ function applyBossModifiers(e,dmg,isRanged,kind){
   return{dmg,tag:null};
 }
 
-// 三つ首マッドドラゴン個別頭ダメージ
+// ヒュドラ個別頭ダメージ
 function damageMadHead(e,h,dmg,col='#ffffff'){
   if(e.hp<=0||h.hp<=0)return false;
   h.hp=Math.max(0,h.hp-dmg);h.flash=140;e.flash=70;
@@ -4176,7 +4171,7 @@ function damageMadHead(e,h,dmg,col='#ffffff'){
     puff(h.hx,h.hy,'#4ade80');puff(h.hx,h.hy-6,'#fde047');
     sfx('head');shake=240;
     if(alive>0){
-      msg(`三つ首マッドドラゴンの「${h.name}」を打ち砕いた! (残りの首: ${alive}本)`,'#fde047');
+      msg(`${e.d.n}の「${h.name}」を打ち砕いた! (残りの首: ${alive}本)`,'#fde047');
     }else{
       killEnemy(e);return true;
     }
@@ -4657,7 +4652,7 @@ function enemyAt(x,y,includeBurrowed=false){
   return null;
 }
 
-// 三つ首マッドドラゴン用 頭の位置計算 & 判定
+// ヒュドラ用 頭の位置計算 & 判定
 function initMadHeads(e){
   const bx=(e.x+1)*TS,by=e.y*TS+8;
   e.heads=[
@@ -4795,7 +4790,7 @@ function tryEnemyMove(e,mx,my,moveOnly=false){
   e.dir=vecToDir(mx,my);
   if(mx)e.face=mx;
   if(e.type==='mad_dragon'){
-    // マッドドラゴン本体は祭壇の上半分を威圧的に左右移動
+    // ヒュドラ本体は祭壇の上半分を威圧的に左右移動
     if(nx<26||nx>33||ny<2||ny>4)return false;
   }
   if(!e.burrowed&&P.x>=nx&&P.x<nx+s&&P.y>=ny&&P.y<ny+s){
@@ -4950,7 +4945,7 @@ function shoot(e,speed,dmg,col,spreadAngles,src,sound=true){
   if(sound)sfx('shoot');
 }
 
-// 三つ首マッドドラゴン AI (3本の伸びる首＋ブレス!)
+// ヒュドラ AI (3本の伸びる首＋ブレス!)
 function updateMadDragon(e,dt){
   const bx=(lerp(e.fx,e.x,e.t)+1)*TS,by=lerp(e.fy,e.y,e.t)*TS+10;
   const {px,py}=enemyAim(e);
@@ -5966,11 +5961,11 @@ function drawProjectiles(ox, oy) {
 // フィールドに重ねる名前だけを英語にし、図鑑やヒントは日本語で表示。
 const bossLabels={
   vampire:'VAMPIRE',ancient_treant:'ANCIENT TREANT',wizard:'WIZARD',minotaur:'MINOTAUR',
-  siren:'SIREN',mad_dragon:'THREE-HEADED MAD DRAGON',cyclops:'CYCLOPS',
+  siren:'SIREN',mad_dragon:'HYDRA',cyclops:'CYCLOPS',
   kraken:'KRAKEN',dragon:'GALD',
 };
 function drawBossHealth() {
-  // ボスHPバー (画面上部: マッドドラゴンは3連ゲージ!)
+  // ボスHPバー (画面上部: ヒュドラは3連ゲージ!)
   const boss=enemies.find(e=>e.d.boss&&e.hp>0);
   if(boss){
     if(boss.heads){
@@ -6015,7 +6010,7 @@ function drawFacingPip(cx,cy,dir,r){
   ctx.fillStyle='rgba(255,240,160,0.65)';ctx.fillRect(px-1,py-1,2,2);
 }
 
-// 三つ首マッドドラゴン描画 (本体 + 3本のうねる鱗の首 + 独立アニメーション頭)
+// ヒュドラ描画 (本体 + 3本のうねる鱗の首 + 独立アニメーション頭)
 function drawMadDragon(e,ox,oy){
   const ex=(lerp(e.fx,e.x,e.t)-ox)*TS,ey=(lerp(e.fy,e.y,e.t)-oy)*TS;
   const im=IMG.mad_dragon,fi=Math.floor(now/340)%2;
