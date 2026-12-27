@@ -336,7 +336,8 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
       <li>矢印キー・WASD・画面の十字キーで移動。敵に体当たりして攻撃。背後を狙うと大ダメージ。</li>
       <li>道具選択（Z・Space）で持っている道具を順送り。持ち物（J）からも選べます。使う（X）で使用。HP用の薬だけは即使用、ほかはもう一度押して決定。別のボタンで取り消せます。</li>
       <li>薬はHPを1/3回復し、HPが0のときも自動使用。魔法の薬はMPを全回復。各3個まで。爆弾・テレポートの石・バリアの石・風の笛は宝箱で見つけると村の店に並びます。</li>
-      <li>火と氷の召喚石は宝箱に各1個。召喚中に同じ石を選び「戻す」とHPを保って石に戻ります。精霊は主人公のそばを守り、攻撃を受けると体当たりや主人公のMPを使う魔法で反撃します。HPが0になると休眠し、宿で全回復します。</li>
+      <li>火と氷の召喚石は宝箱に各1個。精霊は主人公のそばから自動で魔法を放ち、1発ごとに主人公のMPを使います（FIREは4、ICEは5）。近くの敵には体当たりで反撃します。</li>
+      <li>召喚中に同じ石を選び「戻す」とHPを保って石に戻ります。HPが0になると休眠し、宿で全回復します。</li>
       <li>光の剣を取ると「魔法」（C）でビームを撃てます。MP不要。「魔法切替」（V）でBEAMを選ぶか、光の剣をタップして再選択できます。「ヒント」（H）で隠し宝や偽物も見分けられます。</li>
       <li>レベルアップではHP・MPは回復しません。野外で立ち止まるとHPが自然回復します。村の長老に触れるとヒントが聞けます。</li>
       <li>H でヒント、B で図鑑、M で音、K でセーブ、L でロード。宿と城の泉でも自動保存。</li>
@@ -475,7 +476,7 @@ const ENEMY_NOTES={
   hslime:'魔法・ビーム無効の超硬銀スライム。素早く逃げ回り画面外へ消える。止まったらライトニングに注意!',
   golem:'不燃・無生物の石巨人。FIRE無効、ICEは凍結のみ有効',
   other:'定位置から炎弾を放つ召喚師。炎攻撃は無効',
-  knight:'魔竜の島を守る黒騎士。闇の弾に気をつけよう',
+  knight:'闇の弾を放つ黒騎士。玉座の間では倒しても増援が現れる',
   sky_knight:'雲の浮島を守る蒼翼の聖騎士。素早く手強い',
   vampire:'【ボス】廃教会の主。十字架がないと一切ダメージが通らない',
   wizard:'【ボス】火球と雷を連発。呪文を3回受けて反撃',
@@ -2715,7 +2716,7 @@ const TOOL_LIMIT=3;
 const spiritSpell=kind=>SPELLS.find(sp=>sp.id===kind);
 const spiritDescription=kind=>{
   const spell=spiritSpell(kind);
-  return '主人公のそばで体当たりか'+spell.n+'で反撃（MP−'+spell.mp+'）。再使用で石に戻る。回復は宿で';
+  return '主人公のそばで'+spell.n+'を自動で放つ（主人公のMP−'+spell.mp+'）。再使用で石に戻る。回復は宿で';
 };
 const TOOLS={
   medicine:{n:'薬',d:'HPを最大値の1/3回復。倒れたときも自動で1個使う',price:90,always:true},
@@ -2955,37 +2956,55 @@ function followHero(s,px,py,dt){
   }
 }
 
+// 体当たりは被弾時だけ。魔法は主人公のそばから射線の通る敵を狙う。
+function spiritAim(s,e,range){
+  if(e.hp<=0||e.burrowed||e.disguised)return null;
+  const head=e.heads&&nearestLivingHead(e,s.x,s.y);
+  if(e.heads&&!head)return null;
+  const x=head?head.hx:(lerp(e.fx,e.x,e.t)+e.size/2)*TS;
+  const y=head?head.hy:(lerp(e.fy,e.y,e.t)+e.size/2)*TS;
+  const dist=Math.hypot(x-s.x,y-s.y);
+  if(dist>range||!spiritPathClear(s,x,y))return null;
+  return {head,dist,angle:Math.atan2(y-s.y,x-s.x)};
+}
+
 function updateSpirit(s,dt){
   s.cd=Math.max(0,s.cd-dt);s.inv=Math.max(0,s.inv-dt);
   s.meleeCd=Math.max(0,s.meleeCd-dt);
   const [left,top]=playerPix();
   followHero(s,left+8,top+8,dt);
-  const e=retaliation.get(s);
-  if(!e)return;
-  retaliation.delete(s);
-  if(!enemies.includes(e)||e.hp<=0||e.burrowed||e.disguised)return;
-  const head=e.heads&&nearestLivingHead(e,s.x,s.y);
-  const x=head?head.hx:(lerp(e.fx,e.x,e.t)+e.size/2)*TS;
-  const y=head?head.hy:(lerp(e.fy,e.y,e.t)+e.size/2)*TS;
-  const dist=Math.hypot(x-s.x,y-s.y);
-  if(dist>10*TS||!spiritPathClear(s,x,y))return;
-  const fire=s.kind==='fire',spell=spiritSpell(s.kind);
-  const a=Math.atan2(y-s.y,x-s.x);
-  if(dist<=(head?19:e.size*8+12)){
-    if(s.meleeCd)return;
-    s.meleeCd=900;s.strikeAngle=a;
-    const dmg=Math.max(1,Math.round(3+grade()-e.d.def*.7));
-    const color=fire?'#ffbb80':'#9ceaff';
-    sfx('hit');
-    if(head)damageMadHead(e,head,dmg,color);
-    else damageEnemy(e,dmg,color,false,false,'spirit');
-    return;
+  const fire=s.kind==='fire';
+  const attacker=retaliation.get(s);
+  if(attacker){
+    retaliation.delete(s);
+    const hit=!s.meleeCd&&enemies.includes(attacker)&&
+      spiritAim(s,attacker,attacker.heads?19:attacker.size*8+12);
+    if(hit){
+      s.meleeCd=900;s.strikeAngle=hit.angle;
+      const dmg=Math.max(1,Math.round(3+grade()-attacker.d.def*.7));
+      const color=fire?'#ffbb80':'#9ceaff';
+      sfx('hit');
+      if(hit.head)damageMadHead(attacker,hit.head,dmg,color);
+      else damageEnemy(attacker,dmg,color,false,false,'spirit');
+      return;
+    }
   }
-  if(s.cd||G.mp<spell.mp||e.d.immuneMagic||(fire&&e.d.immuneFire))return;
+
+  if(s.cd)return;
+  const spell=spiritSpell(s.kind);
+  if(G.mp<spell.mp)return;
+  let target=null;
+  for(const e of enemies){
+    if(e.d.immuneMagic||(fire&&e.d.immuneFire)||(e.type==='vampire'&&!G.items.cross))continue;
+    const aim=spiritAim(s,e,target?target.dist:10*TS);
+    if(aim)target=aim;
+  }
+  if(!target)return;
+  const a=target.angle;
   G.mp-=spell.mp;
   projs.push({team:'player',kind:s.kind,x:s.x,y:s.y,vx:.16*Math.cos(a),vy:.16*Math.sin(a),
     dmg:10+grade()*2,armorPierce:fire ? .5 : .75,col:spell.col,life:1400,r:3});
-  s.cd=fire?1450:1800;
+  s.cd=fire?1200:1500;
   sfx('shoot');
 }
 
@@ -3453,7 +3472,9 @@ function enterScreen(){
   if(key==='castle:0,0'&&G.rush===RUSH.length){
     rememberFight();
     const atThrone=P.x>=9&&P.x<=10&&P.y>=2&&P.y<=3;
-    addEnemy('dragon',atThrone?12:9,2);
+    const dragon=addEnemy('dragon',atThrone?12:9,2);
+    dragon.guardCd=GUARD_DELAY;
+    for(let i=0;i<DRAGON_GUARDS;i++)spawnDragonGuard();
     if(hasAllGems()){sfx('gem');flashFx=260}
   }
   if(enemies.some(e=>e.d.boss)){sfx('roar');shake=220}
@@ -3954,6 +3975,7 @@ function playerAttackMadHead(e,h){
 function checkDragonEnrage(e){
   if(e.type==='dragon'&&!e.enraged&&e.hp>0&&e.hp<=e.d.hp/2){
     e.enraged=true;sfx('roar');shake=420;flashFx=300;
+    if(e.guardCd!=null)e.guardCd=0; // 護衛が減っていれば、激怒時にすぐ1体呼ぶ。
     msg('魔竜ヴァルガ「グオオオ!! 貴様、本気で焼き尽くしてくれる!!」','#ff5252');
     const ex=(e.x+1)*TS,ey=(e.y+1)*TS;
     for(let i=0;i<10;i++){
@@ -4485,6 +4507,26 @@ function spawnRandom(type,reach){
   return null;
 }
 
+// 入口、主人公の近く、魔竜のHPバーに重なる最上段を避けて左右から登場する。
+const DRAGON_GUARDS=2,GUARD_DELAY=3400;
+function spawnDragonGuard(){
+  const tiles=freeTiles('knight',null,5).filter(([x,y])=>y>=2&&y<=9&&(x<=3||x>=16));
+  if(!tiles.length)return;
+  const leftGuard=enemies.some(e=>e.type==='knight'&&e.hp>0&&e.x<SW/2);
+  const flank=tiles.filter(([x])=>leftGuard?x>=SW/2:x<SW/2);
+  const choices=flank.length?flank:tiles;
+  const [x,y]=choices[Math.floor(Math.random()*choices.length)];
+  addEnemy('knight',x,y);
+}
+function updateDragonGuards(dragon,dt){
+  const count=enemies.filter(e=>e.type==='knight'&&e.hp>0).length;
+  if(count>=DRAGON_GUARDS){dragon.guardCd=GUARD_DELAY;return}
+  dragon.guardCd-=dt;
+  if(dragon.guardCd>0)return;
+  spawnDragonGuard();
+  dragon.guardCd=count===0?2200:GUARD_DELAY;
+}
+
 function vecToDir(dx,dy){
   if(Math.abs(dx)>=Math.abs(dy))return dx>=0?'right':'left';
   return dy>=0?'down':'up';
@@ -4818,6 +4860,7 @@ function specialAI(e,dt){
 
 function updateEnemies(dt) {
   for(const e of enemies.slice()){
+    if(e.guardCd!=null&&e.hp>0)updateDragonGuards(e,dt);
     if(e.flash>0)e.flash-=dt;
     if(e.stun>0)e.stun-=dt;
     if(e.freeze>0)e.freeze-=dt;
