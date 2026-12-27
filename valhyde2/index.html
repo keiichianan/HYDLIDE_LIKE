@@ -160,6 +160,13 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
 .wrap:has(.title-mode) :is(.hud,.controls,#msg),.finale :is(.hud,.controls,#msg,.help){display:none}
 .wrap:has(.title-mode),.finale .wrap{padding-top:clamp(10px,12svh,110px)}
 #endMenu{text-align:center;padding:14px 0}
+#valhallaNote{margin:0 auto 16px;max-width:33em;padding:0 9px;font-size:clamp(13px,3.7vw,16px);line-height:1.75;color:#d9edff;text-wrap:pretty}
+#valhallaNote strong{display:block;margin-bottom:.35em;color:#ffe59b}
+@media (orientation:landscape) and (max-height:540px){
+  .finale .wrap:has(#endMenu:not([hidden]) #valhallaNote:not([hidden])){max-width:min(100%,calc(100svh + 240px));display:grid;grid-template-columns:minmax(0,1fr) 228px;align-items:center;gap:8px}
+  #valhallaNote{font-size:13px;text-align:left}
+  #endMenu .tbtn{margin-block:3px}
+}
 .help summary{padding:6px}
 @media(max-width:639px){
   .kbd{display:none}
@@ -279,6 +286,8 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
   </div>
 
   <div id="endMenu" hidden>
+    <p id="valhallaNote" hidden><strong>バルキリーの力を借りすぎましたね。</strong>
+      次は、バルキリーが削る分を魔竜の最大HPの半分未満に抑えて挑戦してみましょう。</p>
     <button id="replay" class="tbtn">もう一度見る</button>
     <button id="backTitle" class="tbtn">タイトルへ</button>
   </div>
@@ -336,13 +345,14 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
       <li>矢印キー・WASD・画面の十字キーで移動。敵に体当たりして攻撃。背後を狙うと大ダメージ。</li>
       <li>道具選択（Z・Space）で持っている道具を順送り。持ち物（J）からも選べます。使う（X）で使用。HP用の薬とビームは即使用、ほかはもう一度押して決定。別のボタンで取り消せます。</li>
       <li>薬はHPを1/3回復し、HPが0のときも自動使用。魔法の薬はMPを全回復。各3個まで。爆弾・テレポートの石・バリアの石・風の笛は宝箱で見つけると村の店に並びます。</li>
-      <li>火と氷の召喚石は宝箱に各1個。精霊は主人公のそばから自動で魔法を放ち、1発ごとに主人公のMPを使います（FIREは4、ICEは5）。近くの敵には体当たりで反撃します。</li>
-      <li>召喚中に同じ石を選び「戻す」とHPを保って石に戻ります。精霊の最大HPは主人公の80％。宿か城の聖なる泉で、休眠中の精霊も全回復します。</li>
+      <li>火と氷の召喚石は宝箱に各1個。精霊は画面内で魔法が届く敵のうち、残りHPが最も多い敵を狙います。1発ごとに主人公のMPを使います（FIREは4、ICEは5）。近くの敵には体当たりで反撃します。</li>
+      <li>召喚中に同じ石を選び「戻す」とHPを保って石に戻ります。精霊の最大HPは主人公の80％。火の精霊は火球を無効化します。宿や城の聖なる泉、ボス撃破で休眠中の精霊も全回復します。</li>
       <li>光の剣を取ると道具の「使う」が「ビーム」（X）に変わります。MP不要。「道具選択」や装備欄の光の剣から再選択できます。</li>
       <li>「魔法切替」（V）で選んだ魔法を「魔法」（C）で発動。ライトニングはLV16で覚え、壁や岩を貫通します。バルキリーはLV20以上で、灯台のセイレーンを倒した後の宝箱にある戦乙女の書が必要です。</li>
       <li>「ヒント」（H）で隠し宝や偽物を見分けられます。</li>
       <li>レベルアップではHP・MPは回復しません。野外で立ち止まるとHPが自然回復します。村の長老に触れるとヒントが聞けます。</li>
       <li>H でヒント、B で図鑑、M で音、K でセーブ、L でロード。宿と城の泉でも自動保存。</li>
+      <li>ボスを倒すと祝福の光で主人公と精霊が全回復。城のボスは何度倒しても同じ経験値がもらえます。</li>
       <li>天使4人で城への橋が架かり、宝石3個で魔竜の結界が消えます。城を出ると城内のボスが全員復活します。</li>
     </ul>
   </details>
@@ -416,7 +426,7 @@ const SPELLS=[
   {id:'ice',n:'ICE',lv:6,mp:5,col:'#7dd3fc',d:'氷の弾で敵を凍結'},
   {id:'turn',n:'TURN',lv:12,mp:4,col:'#67e8f9',d:'周囲の敵をひるませる'},
   {id:'lightning',n:'LIGHTNING',lv:16,mp:6,col:'#fef08a',d:'岩や木、壁を貫いて直線上の敵すべてに雷を落とす'},
-  {id:'valkyrie',n:'VALKYRIE',lv:20,mp:6,req:'tome_flash',col:'#b3f4ff',d:'戦乙女が壁を越えて敵を追い、槍で突撃。ボスにも有効'},
+  {id:'valkyrie',n:'VALKYRIE',lv:20,mp:5,req:'tome_flash',col:'#b3f4ff',d:'残りHPが一番多い敵を追い、最初に触れた敵を剣で斬る'},
   {id:'poison',n:'POISON',lv:21,mp:7,col:'#b5f26d',d:'前方に5秒間、毒の霧を残す'},
   {id:'tornado',n:'TORNADO',lv:26,mp:5,col:'#9bfff5',d:'4秒間、周囲を回る竜巻で攻撃'},
 ];
@@ -1512,6 +1522,8 @@ function updateCharger(e,dt){
   if(e.timer>0)return;
   const boss = e.d.boss;
   if(e.charge==='track'){
+    // 予告済みの突進や、柱に衝突した後の隙は維持する。
+    if(boss&&varyBossMove(e)){e.timer=55;return}
     const aim=enemyAim(e);
     const dx = aim.x-e.x-(e.size-1)/2, dy = aim.y-e.y-(e.size-1)/2;
     const dir = vecToDir(dx,dy);
@@ -2693,12 +2705,12 @@ function finishRushRoom(e){
   if(e.type==='wizard')G.flags.drained=1;
   if(e.type==='cyclops')G.flags.cyclopsDead=1;
   retrySave=null;
-  projs=[];bombs=[];zones=[];
-  // 初回突破の経験値と、城を出るたびに戻る門を別に記録する。
-  if(G.rush>G.rushBest){
-    G.rushBest=G.rush;
-    gainExp(room.exp,MAXLV);
-  }else gainExp(ET[e.type].exp,ET[e.type].lv);
+  bombs=[];zones=[];
+  G.rushBest=Math.max(G.rushBest,G.rush);
+  // 再挑戦でも通常戦の報酬・弱敵補正を使わず、部屋ごとに満額を付与。
+  gainExp(room.exp,MAXLV);
+  blessParty();
+  projs=[];
   applyFlags();buildMinimap();sfx('switch');setTrack(isRefuge()?'village':'castle');
   msg(room.next,'#ffe090');
 }
@@ -2721,7 +2733,8 @@ const TOOL_LIMIT=3;
 const spiritSpell=kind=>SPELLS.find(sp=>sp.id===kind);
 const spiritDescription=kind=>{
   const spell=spiritSpell(kind);
-  return '主人公のそばで'+spell.n+'を自動で放つ（主人公のMP−'+spell.mp+'）。再使用で石に戻る。HPは主人公の80％。宿か聖なる泉で回復';
+  const ward=kind==='fire'?'火球無効。':'';
+  return ward+'残りHPの多い敵に'+spell.n+'を放つ（主人公のMP−'+spell.mp+'）。再使用で石に戻る。HPは主人公の80％。宿・泉・ボス撃破で回復';
 };
 const TOOLS={
   beam:{n:'光の剣',d:'「ビーム」（X）で正面に発射。魔法と併用でき、MPを消費しません。',gear:'light_sword'},
@@ -2743,7 +2756,7 @@ for(const id of toolIds){
 }
 // 光の剣は装備したまま道具として選べる。消耗品の在庫には含めない。
 const toolCount=id=>TOOLS[id]?.gear?Number(!!G.items[TOOLS[id].gear]):G.bag[id]||0;
-// 召喚中も同じ石を選んで戻せる。休眠中は宿か聖なる泉で回復するまで使えない。
+// 召喚中も同じ石を選んで戻せる。休眠中は全回復するまで使えない。
 const activeSpirit=id=>TOOLS[id].element&&G.spirits.find(s=>s.kind===TOOLS[id].element);
 const ownedTools=id=>activeSpirit(id)?1:toolCount(id);
 const availableTools=id=>ownedTools(id)-(G.spentStones[id]||0);
@@ -2765,7 +2778,7 @@ function cycleTool(){
     const id=toolIds[(start+i)%toolIds.length];
     if(availableTools(id)){G.selectedTool=id;sfx('mode');return}
   }
-  if(toolIds.some(id=>G.spentStones[id]))msg('休眠中の召喚石は宿か聖なる泉で回復します。');
+  if(toolIds.some(id=>G.spentStones[id]))msg('休眠中の召喚石は宿・聖なる泉・ボス撃破で回復します。');
   else msg('道具がありません。宝箱や村の店で手に入ります。');
 }
 function spendTool(id){
@@ -2798,7 +2811,7 @@ function cancelTool(){
 }
 function unusable(id){
   if(!ownedTools(id))return 'その道具は持っていません。';
-  if(!availableTools(id))return 'この召喚石は休眠中です。宿か聖なる泉で回復します。';
+  if(!availableTools(id))return 'この召喚石は休眠中です。宿・聖なる泉・ボス撃破で回復します。';
   if(id==='medicine'&&G.hp>=maxHP())return 'HPは満タンです。';
   if(id==='ether'&&G.mp>=maxMP())return 'MPは満タンです。';
   if(id==='teleport'&&screenKey()==='world:2,2')return 'すでに村にいます。';
@@ -2913,7 +2926,7 @@ function returnToStone(s){
     msg(TOOLS[id].n+'に戻った。HP '+hp+'/'+max);
   }else{
     G.spentStones[id]=1;
-    msg(TOOLS[id].n+'に戻った。宿か聖なる泉で回復します。');
+    msg(TOOLS[id].n+'に戻った。宿・聖なる泉・ボス撃破で回復します。');
   }
 }
 
@@ -2941,6 +2954,11 @@ function hurtSpirit(s,dmg,attacker){
 function spiritIntercept(p){
   for(const s of G.spirits){
     if(Math.hypot(p.x-s.x,p.y-s.y)<8){
+      // ウィザードの雷は即時判定。ここに届く wizard_spell は火球だけ。
+      if(s.kind==='fire'&&['dragon_fire','wizard_spell','fire_enemy'].includes(p.src)){
+        puff(s.x,s.y,'#ffd47a');
+        return true;
+      }
       hurtSpirit(s,p.dmg,p.attacker);return true;
     }
   }
@@ -2986,7 +3004,7 @@ function followHero(s,px,py,dt){
 }
 
 // 体当たりは被弾時だけ。魔法は主人公のそばから射線の通る敵を狙う。
-function spiritAim(s,e,range){
+function spiritAim(s,e,range=Infinity){
   if(e.hp<=0||e.burrowed||e.disguised)return null;
   const head=e.heads&&nearestLivingHead(e,s.x,s.y);
   if(e.heads&&!head)return null;
@@ -3025,14 +3043,18 @@ function updateSpirit(s,dt){
   let target=null;
   for(const e of enemies){
     if(e.d.immuneMagic||(fire&&e.d.immuneFire)||(e.type==='vampire'&&!G.items.cross))continue;
-    const aim=spiritAim(s,e,target?target.dist:10*TS);
-    if(aim)target=aim;
+    // 画面内で射線の通る相手から残りHPを優先し、同じなら近い方を狙う。
+    if(target&&target.hp>e.hp)continue;
+    const aim=spiritAim(s,e);
+    if(aim&&(!target||e.hp>target.hp||aim.dist<target.dist))target={...aim,hp:e.hp};
   }
   if(!target)return;
   const a=target.angle;
   G.mp-=spell.mp;
-  projs.push({team:'player',kind:s.kind,x:s.x,y:s.y,vx:.16*Math.cos(a),vy:.16*Math.sin(a),
-    dmg:10+grade()*2,armorPierce:fire ? .5 : .75,col:spell.col,life:1400,r:3});
+  // 画面の対角線の距離も飛べるよう、弾の寿命は画面サイズから求める。
+  const speed=.16;
+  projs.push({team:'player',kind:s.kind,x:s.x,y:s.y,vx:speed*Math.cos(a),vy:speed*Math.sin(a),
+    dmg:10+grade()*2,armorPierce:fire ? .5 : .75,col:spell.col,life:Math.ceil(Math.hypot(VW,VH)/speed),r:3});
   s.cd=fire?1200:1500;
   sfx('shoot');
 }
@@ -3753,6 +3775,15 @@ function hint(){
 
 // 討伐数・報酬と、敵を倒したことで進むイベント
 
+// 経験値で増えた上限まで回復する。撃破フレームに残っている敵弾も止める。
+function blessParty(){
+  G.hp=maxHP();G.mp=maxMP();
+  restSpirits();
+  for(const p of projs)if(p.team==='enemy')p.life=0;
+  projs=projs.filter(p=>p.life>0);
+  fx.push({k:'blessing',life:BLESSING_MS,max:BLESSING_MS});
+}
+
 function killEnemy(e){
   enemies=enemies.filter(x=>x!==e);G.kills++;
   G.bestiary[e.type]=(G.bestiary[e.type]||0)+1;
@@ -3765,11 +3796,12 @@ function killEnemy(e){
   if(BOSS_ESCORTS[e.type]){
     for(const ally of enemies)if(ally.escortOf===e)ally.hp=0;
     enemies=enemies.filter(ally=>ally.escortOf!==e);
-    projs=projs.filter(p=>p.attacker?.escortOf!==e);
   }
   if(e.rush)return finishRushRoom(e);
   if(e.d.exp)gainExp(e.d.exp,e.d.boss?MAXLV:e.d.lv);
   if(e.escortOf)return;
+  // 遺跡の古のトレントは擬態のため通常敵の行動を使う。
+  if(e.d.boss||e.type==='ancient_treant')blessParty();
   if(e.d.charger)return finishMillEnemy(e);
   if(e.type==='siren'){
     retrySave=null;
@@ -3816,7 +3848,7 @@ function killEnemy(e){
   }else if(e.type==='kraken'){
     G.flags.krakenDead=1;applyFlags();sfx('gem');flashFx=280;shake=280;setTrack('field');
   }else if(e.type==='dragon'){
-    startEnding();return;
+    startEnding((e.valkyrieDamage||0)*2>=e.d.hp);return;
   }
 
   if(screenKey()==='world:0,1'&&!G.flags.forestPath&&!enemies.some(x=>x.type==='roper')){
@@ -4086,6 +4118,9 @@ function damageEnemy(e,dmg,col='#ffffff',isMagic=false,isRanged=false,kind=null)
   }
   if(e.disguised){e.disguised=false;msg('木が突然動き出した! トレントだ!','#4ade80')}
   const mod=applyBossModifiers(e,dmg,isRanged,kind);
+  // この魔竜の戦闘中に実際に削った分だけ。結界で軽減された分や超過分は除く。
+  if(e.type==='dragon'&&kind==='valkyrie')
+    e.valkyrieDamage=(e.valkyrieDamage||0)+Math.min(e.hp,mod.dmg);
   e.hp-=mod.dmg;e.flash=120;
   let tagTxt=mod.tag?`${mod.dmg} ${mod.tag}`:String(mod.dmg);
   if(kind==='ice'&&!e.d.immuneTurn){
@@ -4301,21 +4336,30 @@ function fireRanged(){
   projs.push({team:'player',kind:'beam',x:ppx+8,y:ppy+8,vx:dx*0.26,vy:dy*0.26,dmg:Math.max(2,Math.round(pAtk()*0.42)),armorPierce:0.25,col:'#fde047',life:1350,r:3});
 }
 
-// 初速から敵へ向かう。標的が倒れたり潜ったりしたら、その位置から選び直す。
+// 現在の残りHPを毎フレーム比較。同じなら近い方を狙う。
+// 命中判定は他の弾と同じなので、進路に割り込んだ敵にも当たる。
 function aimValkyrie(p){
-  let nearest=Infinity;
+  let highest=0,nearest=Infinity;
   for(const e of enemies){
-    if(e.hp<=0||e.burrowed)continue;
+    if(e.hp<=0||e.hp<highest||e.burrowed)continue;
     const head=e.heads&&nearestLivingHead(e,p.x,p.y);
     const dx=(head?head.hx:(lerp(e.fx,e.x,e.t)+e.size/2)*TS)-p.x;
     const dy=(head?head.hy:(lerp(e.fy,e.y,e.t)+e.size/2)*TS)-p.y;
     const distance=Math.hypot(dx,dy);
-    if(distance>=nearest)continue;
-    if(!distance)return;
-    nearest=distance;
-    p.vx=dx*p.spd/distance;
-    p.vy=dy*p.spd/distance;
+    if(e.hp===highest&&distance>=nearest)continue;
+    highest=e.hp;nearest=distance;
+    if(distance){
+      p.vx=dx*p.spd/distance;
+      p.vy=dy*p.spd/distance;
+    }
   }
+}
+
+function impact(p,x,y){
+  if(p.kind==='valkyrie'){
+    fx.push({k:'slash',x,y,flip:p.vx<0,life:310,max:310});
+  }else puff(p.x,p.y,p.col);
+  p.life=0;
 }
 
 function updateProjectiles(dt) {
@@ -4350,7 +4394,7 @@ function updateProjectiles(dt) {
                 let dmg=Math.max(2,Math.round(p.dmg*(0.9+Math.random()*0.2)-effDef));
                 if(p.kind==='ice')dmg=Math.round(dmg*1.2);
                 damageMadHead(e,h,dmg,p.kind==='ice'?'#7dd3fc':p.col);
-                sfx('hit');puff(p.x,p.y,p.col);p.life=0;hitDone=true;break;
+                sfx('hit');impact(p,h.hx,h.hy);hitDone=true;break;
               }
             }
             if(hitDone)break;
@@ -4362,8 +4406,7 @@ function updateProjectiles(dt) {
             const dmg=Math.max(1,Math.round(p.dmg*(0.9+Math.random()*0.2)-effDef));
             damageEnemy(e,dmg,p.col,isMag,true,p.kind);
             if(!e.d.immuneMagic&&!(e.d.immuneFire&&(p.kind==='fire'||p.kind==='flame')))sfx('hit');
-            puff(p.x,p.y,p.col);
-            p.life=0;break;
+            impact(p,ex,ey);break;
           }
         }
       }else{
@@ -4595,7 +4638,20 @@ function vecToDir(dx,dy){
   return dy>=0?'down':'up';
 }
 
-function tryEnemyMove(e,mx,my){
+// 3回に1回は追跡を外し、移動できる方向から無作為に1歩選ぶ。
+// 隣接する主人公や精霊に当たり続けるだけの方向は除く。
+function varyBossMove(e){
+  e.moveTurns=(e.moveTurns||0)+1;
+  if(e.moveTurns%3)return false;
+  const choices=DIRS.slice();
+  while(choices.length){
+    const [dx,dy]=choices.splice(Math.floor(Math.random()*choices.length),1)[0];
+    if(tryEnemyMove(e,dx,dy,true))return true;
+  }
+  return false;
+}
+
+function tryEnemyMove(e,mx,my,moveOnly=false){
   const nx=e.x+mx,ny=e.y+my,s=e.size,bx=cur.sx*SW,by=cur.sy*SH,m=MAPS[G.map];
   e.dir=vecToDir(mx,my);
   if(mx)e.face=mx;
@@ -4603,10 +4659,16 @@ function tryEnemyMove(e,mx,my){
     // マッドドラゴン本体は祭壇の上半分を威圧的に左右移動
     if(nx<26||nx>33||ny<2||ny>4)return false;
   }
-  if(!e.burrowed&&P.x>=nx&&P.x<nx+s&&P.y>=ny&&P.y<ny+s){enemyHit(e);return true}
+  if(!e.burrowed&&P.x>=nx&&P.x<nx+s&&P.y>=ny&&P.y<ny+s){
+    if(moveOnly)return false;
+    enemyHit(e);return true;
+  }
   if(!e.burrowed)for(const ally of G.spirits){
     const x=Math.floor(ally.x/TS),y=Math.floor(ally.y/TS);
-    if(x>=nx&&x<nx+s&&y>=ny&&y<ny+s){hurtSpirit(ally,e.d.atk,e);return true}
+    if(x>=nx&&x<nx+s&&y>=ny&&y<ny+s){
+      if(moveOnly)return false;
+      hurtSpirit(ally,e.d.atk,e);return true;
+    }
   }
   for(let yy=ny;yy<ny+s;yy++)for(let xx=nx;xx<nx+s;xx++){
     if(xx<bx||yy<by||xx>=bx+SW||yy>=by+SH)return false;
@@ -4708,6 +4770,7 @@ function enemyAct(e){
     }
     return;
   }
+  if(e.type==='dragon'&&varyBossMove(e))return;
   const aim=enemyAim(e);
   const s=e.size,cx=e.x+(s-1)/2,cy=e.y+(s-1)/2,dx=aim.x-cx,dy=aim.y-cy,dist=Math.abs(dx)+Math.abs(dy);
   let dirs;
@@ -5027,7 +5090,7 @@ function bindInput() {
     if(state==='bag'){if(e.key==='Escape'||e.key.toLowerCase()==='j')closeBag();return}
     if(state==='shop'){if(e.key==='Escape')closeShop();return}
     if(state==='bestiary'){if(e.key==='Escape'||e.key.toLowerCase()==='b')closeBestiary();return}
-    if(state==='win'){if((e.key==='Enter'||e.key===' '||e.key==='Escape')&&endT<6000){endT=6000;updateEndingOverlay()}return}
+    if(state==='win'){if((e.key==='Enter'||e.key===' '||e.key==='Escape')&&endT<endingDuration()){endT=endingDuration();updateEndingOverlay()}return}
     if(state!=='play'){if((e.key==='Enter'||e.key===' ')&&state==='title'){initAudio();startNew()}return}
     if(d){pressDir(d);return}
     if(e.repeat)return;
@@ -5191,7 +5254,7 @@ function toolStatus(id){
   const active=activeSpirit(id),stored=G.storedSpirits[id];
   if(active)return '<span class="stoneActive">召喚中　HP '+active.hp+'/'+active.max+'</span>';
   if(stored)return '石の中　HP '+stored.hp+'/'+stored.max;
-  if(G.spentStones[id])return '<span class="stoneRest">休眠中　宿か聖なる泉で回復</span>';
+  if(G.spentStones[id])return '<span class="stoneRest">休眠中　宿・泉・ボス撃破で回復</span>';
   return ownedTools(id)+'/'+toolLimit(id);
 }
 function renderShop(){
@@ -5380,73 +5443,66 @@ function openBag(){
 
 </script>
 <script>
-// 白銀の翼兜、金髪、青い盾。右向きに描き、槍は追尾方向に合わせる。
-const valkyrieSprite=makeSprite([
-  '......oo...............',
-  '......owo.....ooo......',
-  '......owwo..oowwwo.....',
-  '......ocwwoowwwcwo.....',
-  '.......owwwwccwwcco....',
-  '.....oooccwbwwwwwwwo...',
-  '...ooyyyobbcyygcyyo....',
-  '.ooylllyyobcysffkfo....',
-  'oyyyyooyllobysffkfo....',
-  'oo...oylylyoysffrfo....',
-  '...oyyyooyyobgyyyo.....',
-  '..ooo...oowwwocwco..oo.',
-  '......oobcccbowwwwoowwo',
-  '.....obwwwwcobccwbcwcbo',
-  '....obcwbbbcwoyyyo.ooo.',
-  '....obcbwgcbwowbco.....',
-  '...ocobcbybcocwccwo....',
-  '..ocwobccbcobwcccbwo...',
-  'oowcbboowwoowobbooo....',
-  'occbo..oooocwo..ocwo...',
-  '.oo....oowwbo...owwwo..',
-  '.......ooooo....ooooo..',
-],{
-  o:'#213668',b:'#4980cd',c:'#afe8ff',w:'#f9ffff',g:'#18c8f5',
-  l:'#fff9d7',y:'#ffda7a',s:'#e99d74',f:'#ffdfc3',k:'#1c3257',r:'#b54754',
-});
+// 主人公と同じ16×16。剣先まで枠に収め、金髪と脚を交互に動かす。
+function makeValkyrie(step,armed){
+  const rows=[
+    '...w....ooo.....',
+    '...cwooyyyyo..ow',
+    '...owwclllyyo.ow',
+    '....ocwwgcwco.wc',
+    '....oyycysfko.wc',
+    '...oylybyfffo.wo',
+    '..oyllyoysrfo.wo',
+    step?'.oylyyyowoyo..wo':'..oylyyowoyo..wo',
+    step?'oyyoyyocwocwoogo':'.oyoyyocwocwoogo',
+    step?'y.oylyowbcwwowyo':'oyoylyowbcwwowyo',
+    step?'..ylyocccobbbog.':'y.oyyocccobbbog.',
+    step?'.yoyobwyyyo..o..':'.yoyobwyyyo..o..',
+    step?'y.ooowccwcwo....':'y..oowccwcwo....',
+    step?'...owbwwbcbo....':'..owcbwwbcbo....',
+    step?'....ooco.owo....':'..oco.oo.ocwo...',
+    step?'.....owo.oooo...':'.ooo.....oooo...',
+  ];
+  if(!armed){
+    // 再会の場面では剣を下ろし、顔が見えるようにする。
+    for(let i=0;i<8;i++)rows[i]=rows[i].slice(0,13)+'...';
+    rows[8]=rows[8].slice(0,10)+'cwo...';
+    rows[9]=rows[9].slice(0,10)+'wbo...';
+    rows[10]=rows[10].slice(0,10)+'bco...';
+    rows[11]=rows[11].slice(0,10)+'oso...';
+  }
+  return makeSprite(rows,{
+    o:'#182549',b:'#3d75c8',c:'#98e1ff',w:'#f9ffff',g:'#ffb723',
+  l:'#fff892',y:'#ffca33',s:'#ef9f69',f:'#ffe3c1',k:'#1c3257',r:'#b54153',
+  });
+}
+const valkyrieFrames=[0,1].map(step=>makeValkyrie(step,true));
+const valkyrieRest=[0,1].map(step=>makeValkyrie(step,false));
 
 function drawValkyrie(p,x,y){
-  const flip=p.vx<0?-1:1;
-  const dx=Math.abs(p.vx)/p.spd,dy=p.vy/p.spd;
-  const wave=Math.round(Math.sin(now/74)*2);
+  drawSpr(valkyrieFrames[Math.floor(now/100)%2],x-8,y-8,p.vx<0);
+}
+
+// 白い剣筋が交差し、刃の先から金色の火花が散る。
+function drawValkyrieSlash(x,y,t,flip){
   ctx.save();
   ctx.translate(Math.round(x),Math.round(y));
-  ctx.scale(flip,1);
-  // 衝突点の少し後ろに手元を置き、上下への突撃でも顔は立てたまま。
-  ctx.translate(-Math.round(dx*10),-Math.round(dy*10));
-  millGlow(-6,-2,18,'#7adfffde');
-  for(let i=0;i<4;i++){
-    const t=(now/32+i*5)%20;
-    millPixel(-8-dx*t,-dy*t+5*i-10,4,1,'#b5f5ffb0');
+  if(flip)ctx.scale(-1,1);
+  ctx.globalAlpha=clamp(2*(1-t),0,1);
+  millGlow(0,0,14,'#84eeffbb');
+  for(const side of [-1,1]){
+    const progress=clamp((t-(side>0?.18:0))*4,0,1);
+    if(!progress)continue;
+    for(let i=-10;i<=Math.round(progress*20)-10;i++){
+      const h=Math.abs(i)<6?2:1;
+      millPixel(i,i*side-h,1,2*h+1,'#3c9ff0');
+      millPixel(i,i*side-h+1,1,2*h-1,'#ffffff');
+    }
   }
-  // 風になびくマント
-  for(let i=0;i<19;i++){
-    const v=Math.round((wave-dy*6)*i/18+Math.sin(now/88-i*.36));
-    millPixel(-6-i,v-2,1,6,'#3268be');
-    millPixel(-6-i,v-2,1,4,'#7bd7ff');
-    millPixel(-6-i,v-2,1,1,'#e8feff');
+  for(let i=0;i<6;i++){
+    const a=i*Math.PI/3+.1,r=5+12*t;
+    millPixel(Math.cos(a)*r,Math.sin(a)*r,2,2,'#ffe572');
   }
-  ctx.save();
-  ctx.rotate(Math.atan2(dy,dx));
-  millPixel(-10,-1,21,3,'#203b68');
-  millPixel(-10,0,21,1,'#ffe495');
-  millPixel(8,-2,2,5,'#ffd065');
-  for(let i=0;i<7;i++){
-    const h=3-Math.floor(i/2);
-    millPixel(10+i,-h,1,2*h+1,'#427bd3');
-    if(h)millPixel(10+i,1-h,1,2*h-1,'#9aecff');
-    millPixel(10+i,0,1,1,'#ffffff');
-  }
-  if(wave>0){
-    millPixel(16,-2,1,5,'#deffff');
-    millPixel(14,0,5,1,'#ffffff');
-  }
-  ctx.restore();
-  ctx.drawImage(valkyrieSprite,-20,-12);
   ctx.restore();
 }
 
@@ -5650,12 +5706,49 @@ function drawCharacters(ox, oy, frame) {
   }
 }
 
+const BLESSING_MS=1200;
+function drawBlessing(x,y,t){
+  const light=clamp(t*7,0,1)*clamp((1-t)*3,0,1);
+  const bottom=Math.round((y+10)*Math.min(1,t*4));
+  ctx.save();
+  ctx.globalAlpha=light;
+  const beam=ctx.createLinearGradient(0,0,0,bottom||1);
+  beam.addColorStop(0,'#ffdc6326');beam.addColorStop(.8,'#fff4ad91');beam.addColorStop(1,'#fffde94d');
+  ctx.fillStyle=beam;
+  ctx.beginPath();ctx.moveTo(x-6,0);ctx.lineTo(x+6,0);
+  ctx.lineTo(x+14,bottom);ctx.lineTo(x-14,bottom);ctx.fill();
+  millGlow(x,bottom-7,22,'#fff385a0');
+  for(let i=0;i<9;i++){
+    const offset=i-4;
+    const v=(t*1.6+i*.37)%1;
+    const xx=x+offset*(2+v),yy=v*bottom;
+    millPixel(xx,yy-12,1,13,'#ffffdf99');
+    millPixel(xx,yy-2,1,5,'#fffffa');
+    millPixel(xx-1,yy,3,1,'#fffffa');
+  }
+  if(t>.24){
+    ctx.strokeStyle='#fff79d';ctx.lineWidth=1;
+    ctx.beginPath();ctx.ellipse(x,y+7,15,4,0,0,Math.PI*2);ctx.stroke();
+    for(let i=0;i<6;i++){
+      const a=i*Math.PI/3+t*4;
+      const xx=x+Math.cos(a)*15,yy=y-3+Math.sin(a)*12;
+      millPixel(xx-2,yy,5,1,'#ffe168');millPixel(xx,yy-2,1,5,'#fffcec');
+    }
+  }
+  ctx.restore();
+}
+
 function drawEffects(ox, oy) {
   // エフェクト
   for(const f of fx){
     const k=f.life/f.max,x=f.x-ox*TS,y=f.y-oy*TS;
     if(f.k==='drain'||f.k==='blast')continue;
-    if(f.k==='angel'){
+    if(f.k==='blessing'){
+      const [px,py]=playerPix();
+      drawBlessing(Math.round(px-ox*TS)+8,Math.round(py-oy*TS)+8,1-k);
+    }else if(f.k==='slash'){
+      drawValkyrieSlash(x,y,1-k,f.flip);
+    }else if(f.k==='angel'){
       drawDepartingAngel(x,y,1-k,f.i);
     }else if(f.k==='txt'){
       ctx.font='bold 9px monospace';ctx.textAlign='center';
@@ -6027,9 +6120,12 @@ function showTitle(){
 
 </script>
 <script>
-// 魔竜が消え、牢が開き、向かい合った二人の間にハートが浮かぶ。
-let endT=0;
-function startEnding(){
+// 魔竜に与えたダメージで結末を決定。再生時も同じ結末を使う。
+let endT=0,valhallaEnding=false;
+const endingDuration=()=>valhallaEnding?10400:6000;
+function startEnding(valhalla=false){
+  valhallaEnding=valhalla;
+  $('valhallaNote').hidden=!valhalla;
   state='win';endT=0;clearDirections();enemies=[];projs=[];fx=[];
   clearMsgPop();hideOverlay();
   document.body.classList.add('finale');
@@ -6037,9 +6133,12 @@ function startEnding(){
   setTrack('ending');sfx('roar');
 }
 function updateEndingOverlay(){
-  if(endT>=6000){endT=6000;$('endMenu').hidden=false}
+  if(endT>=endingDuration()){endT=endingDuration();$('endMenu').hidden=false}
 }
-function drawEnding(){renderReunion(endT,equippedHero(G))}
+function drawEnding(){
+  renderReunion(endT,equippedHero(G),valhallaEnding);
+  if(endT<BLESSING_MS)drawBlessing(160,158,endT/BLESSING_MS);
+}
 const renderReunion=(display=>{
 const assets={"princess":[[[".....o.oo.o.....",".....oyryyo.....","....ooyyyyoo....","...ohhllhhHho...","..ohhssssssHho..","..ohssessessho..","..ohssssssssho..","..ohhoSssSohho..","..ohopwyywpoho..",".ohooppppppooho.",".oo.opPwwPpo.oo.","....oppppppo....","...oppPwwPppo...","..opppPwwPpppo..","..oPPPPyyPPPPo..","...oooooooooo..."],{"o":"#2e1036","y":"#facc15","r":"#ef4444","h":"#f59e0b","H":"#b45309","l":"#fef08a","s":"#ffe4c4","S":"#e0ac84","e":"#1e293b","p":"#f472b6","P":"#db2777","w":"#fff1f2"}],[[".....o.oo.o.....",".....oyryyo.....","....ooyyyyoo....","...ohhllhhHho...","..ohhssssssHho..","..ohssessessho..","..ohssssssssho..","..ohhoSssSohho..","..ohopwyywpoos..",".ohooppppppooso.",".oo.opPwwPpooo..","....oppppppo....","...oppPwwPppo...","..opppPwwPpppo..","..oPPPPyyPPPPo..","...oooooooooo..."],{"o":"#2e1036","y":"#facc15","r":"#ef4444","h":"#f59e0b","H":"#b45309","l":"#fef08a","s":"#ffe4c4","S":"#e0ac84","e":"#1e293b","p":"#f472b6","P":"#db2777","w":"#fff1f2"}]],"dragon":[["..........oo........oo..........",".........owgo......ogwo.........","..........owgoooooogwo..........",".woo.......owollllowo.......oow.",".olrooMM....odlllldo....MMoorlo.",".mMMlrooMM.odrllllrdo.MMoorlMMm.","oMMmMMlromodoodrrdoodomorlMMmMMo","oMmMdmMMloodyworrowydoolMMmdMmMo","omMMdMMmMrodrrllllrrdorMmMMdMMmo","oMMmdMmMdmlodofrrfodolmdMmMdmMMo",".omMdmMMdMModwowwowdoMMdMMmdMmo.",".oMMmdMmdMmMoowoowooMmMdmMdmMMo.","..omMdmMdmModdddddddoMmdMmdMmo..","..oMMmMMdModlrrrrrrldoMdMMmMMo..","...omMMmModlrYYYYYYrldoMmMMmo...","....oMmMModlrYyyyyYrldoMMmMo....",".....oMMorllrYYYYYYrllroMMo.....","......oorrdlrYyyyyYrldrroo......",".......odrdlrYYYYYYrldrdo.......","......owdworrYyyyyYrrowdwo......",".......owoodrYYYYYYrdoowo.......","..........odrYyyyyYrdo....dd....","..........odrYYYYYYrdo...drrdo..",".........orldYyyyyYdlro.droorwo.",".........orrdYYYYYYdrrodro..oo..","........orrdodrrrrdodrroo.......","........odrdoooooooodrdo........",".......orrddo......oddrro.......","......owdwdwo......owdwdwo......",".......ooooo........ooooo.......","................................","................................"],{"o":"#1a0606","r":"#dc2626","l":"#f87171","d":"#7f1d1d","m":"#450a0a","M":"#991b1b","y":"#facc15","Y":"#ca8a04","w":"#fef3c7","g":"#d6d3d1","f":"#fb923c"}],"theme":{"mel":[72,0,76,79,84,0,83,84,81,0,83,84,86,0,83,79,84,0,0,0,0,0,0,0],"bass":[48,0,55,0,52,0,55,0,53,0,57,0,55,0,59,0,48,0,55,0,48,0,0,0]}};
 const buffer=mkCanvas(VW,VH),ctx=buffer.getContext('2d');
@@ -6081,7 +6180,117 @@ function reunite(t){
  sprite(heart,160-4.5*k,y,k);
 }
 
-function hall(t){
+// 白い羽根を一枚ずつずらして、飛び立つときに翼を広げる。
+function wing(x,y,side,t){
+ const open=ease((t-6)/.85);
+ if(!open)return;
+ ctx.save();ctx.translate(R(x),R(y));ctx.scale(side,1);
+ const up=sin((t-5.9)*7)*.43-.28-.75*(1-open);
+ for(let i=5;i>=0;i--){
+   const angle=up+i*.19-.42,len=(28-i*2)*open;
+   const u=cos(angle)*len,v=sin(angle)*len;
+   for(let j=0;j<len;j++){
+     const q=j/len,s=sin(PI*q);
+     const a=q*u,b=q*v-4*s;
+     box(a,b,2,2+4*s,'#597ac4');
+     box(a,b,2,1+4*s,'#c0ecff');
+     box(a,b,2,1+2*s,'#fffdf4');
+   }
+ }
+ glow(1,1,6,'#fce791d0');box(-1,-1,4,4,'#ffd178');box(0,0,2,2,'#fffbea');
+ ctx.restore();
+}
+
+function drawValkyriePair(t){
+ const rise=ease((t-6)/1.95),settle=ease((t-7.95)/1.85);
+ const x=136+24*rise,feet=168-65*rise+43*settle+sin(t*4)*rise*2;
+ const step=t>5.7?floor(t*5)%2:0;
+ wing(x-29,feet-14,-1,t);wing(x+29,feet-14,1,t);
+ ctx.drawImage(valkyrieRest[step],R(x)-36,R(feet)-32,32,32);
+ // 先に姫と目を合わせ、正面を通って左の戦乙女を見る。
+ if(t<4.43)ctx.drawImage(hero.side[0],R(x)+4,R(feet)-32,32,32);
+ else if(t<4.68)player(x+20,feet,2);
+ else{
+   ctx.save();ctx.translate(R(x)+36,R(feet)-32);ctx.scale(-1,1);
+   ctx.drawImage(hero.side[step],0,0,32,32);ctx.restore();
+ }
+ const love=ease((t-4.87)/.85);
+ if(love){
+   const k=love<.54?1:2,y=feet-25-23*love+sin(t*5)*2;
+   glow(x,y+6,15*love,'#ff649cd9');sprite(heart,x-4.5*k,y,k);
+ }
+}
+
+function clouds(t,y,offset,light,shade){
+ for(let i=0;i<16;i++){
+   const x=((i*29+offset+t*5)%440)-60;
+   const h=R(y+12*rnd(i+offset));
+   const r=13+R(rnd(i*21+offset)*13);
+   disc(x,h,r,light);disc(x,h+4,r-1,shade);
+ }
+}
+
+// 城の上方から流れる雲の奥に、朝日に照らされるヴァルハラを描く。
+function valhalla(t){
+ const sweep=ease((t-6.45)/1.45),edge=R(sweep*275)-40;
+ ctx.save();ctx.beginPath();ctx.rect(0,0,VW,max(0,edge));ctx.clip();
+ sky(VH,['#102956','#486fb0','#e69fa2','#ffdd9a','#91cdfb']);
+ stars(t,68);
+ const y=R(94-114*(1-ease((t-7.35)/2.1)));
+ ctx.save();ctx.translate(0,y);
+ glow(160,-33,124,'#ffcf8efd');disc(160,-30,44,'#fff1ba');
+ for(let i=0;i<15;i++){
+   const a=i*tau/15+t*.045;
+   ctx.fillStyle='#fff2c64a';ctx.beginPath();ctx.moveTo(160,-28);
+   for(const v of [a,a+.07])ctx.lineTo(160+cos(v)*188,-28+sin(v)*188);
+   ctx.fill();
+ }
+ // 金色の棟飾り、幾重もの切妻屋根、中央の光の門。
+ for(const side of [-1,1])for(let i=0;i<3;i++){
+   const x=160+side*(32+16*i),h=[40,51,31][i];
+   box(x-7,-h,15,h+5,'#855d83');box(x-5,-h,11,h+5,'#dea570');
+   for(const dx of [-3,2])box(x+dx,7-h,2,h-10,'#fff4a5');
+   for(let j=0;j<12;j++){
+     box(x-j,-h-11+j,j*2+1,2,'#693f6d');box(x-j,-h-12+j,2,2,'#ffe596');
+   }
+   box(x,-h-19,1,9,'#ffed9e');box(x-1,-h-18,3,2,'#fffcd8');
+ }
+ box(130,-40,61,46,'#674578');box(133,-38,55,44,'#cb835a');
+ for(const x of [133,141,175,183]){
+   box(x,-34,5,36,'#ffe094');box(x,-34,2,36,'#fff7cd');box(x-1,-34,7,4,'#e69748');
+ }
+ for(let i=0;i<3;i++){
+   const base=-36-i*9,w=36-i*8;
+   for(let j=-w;j<=w;j++){
+     const v=R(15*abs(j)/w);
+     box(160+j,base-15+v,1,18-v,'#553966');
+     box(160+j,base-15+v,1,3,'#ffa944');
+     box(160+j,base-16+v,1,1,'#fff4be');
+   }
+ }
+ box(159,-79,3,13,'#ffce65');box(155,-76,11,2,'#ffcf78');
+ disc(160,-21,12,'#fff3a3');box(148,-21,25,24,'#fff3a3');
+ disc(160,-21,9,'#ffffed');box(151,-21,19,24,'#ffffed');
+ for(let i=0;i<13;i++){
+   const w=16+i*4;box(160-w,2+i*5,w*2,5,'#edb16f');box(160-w,2+i*5,w*2,2,'#fff1bb');
+ }
+ glow(160,-9,45,'#fff9cfba');
+ clouds(t,17,48,'#fff4dc','#c0bfe7');
+ clouds(t,36,16,'#ffeada','#949dd7');
+ ctx.restore();
+ const drift=36*(1-ease((t-7.8)/2.2));
+ clouds(t,182-drift,30,'#e4f3ff','#90b5e6');
+ clouds(t,204-drift,79,'#ecf5ff','#a1cff9');
+ for(let i=0;i<44;i++){
+   const x=R(rnd(i*19)*VW),v=R((rnd(i*7)*VH+t*22)%VH);
+   box(x,v,2,2,'#ffefaa');
+   if(sin(i+t*5)>.78){box(x-1,v,4,1,'#ffffff');box(x,v-1,1,4,'#ffffff')}
+ }
+ ctx.restore();
+ if(sweep<1)clouds(t,edge,13,'#d0dcf7','#fff0d9');
+}
+
+function hall(t,alternate){
  sky(135,['#141433','#512149','#da583a']);stars(t,75);
  let a=ease((t-.45)/1.4);
  for(let i=-2;i<=2;i++){
@@ -6102,23 +6311,32 @@ function hall(t){
  let q=i*tau/13+t*.27;ctx.fillStyle='#fff9c470';ctx.beginPath();ctx.moveTo(160,74);ctx.lineTo(160+cos(q)*240,74+sin(q)*240);ctx.lineTo(160+cos(q+.15)*240,74+sin(q+.15)*240);ctx.fill()}ctx.restore()}
  // The princess is behind the bars until the dragon is defeated.
  const lift=ease((t-1.82)/.76),walk=ease((t-2.48)/.88);
- let px=239-walk*57,py=112+walk*56;
+ let px=239-walk*(alternate?43:57),py=112+walk*56;
  box(217,67,44,45,'#241936');box(213,63,52,6,'#694558');
  for(let x of [214,260])box(x,68,5,47,'#724957');
  glow(239,90,32,'#ffbd7566');
  if(t<3.36)girl(px,py,2,walk>0&&walk<1?floor(t*6)%2:0);
  for(let x=221;x<260;x+=8){box(x,69,3,(1-lift)*44,'#100f23');box(x,69,1,(1-lift)*44,'#aca9ad')}
  box(219,69+41*(1-lift),41,3,'#594454');
- if(t<3.36)player(160-16*walk,174-6*walk,2,1,walk>0?floor(t*6)%2:0);else reunite(t);
+ if(t<3.36){
+   const step=walk>0?floor(t*6)%2:0;
+   player(160-(alternate?4:16)*walk,174-6*walk,2,1,step);
+   if(alternate)ctx.drawImage(valkyrieRest[step],R(104-4*walk),R(142-6*walk),32,32);
+ }else if(alternate)sprite([girlSide,assets.princess[0][1]],180,136,2);
+ else reunite(t);
  glow(150,69,1+95*a*(1-lift),'#fff9bfee');
 }
-function draw(t){
- const zoom=1+1.7*ease((t-2.65)/1.95);
- hall(t);
+return (ms,character,alternate=false)=>{
+ hero=character;
+ const t=ms/1000;
+ if(!alternate||t<7.9)hall(t,alternate);
+ if(alternate&&t>6.45)valhalla(t);
+ if(alternate&&t>=3.36)drawValkyriePair(t);
+ const close=ease((t-2.65)/1.95)*(alternate?1-ease((t-6)/1.95):1);
+ const zoom=1+(alternate?1.08:1.7)*close;
  display.save();display.translate(160,96);display.scale(zoom,zoom);
- display.drawImage(buffer,-160,-96-53*ease((t-2.65)/1.95));display.restore();
-}
-return (ms,character)=>{hero=character;draw(Math.min(ms,6000)/1000)};
+ display.drawImage(buffer,-160,-96-(alternate?49:53)*close);display.restore();
+};
 })(ctx);
 
 </script>
