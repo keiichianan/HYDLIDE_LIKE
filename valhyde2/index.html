@@ -415,7 +415,7 @@ const SPELLS=[
   {id:'turn',n:'TURN',lv:12,mp:4,col:'#67e8f9',d:'周囲の敵をひるませる'},
   {id:'lightning',n:'LIGHTNING',lv:16,mp:6,req:'tome_flash',col:'#fef08a',d:'雷光の書で直線上の敵を貫通'},
   {id:'poison',n:'POISON',lv:21,mp:7,col:'#b5f26d',d:'前方に5秒間、毒の霧を残す'},
-  {id:'tornado',n:'TORNADO',lv:26,mp:9,col:'#9bfff5',d:'4秒間、周囲を回る竜巻で攻撃'},
+  {id:'tornado',n:'TORNADO',lv:26,mp:4.5,col:'#9bfff5',d:'4秒間、周囲を回る竜巻で攻撃'},
   {id:'beam',n:'BEAM',lv:1,mp:0,req:'light_sword',col:'#facc15',d:'光の剣のビーム'},
 ];
 
@@ -1443,6 +1443,7 @@ function enterMillRoom(key){
     e.dir = boss ? 'down' : 'left';
     e.charge = 'track';
     e.timer = 400;
+    if(boss)spawnEscorts(e,floodScreen(MAPS.mill,P.x,P.y,cur.sx,cur.sy));
   }
   setTrack(boss?'boss':'dungeon');
   buildMinimap();
@@ -1522,7 +1523,7 @@ function updateCharger(e,dt){
       }
     }
     e.bounced = false;
-    aimCharge(e,dir,boss ? 780 : 900);
+    aimCharge(e,dir,boss ? 590 : 900);
     return;
   }
   e.charge = 'rush';
@@ -1532,12 +1533,12 @@ function updateCharger(e,dt){
   if(block===null){
     tryEnemyMove(e,dx,dy);
     if(e.moving){
-      e.mms = boss ? 62 : 84;
+      e.mms = boss ? 52 : 84;
       return;
     }
     // 主人公と接触したら一撃で止め、重なったまま連続で攻撃しない。
     e.charge = 'track';
-    e.timer = 420;
+    e.timer = boss ? 300 : 420;
     return;
   }
   puff((e.x+e.size/2)*TS,(e.y+e.size/2)*TS,'#ffcb79');
@@ -1554,7 +1555,7 @@ function updateCharger(e,dt){
 
 {
   ET.boar = {n:'イノシシ',hp:38,atk:16,def:4,exp:0,gold:0,lv:8,spd:320,charger:true,spr:'boar'};
-  ET.minotaur = {n:'ミノタウロス',hp:180,atk:23,def:8,exp:190,gold:0,lv:8,spd:350,charger:true,spr:'minotaur',size:2,boss:1,immuneTurn:1};
+  ET.minotaur = {n:'ミノタウロス',hp:270,atk:34,def:12,exp:190,gold:0,lv:8,spd:350,charger:true,spr:'minotaur',size:2,boss:1,immuneTurn:1};
   ENEMY_NOTES.boar = '前脚で地面をかいたら突進してくる。';
   ENEMY_NOTES.minotaur = '柱に当たると長くひるむ。後半は壁で一度だけ跳ね返る。';
   DEAD_TREES.push(MILL_TREE);
@@ -2143,16 +2144,16 @@ function updateCyclops(e,dt){
       if(tryEnemyMove(e,...step)){e.timer=70;return}
     }
     e.dir=dir;e.line=spearLine(e);
-    e.phase='aim';e.timer=820;e.double=e.hp<=e.d.hp/2;
+    e.phase='aim';e.timer=600;e.double=e.hp<=e.d.hp/2;
   }else if(e.phase==='aim'){
     e.phase='strike';e.timer=170;shake=95;sfx('tink');
     if(e.line.some(([x,y])=>P.x===x&&P.y===y))enemyHit(e);
     for(const s of [...G.spirits])if(e.line.some(([x,y])=>Math.floor(s.x/TS)===x&&Math.floor(s.y/TS)===y))
       hurtSpirit(s,e.d.atk,e);
   }else if(e.double){
-    e.double=false;e.phase='aim';e.timer=370;
+    e.double=false;e.phase='aim';e.timer=300;
   }else{
-    e.phase='follow';e.timer=0;e.stun=1250;
+    e.phase='follow';e.timer=0;e.stun=850;
   }
 }
 
@@ -2633,6 +2634,7 @@ function equippedHero(g){
 <script>
 // 再戦は元のボスと進行フラグを共有しない。G.rush は突破済みの部屋数。
 const inCastle=map=>map==='castle'||map==='prison';
+const rushStat=value=>Math.round(value*1.5);
 const RUSH=[
   {key:'castle:0,1',type:'vampire',at:[9,15],hp:510,atk:35,def:14,exp:750,next:'東の門から泉へ。'},
   {key:'castle:1,1',type:'ancient_treant',at:[31,15],hp:580,atk:38,def:15,exp:800,next:'泉に触れて北の門へ。'},
@@ -2668,7 +2670,7 @@ function enterRushRoom(key){
   if(room?.key!==key)return;
   rememberFight();
   const {type,at,hp,atk,def,exp}=room;
-  const d={...ET[type],boss:1,hp,atk,def,exp,lv:30,gold:0,mimic:false};
+  const d={...ET[type],boss:1,hp:rushStat(hp),atk:rushStat(atk),def:rushStat(def),exp,lv:30,gold:0,mimic:false};
   if(type==='ancient_treant')d.shooter='leaf';
   // 部屋で保存して再開しても主人公と重ならない位置に置く。
   const [x,y]=at;
@@ -3480,7 +3482,9 @@ function enterScreen(){
   if(enemies.some(e=>e.d.boss)){sfx('roar');shake=220}
 
   const reach=floodScreen(m,P.x,P.y,cur.sx,cur.sy);
-  for(const [type,n] of (SPAWN[key]||[]))for(let i=0;i<n;i++)spawnRandom(type,reach);
+  const leader=enemies.find(e=>BOSS_ESCORTS[e.type]);
+  if(leader)spawnEscorts(leader,reach);
+  else for(const [type,n] of (SPAWN[key]||[]))for(let i=0;i<n;i++)spawnRandom(type,reach);
 
   // BGM 切替 (専用ボスBGM・城内安全部屋対応!)
   if(isRefuge())setTrack('village');
@@ -3713,8 +3717,15 @@ function killEnemy(e){
   puff(cx,cy,'#fff');
   if(e.size>1){puff(cx-12,cy-8,'#ff7a1a');puff(cx+12,cy+8,'#ff7a1a');puff(cx,cy-12,'#fde047');puff(cx-8,cy+10,'#4ade80')}
   sfx('kill');
+  // ボスを倒せば残ったお供とその弾は消える。お供の撃破では仕掛けを動かさない。
+  if(BOSS_ESCORTS[e.type]){
+    for(const ally of enemies)if(ally.escortOf===e)ally.hp=0;
+    enemies=enemies.filter(ally=>ally.escortOf!==e);
+    projs=projs.filter(p=>p.attacker?.escortOf!==e);
+  }
   if(e.rush)return finishRushRoom(e);
   if(e.d.exp)gainExp(e.d.exp,e.d.boss?MAXLV:e.d.lv);
+  if(e.escortOf)return;
   if(e.d.charger)return finishMillEnemy(e);
   if(e.type==='siren'){
     retrySave=null;
@@ -3897,8 +3908,11 @@ function burnDeadTree(tx,ty){
 // 体当たり・反撃・被ダメージ・ボス固有のダメージ判定。
 
 function incoming(atk,src){
-  let d=Math.max(1,Math.round(atk*(0.85+Math.random()*0.3)-pDef()));
-  if(src==='breath'||src==='wizard_spell'||src==='fire_enemy'){
+  // 魔竜の炎だけ振れ幅を抑える。LV30・最終装備のDEF44と炎耐性で約10ダメージ。
+  const dragonFire=src==='dragon_fire';
+  const power=dragonFire?atk*(.96+Math.random()*.08):atk*(.85+Math.random()*.3);
+  let d=Math.max(1,Math.round(power-pDef()));
+  if(dragonFire||src==='breath'||src==='wizard_spell'||src==='fire_enemy'){
     if(G.items.sky_armor)d=Math.max(1,Math.round(d*0.65));
     if(G.items.sun_amulet)d=Math.max(1,Math.round(d*0.8));
   }
@@ -3977,11 +3991,7 @@ function checkDragonEnrage(e){
     e.enraged=true;sfx('roar');shake=420;flashFx=300;
     if(e.guardCd!=null)e.guardCd=0; // 護衛が減っていれば、激怒時にすぐ1体呼ぶ。
     msg('魔竜ヴァルガ「グオオオ!! 貴様、本気で焼き尽くしてくれる!!」','#ff5252');
-    const ex=(e.x+1)*TS,ey=(e.y+1)*TS;
-    for(let i=0;i<10;i++){
-      const a=i*Math.PI/5;
-      projs.push({team:'enemy',src:'breath',attacker:e,x:ex,y:ey,vx:Math.cos(a)*0.105,vy:Math.sin(a)*0.105,dmg:34,col:'#ff5252',life:3200,r:4});
-    }
+    dragonFireRing(e);
   }else if(e.type==='kraken'&&!e.enraged&&e.hp>0&&e.hp<=e.d.hp/2){
     e.enraged=true;sfx('roar');shake=320;
     msg('海魔クラーケンが激昂し、大渦の墨弾を放った!!','#818cf8');
@@ -4507,6 +4517,29 @@ function spawnRandom(type,reach){
   return null;
 }
 
+// 初戦と城内の再戦で同じ組み合わせ。魔竜の護衛だけは倒すと増援が来る。
+const BOSS_ESCORTS={
+  vampire:'bat',ancient_treant:'mantrap',wizard:'wisp',minotaur:'boar',
+  siren:'merman',mad_dragon:'dragonet',cyclops:'rockDemon',kraken:'merman',
+};
+function spawnEscorts(boss,reach){
+  const type=BOSS_ESCORTS[boss.type];
+  const sites=boss.type==='siren'?(boss.rush?PRISON_SITES:SIREN_SITES):[];
+  const tiles=freeTiles(type,reach,4).filter(([x,y])=>
+    x%SW>0&&x%SW<SW-1&&y%SH>=2&&y%SH<SH-1&&
+    !sites.some(([sx,sy])=>x>=sx&&x<=sx+1&&y>=sy&&y<=sy+1));
+  for(const left of [true,false]){
+    const side=tiles.filter(([x])=>(x%SW<SW/2)===left);
+    const choices=side.length?side:tiles;
+    if(!choices.length)break;
+    const pos=choices[Math.floor(Math.random()*choices.length)];
+    tiles.splice(tiles.indexOf(pos),1);
+    const e=addEnemy(type,...pos);
+    e.escortOf=boss;
+    if(e.d.charger)e.charge='track';
+  }
+}
+
 // 入口、主人公の近く、魔竜のHPバーに重なる最上段を避けて左右から登場する。
 const DRAGON_GUARDS=2,GUARD_DELAY=3400;
 function spawnDragonGuard(){
@@ -4721,7 +4754,7 @@ function updateMadDragon(e,dt){
         const a=Math.atan2(py-h.hy,px-h.hx);
         const spreads=alive===1?[-0.24,0,0.24]:[0];
         for(const off of spreads){
-          projs.push({team:'enemy',src:'breath',attacker:e,x:h.hx,y:h.hy,vx:Math.cos(a+off)*0.095,vy:Math.sin(a+off)*0.095,dmg:24,col:'#4ade80',life:3600,r:3.5});
+          projs.push({team:'enemy',src:'breath',attacker:e,x:h.hx,y:h.hy,vx:Math.cos(a+off)*0.095,vy:Math.sin(a+off)*0.095,dmg:e.rush?rushStat(24):24,col:'#4ade80',life:3600,r:3.5});
         }
         sfx('shoot');
       }
@@ -4739,6 +4772,17 @@ function updateMadDragon(e,dt){
     const [hx,hy]=playerPix();
     if(Math.hypot(h.hx-hx-8,h.hy-hy-8)<11)hurt(incoming(e.d.atk),null,e);
     for(const s of [...G.spirits])if(Math.hypot(h.hx-s.x,h.hy-s.y)<11)hurtSpirit(s,e.d.atk,e);
+  }
+}
+
+// 激怒した瞬間と接近時に同じ8方向の炎を使い、弾の間に逃げ道を残す。
+const DRAGON_FIRE=66,ENRAGED_FIRE=68;
+function dragonFireRing(e){
+  const x=(e.x+1)*TS,y=(e.y+1)*TS;
+  for(let i=0;i<8;i++){
+    const a=i*Math.PI/4;
+    projs.push({team:'enemy',src:'dragon_fire',attacker:e,x,y,vx:Math.cos(a)*.105,vy:Math.sin(a)*.105,
+      dmg:ENRAGED_FIRE,col:'#ff5252',life:3200,r:4});
   }
 }
 
@@ -4793,7 +4837,7 @@ function specialAI(e,dt){
   if(!e.d.boss)return;
   if(e.type==='wizard'&&e.nextBolt>0){
     e.nextBolt-=dt;
-    if(e.nextBolt<=0)enemyCastLightning(e,18,'wizard_spell');
+    if(e.nextBolt<=0)enemyCastLightning(e,e.rush?rushStat(18):18,'wizard_spell');
   }
   e.cd-=dt;if(e.cd>0)return;
 
@@ -4802,10 +4846,10 @@ function specialAI(e,dt){
     e.cd=1350+Math.random()*750;
     if(Math.random()<0.28)teleport(e);
     if(e.castBolt){
-      enemyCastLightning(e,18,'wizard_spell');
+      enemyCastLightning(e,e.rush?rushStat(18):18,'wizard_spell');
       e.nextBolt=420;
     }else{
-      shoot(e,0.095,18,'#ff7828',[-.52,-.26,0,.26,.52],'wizard_spell');
+      shoot(e,0.095,e.rush?rushStat(18):18,'#ff7828',[-.52,-.26,0,.26,.52],'wizard_spell');
     }
     e.castBolt=!e.castBolt;
   }else if(e.type==='vampire'){
@@ -4817,17 +4861,13 @@ function specialAI(e,dt){
       e.cd=820+Math.random()*320;
       const r=Math.random();
       if(dist<3.2&&r<0.42){
-        const ex=(e.x+1)*TS,ey=(e.y+1)*TS;
-        for(let i=0;i<10;i++){
-          const a=i*Math.PI/5+Math.random()*0.18;
-          projs.push({team:'enemy',src:'breath',attacker:e,x:ex,y:ey,vx:Math.cos(a)*0.105,vy:Math.sin(a)*0.105,dmg:36,col:'#ff5252',life:3200,r:4});
-        }
+        dragonFireRing(e);
         sfx('roar');
       }else if(r<0.24){
         teleport(e,5);
-        shoot(e,0.115,34,'#ff5252',[-0.32,0,0.32],'breath');
+        shoot(e,0.115,ENRAGED_FIRE,'#ff5252',[-.32,.32],'dragon_fire');
       }else{
-        shoot(e,0.118,34,'#ff5252',[-0.6,-0.4,-0.2,0,0.2,0.4,0.6],'breath');
+        shoot(e,0.118,ENRAGED_FIRE,'#ff5252',[-.6,-.3,0,.3,.6],'dragon_fire');
       }
     }else{
       e.cd=1050+Math.random()*350;
@@ -4835,7 +4875,7 @@ function specialAI(e,dt){
       if(r<0.22){
         teleport(e,5);
       }else{
-        shoot(e,0.108,29,'#ff7a1a',[-0.44,-0.22,0,0.22,0.44],'breath');
+        shoot(e,0.108,DRAGON_FIRE,'#ff7a1a',[-.44,0,.44],'dragon_fire');
       }
     }
   }else if(e.type==='kraken'){
@@ -5208,7 +5248,7 @@ function hud(){
   const mh=maxHP(),hp=Math.max(0,Math.ceil(G.hp));
   $('hpbar').style.width=(100*hp/mh)+'%';$('hpbar').style.background=hp<mh*0.25?'#ff3b3b':'#e53935';
   setTxt('hptxt',`${hp}/${mh}`);
-  const mmp=maxMP(),mp=Math.max(0,Math.floor(G.mp));
+  const mmp=maxMP(),mp=Math.max(0,G.mp);
   $('mpbar').style.width=(100*mp/mmp)+'%';
   setTxt('mptxt',`${mp}/${mmp}`);
   const ne=needExp(G.lv);$('expbar').style.width=(G.lv>=MAXLV?100:100*G.exp/ne)+'%';
