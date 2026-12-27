@@ -6229,11 +6229,32 @@ function reunite(t){
  sprite(heart,160-4.5*k,y,k);
 }
 
-// 姫を右に残し、二人は向き合った姿勢のまま真上に消える。
-// 6秒で上昇開始、8秒で画面外へ。10.4秒の案内まで構図を変えない。
+const ridingCloud=makeSprite([
+ '..................wwww..................',
+ '....www.........wwwwwwww..........ww....',
+ '...wwwww.....wwwwwwwwwwww........wwww...',
+ '..wwwwwww..wwwwwwwdddddwww.wwwwwwwwwww..',
+ '.wwwwwwwwwwwwwwwwdwwwwwdwwwwwwwwwwwwww..',
+ '.wwdddwwwwwwwwwwwdwwddwdwwwwwwwdddwwwww.',
+ 'wwdwwwdwwwwwwwwwwwwwwwddwwwwwwdwwwdwwwww',
+ 'wwdwdddwwwwwwwwwwwwdddwwwwwwwwddwwdwwddw',
+ 'dwwdwwwwwdwwwddwwwwwwwwwwwwdwwwwwdwwddsd',
+ 'sdwwwwwwddsdddwwwwwwwddwwddsddwwwwwddss.',
+ '.ssddddsss.sssddwwwddssdddss.ssdddsss...',
+ '...ssss.......sssssss..sss.....sss......',
+],{w:'#fffefa',d:'#c4e8ff',s:'#88acd9'},2);
+
+// ハートが浮かぶ間に下から雲が迎えに来る。足元で一拍止まってから二人を乗せる。
+// 6秒で上昇開始、8秒で雲まで画面外へ。10.4秒の案内まで姫だけを残す。
 function drawValkyriePair(t){
  if(t>=8)return;
- const y=136-R(74*sat((t-6)/2));
+ const rise=sat((t-6)/2);
+ const y=136-R(88*rise**1.35);
+ if(t>5.3){
+   const approach=ease((t-5.3)/.54);
+   const cloudY=y+32-10; // 上側のふくらみは足の後ろに重ねる
+   ctx.drawImage(ridingCloud,136-ridingCloud.width/2,R(VH+(cloudY-VH)*approach));
+ }
  ctx.drawImage(valkyrieRest[0],100,y,32,32);
  if(t<4.43)ctx.drawImage(hero.side[0],140,y,32,32);
  else if(t<4.68)player(156,y+32,2);
