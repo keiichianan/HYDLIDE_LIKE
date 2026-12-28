@@ -20,7 +20,7 @@
   #msgPop.show{display:block}
   #msgPop.at-bottom{top:auto;bottom:6px}
   #msgPop.below-boss{top:calc(12.5% + 3px)}
-  #msgPop .pop-line{padding-left:7px;border-left:3px solid var(--c,#ffe066);text-shadow:0 1px 2px #000}
+  #msgPop .pop-line{white-space:pre-line;padding-left:7px;border-left:3px solid var(--c,#ffe066);text-shadow:0 1px 2px #000}
   #msgPop .pop-line+.pop-line{margin-top:3px}
   #msgPop.compact{padding:3px 6px;font-size:11px;line-height:1.25}
   .hud{padding:8px;font-size:12px;display:grid;gap:8px}
@@ -447,7 +447,7 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
   <details class="help">
     <summary>遊び方</summary>
     <ul>
-      <li>矢印キー・WASD・画面の円形パッドで移動。指を滑らせると方向転換、中央で停止。敵に体当たりして攻撃。背後を狙うと大ダメージ。</li>
+      <li>矢印キー・WASD・画面の円形パッドで移動。指を滑らせると方向転換、中央で停止。自分から敵にぶつかると攻撃。敵の方向を押し続けると連続で攻撃できます。横や後ろから攻めると反撃を受けにくく、背後を狙うと大ダメージ。</li>
       <li>切替後の2.5秒間、主人公の頭上に魔法（左・青線）と道具（右・金線）が出ます。右手のボタンは上段が魔法、下段が道具。左で切り替え、右で使います。「メニュー」を開くと戦闘が止まります。</li>
       <li>道具切替（Z・Space）で持っている道具を順送り。持ち物（J）からも選べます。「道具を使う」（X）を1回押すとすぐに使えます。</li>
       <li>薬はHPを1/3回復し、HPが0のときも自動使用。魔法の薬はMPを全回復。爆弾は前方に投げて周囲の敵を攻撃。各3個まで。爆弾、バリアの石、風の笛は宝箱で見つけると村の店に並びます。</li>
@@ -1461,7 +1461,10 @@ let fade = 0, shake = 0, flashFx = 0, inkMs = 0, searchTimer = 0;
 const lerp=(a,b,t)=>a+(b-a)*t;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
-const hasAllGems=()=>Boolean(G.items.gem_blue&&G.items.gem_yellow&&G.items.gem_red);
+const GEM_COLORS={gem_yellow:'#facc15',gem_blue:'#38bdf8',gem_red:'#f87171'};
+const GEM_IDS=Object.keys(GEM_COLORS);
+const gemCount=()=>GEM_IDS.filter(id=>G.items[id]).length;
+const hasAllGems=()=>GEM_IDS.every(id=>G.items[id]);
 
 // 選び直すたびに延長する。表示期限はプレイ時間基準で、セーブには含めない。
 let loadoutUntil=0;
@@ -2219,7 +2222,8 @@ function collectAngelHere(){
   applyFlags();buildMinimap();
   fx.push({k:'angel',i:a.i,x:a.x*TS,y:a.y*TS,life:1100,max:1100});
   sfx('fairy');
-  if(G.flags.bridge)msg('天使 4/4　北の平原に橋が架かった。','#ffe588');
+  if(angelCount()===1)msg('天使「私たち4人がそろえば、\n魔竜の城へ橋を架けられるわ」','#ffe588');
+  if(G.flags.bridge)msg('天使 4/4　北の平原に魔竜の城へ渡る橋が架かった！','#ffe588');
 }
 const PLATES=[
   ['coast',11,2,'tide'],['lighthouse',30,6,'reflect'],['lighthouse',47,2,'lens'],
@@ -2747,16 +2751,42 @@ function drawStonework(ox,oy){
 
 </script>
 <script>
+const ATTACK_GUIDE='自分から敵にぶつかって攻撃！\n横や後ろから攻めると反撃を受けにくい。';
+const BRIDGE_GUIDE='天使を4人助けると、ここから魔竜の城へ橋が架かる。';
+
+// 天使や宝石を見つける前に目的地まで来た場合も、手がかりを残す。
+function firstVisitHint(key){
+  if(key==='world:3,0'&&!G.flags.bridge)msg(BRIDGE_GUIDE,'#ffe588');
+  if(key==='castle:0,1'&&!gemCount())msg('魔竜は結界に守られている。\n宝石を3つ集めて結界を破ろう。','#7dd3fc');
+}
+
+function gemMessage(id){
+  const count=gemCount();
+  const effect=[
+    '3つで魔竜の結界が消え、攻撃がよく効く。',
+    'あと1つで魔竜の結界が消える。',
+    '魔竜の結界が消えた！ 攻撃がよく効くぞ。',
+  ][count-1];
+  return ITEMS[id].n+'　'+count+'/3\n'+effect;
+}
+
 function missingGemHint(){
   const hints=[];
   if(!G.items.gem_yellow)hints.push('黄は橋を渡った魔竜の島の左上');
   if(!G.items.gem_blue)hints.push(G.flags.drained?'青は東の川底、立て札の右':'青は城のウィザード撃破後、東の川底');
   if(!G.items.gem_red)hints.push(G.flags.rushHydraDead?'赤は地下牢の竜の間、西門の手前':'赤は地下牢のヒュドラ撃破後、西門の手前');
-  return '魔竜の結界を解く宝石。'+hints.join('。')+'。';
+  return '宝石3つで魔竜の結界が消える。'+hints.join('。')+'。';
 }
 
 function adventureHint(){
-  const a=G.angels,f=G.flags,key=screenKey();
+  const key=screenKey(),route=routeHint(key);
+  if(key==='world:1,2'&&!G.kills)return ATTACK_GUIDE+'\n'+route;
+  if(key==='world:3,0'&&!G.flags.bridge)return BRIDGE_GUIDE+'\n'+route;
+  return route;
+}
+
+function routeHint(key){
+  const a=G.angels,f=G.flags;
   if(G.map==='world'&&f.bridge&&!hasAllGems()&&(cur.sy<=1||key==='world:2,2'))return missingGemHint();
   if(key==='world:4,0'&&f.bridge)return '城のウィザードを倒せば地上の3体は復活しない。城を出ると地下の敵は戻る。';
   if(key==='world:4,4')return a.mill?'左下の橋を南へ渡ると岩の岬。':'水車小屋の地下で天使を救うと、左下に岩の岬への橋が架かる。';
@@ -2923,11 +2953,13 @@ function finishRushRoom(e){
 function rushClearHint(room){
   if(room.type==='wizard'&&!G.items.gem_blue)return '東の階段で地下へ。水が引いた東の川底に青い宝石。';
   if(room.type==='mad_dragon'&&!G.items.gem_red)return '西門の手前に赤い宝石。門の先は浅瀬。';
+  if(room.type==='cyclops'&&!hasAllGems())return room.next+'\n魔竜の結界を破るには宝石があと'+(3-gemCount())+'つ。';
   return room.next;
 }
 function rushHint(key){
   if(key==='castle:0,0')return hasAllGems()?'結界が消えた。炎をよけて背後へ。':missingGemHint();
-  if(G.rush===RUSH.length&&G.map==='castle')return hasAllGems()?'入口の広間から北の玉座へ。':missingGemHint();
+  if(G.rush===RUSH.length&&(G.map==='castle'||G.map==='hall')&&!hasAllGems())return missingGemHint();
+  if(G.rush===RUSH.length&&G.map==='castle')return '入口の広間から北の玉座へ。';
   const room=RUSH.find(r=>r.key===key);
   if(room!==RUSH[G.rush])return rushClearHint(room);
   if(room.type==='vampire'&&!G.items.cross)return 'ローパーの森で十字架を手に入れよう。';
@@ -3886,7 +3918,9 @@ function inCurrentScreen(x,y){
 
 function enterScreen(){
   cur={sx:Math.floor(P.x/SW),sy:Math.floor(P.y/SH)};
-  const key=screenKey();G.visited[key]=1;
+  const key=screenKey();
+  const firstVisit=!G.visited[key];
+  G.visited[key]=1;
   enemies=[];projs=[];pickups=[];fx=[];fade=1;
   const m=MAPS[G.map];
 
@@ -3929,6 +3963,7 @@ function enterScreen(){
   else setTrack('dungeon');
 
   buildMinimap();
+  if(firstVisit)firstVisitHint(key);
 }
 
 function warp(map,x,y,dir){
@@ -4282,9 +4317,11 @@ function openChest(x,y){
       msg('戦乙女の書！ バルキリー習得。'+spell.d,spell.col);
     }else msg('戦乙女の書！ LV'+spell.lv+'でバルキリーを習得。',spell.col);
   }
-  const isGem=c.item.startsWith('gem_')||c.item==='sky_key'||c.item==='sky_armor'||c.item==='dragon_ring'||c.item==='hero_crown';
-  puff(x*TS+8,y*TS+8,isGem?'#38bdf8':'#ffe066');
-  sfx(isGem?'gem':'item');
+  const isBarrierGem=GEM_IDS.includes(c.item);
+  const rare=isBarrierGem||c.item==='sky_key'||c.item==='sky_armor'||c.item==='dragon_ring'||c.item==='hero_crown';
+  puff(x*TS+8,y*TS+8,rare?'#38bdf8':'#ffe066');
+  sfx(rare?'gem':'item');
+  if(isBarrierGem)return msg(gemMessage(c.item),'#7dd3fc');
   if(c.item==='tome_flash')return;
   if(c.item==='light_sword'){
     selectTool('lightSpirit');
@@ -4300,7 +4337,7 @@ function openChest(x,y){
     return;
   }
   const restock=TOOLS[c.item]&&!TOOLS[c.item].always;
-  msg(ITEMS[c.item].n+(restock?'　村の店に入荷！':''),isGem?'#7dd3fc':'#ffe066');
+  msg(ITEMS[c.item].n+(restock?'　村の店に入荷！':''),rare?'#7dd3fc':'#ffe066');
 }
 
 function bumpSwitch(nx,ny){
@@ -5588,7 +5625,7 @@ function clearMsgPop(){
   pop.className='pix';
   pop.replaceChildren();
 }
-function msg(t,col='#e8e8e8'){
+function msg(t,col='#e8e8e8',minMs=1200){
   if(state!=='play'||inkMs)return;
   const pop=$('msgPop');
   if(now-popLastAt>=350||popLines.length>=3)clearMsgPop();
@@ -5608,7 +5645,7 @@ function msg(t,col='#e8e8e8'){
     popLines.shift();
   }
   const chars=popLines.reduce((n,line)=>n+line.length,0);
-  popTimer=clamp(400+chars*55,1200,4200);
+  popTimer=clamp(400+chars*55,minMs,4200);
   positionPopup();
 }
 function updatePopup(dt){
@@ -5768,8 +5805,7 @@ function hud(){
     (toolCount('medicine')?'<span class="chip on">薬×'+toolCount('medicine')+'</span>':'')
   );
   setTxt('angels',angelCount()+'/4');
-  const gcols=[['gem_yellow','#facc15'],['gem_blue','#38bdf8'],['gem_red','#f87171']];
-  setHTML('gems',gcols.map(([k,col])=>`<span style="color:${G.items[k]?col:'#444'}" title="${ITEMS[k].n}">◆</span>`).join(''));
+  setHTML('gems',GEM_IDS.map(k=>`<span style="color:${G.items[k]?GEM_COLORS[k]:'#444'}" title="${ITEMS[k].n}">◆</span>`).join(''));
 }
 
 function buildMinimap(){
@@ -6799,6 +6835,7 @@ return (ms,character,alternate=false)=>{
 function startNew() {
   const fresh = newState();
   resumeGame(fresh,fresh);
+  msg(ATTACK_GUIDE,'#ffe588',4200);
 }
 
 // dt は前のフレームからの経過時間（ミリ秒）。
