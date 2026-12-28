@@ -456,7 +456,7 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
       <li>召喚中に同じ道具を選び「戻す」とHPを保って石や剣に戻ります。精霊の最大HPは主人公の最大HPの50％。火の精霊は火球を無効化します。宿や城の聖なる泉、ボス撃破で休眠中の精霊も全回復します。</li>
       <li>トルネードは主人公の周りを旋回し、渦に触れた敵の飛び道具を吹き飛ばします。</li>
       <li>「魔法切替」（V）で選んだ魔法を「魔法を撃つ」（C）で発動。ライトニングはLV16で覚え、壁や岩を貫通します。バルキリーはLV20以上で、灯台のセイレーンを倒した後の宝箱にある戦乙女の書が必要です。</li>
-      <li>「ヒント」（H）で隠し宝や偽物を見分けられます。</li>
+      <li>「ヒント」（H）で迷宮の本物の宝箱が光ります。城への橋が架かったら、村や北の平原で未入手の宝石の場所を確認できます。</li>
       <li>レベルアップではHP・MPは回復しません。野外で立ち止まるとHPが自然回復します。村の長老に触れるとヒントが聞けます。</li>
       <li>H でヒント、B で図鑑、M で音、K でセーブ、L でロード。宿と城の泉でも自動保存。</li>
       <li>ボスを倒すと主人公と精霊が全回復。城のボスは何度倒しても同じ経験値がもらえます。</li>
@@ -524,7 +524,6 @@ const SHOP_ITEMS=[
   {id:'sword',         price:24,  once:1, d:'攻撃力+6 (ウィスプの洞窟でも入手可)'},
   {id:'iron_shield',   price:120, once:1, d:'防御力+3 (序盤〜中盤の心強い盾)'},
   {id:'steel_sword',   price:340, once:1, d:'攻撃力+8 (村限定の名剣!)'},
-  {id:'warrior_stone', price:420, once:1, d:'剣の攻撃速度が大幅アップ!'},
 ];
 
 const SPELLS=[
@@ -586,7 +585,7 @@ const ENEMY_NOTES={
   zombie:'鈍重だがタフな不死者。背後から1.5倍を狙おう',
   wisp:'洞窟の壁をすり抜ける蒼い鬼火。魔法が有効',
   ghost:'表裏迷宮や偽宝箱に潜む亡霊。壁をすり抜けて追う',
-  gold_armor:'光弾を放つ黄金騎士。3体連続撃破で青い宝石が出現!',
+  gold_armor:'光弾を放つ黄金騎士。3体連続撃破で戦士の石が出現!',
   lady_armor:'地下道の白銀女騎士。3体連続撃破で正義の盾が出現!',
   darkeye:'目を閉じている間は物理無効。開いた瞬間か魔法で叩け',
   skeleton:'矢も放つ骸骨剣士。射線から外れて背後へ',
@@ -979,18 +978,18 @@ function drawTile(g,m,x,y,dx,dy,frame,overrideType){
 const CHESTS=[
   // 道具は寄り道で発見すると、村の店で補充できる。
   {id:'bomb',map:'world',x:36,y:32,item:'bomb',base:T.GRASS},
-  {id:'flameStone',map:'world',x:18,y:24,item:'flameStone',base:T.GRASS},
   {id:'barrier',map:'world',x:17,y:54,item:'barrier',base:T.SAND},
-  {id:'frostStone',map:'world',x:68,y:63,item:'frostStone',base:T.GRASS},
   {id:'flute',map:'world',x:95,y:66,item:'flute',base:T.SAND},
   // フィールド宝箱
   {id:'cross',      map:'world',    x:15,y:14,item:'cross',      base:T.GRASS},
   {id:'bracer',     map:'world',    x:25,y:2, item:'bracer',     base:T.GRASS},
-  {id:'magic_ring', map:'world',    x:43,y:18,item:'magic_ring', base:T.GRASS,hidden:1},
-  {id:'gem_yellow', map:'world',    x:3, y:26,item:'gem_yellow', base:T.GRASS,locked:1},
+  {id:'magic_ring', map:'world',    x:3, y:26,item:'magic_ring', base:T.GRASS,locked:1},
   {id:'ruby',       map:'world',    x:15,y:32,item:'ruby',       base:T.GRASS},
   {id:'key_mtn',    map:'world',    x:93,y:42,item:'key',        base:T.GRASS},
-  {id:'gem_red',    map:'world',    x:90,y:50,item:'gem_red',    base:T.GRASS},
+  {id:'frostStone', map:'world',    x:90,y:50,item:'frostStone', base:T.GRASS},
+  {id:'gem_yellow', map:'world',    x:84,y:4, item:'gem_yellow', base:T.SAND,   spawnFlag:'bridge'},
+  {id:'gem_blue',   map:'world',    x:78,y:18,item:'gem_blue',   base:T.LAKEBED,spawnFlag:'drained'},
+  {id:'gem_red',    map:'prison',   x:24,y:5, item:'gem_red',    base:T.FLOOR,  spawnFlag:'rushHydraDead'},
   {id:'light_sword',map:'world',    x:97,y:4, item:'light_sword',base:T.SAND},
   // Phase 4: 水抜き後の湖底 & 東の砂浜 (クラーケン報酬)
   {id:'dragon_ring',map:'world',    x:50,y:18,item:'dragon_ring',base:T.LAKEBED,spawnFlag:'drained'},
@@ -998,10 +997,10 @@ const CHESTS=[
   // ダンジョン宝箱 (Phase 2)
   {id:'tome_flash',map:'lighthouse',x:90,y:6,item:'tome_flash',base:T.FLOOR,spawnFlag:'sirenDead'},
   {id:'lamp',       map:'church',   x:34,y:5, item:'lamp',       base:T.FLOOR,spawnFlag:'vampireDead'},
-  {id:'sword',      map:'wisp_cave',x:35,y:5, item:'sword',      base:T.FLOOR},
+  {id:'flameStone', map:'wisp_cave',x:35,y:5, item:'flameStone', base:T.FLOOR},
   {id:'key_cave',   map:'wisp_cave',x:35,y:7, item:'key',        base:T.FLOOR},
   {id:'shield',     map:'tunnel',   x:18,y:6, item:'shield',     base:T.FLOOR,spawnFlag:'ladyReward'},
-  {id:'gem_blue',   map:'tunnel',   x:22,y:6, item:'gem_blue',   base:T.FLOOR,spawnFlag:'goldReward'},
+  {id:'warrior_stone',map:'tunnel', x:22,y:6, item:'warrior_stone',base:T.FLOOR,spawnFlag:'goldReward'},
   // 幻の表裏迷宮 (Phase 3)
   {id:'sky_key',    map:'labyrinth',x:30,y:8, item:'sky_key',    base:T.FLOOR,realOf7:1},
   {id:'sun_amulet', map:'labyrinth',x:36,y:19,item:'sun_amulet', base:T.FLOOR},
@@ -1161,7 +1160,7 @@ function buildWorld(){
   path(m,[[2,14],[2,18],[5,18]],T.GRASS);setT(m,4,14,T.SIGN);setT(m,3,14,T.GRASS);
   // [1,1] 北の草原 (蜂の木)
   for(const bt of BEE_TREES){rect(m,bt.x-1,bt.y-1,bt.x+1,bt.y+1,T.GRASS);setT(m,bt.x,bt.y,T.BEE_TREE)}
-  // [2,1] 中央の湖 (隠し宝箱: 魔力の指輪 ／ 水抜き後に湖底の秘宝「竜の護り石」!)
+  // [2,1] 中央の湖 (水抜き後に湖底の秘宝「竜の護り石」!)
   region(m,40,12,59,23,(x,y,v)=>{const dx=(x-50)/6.5,dy=(y-18)/4.2,d=dx*dx+dy*dy;if(d<1)return T.WATER;if(d<1.7)return T.GRASS;return v});
   rect(m,42,17,44,19,T.GRASS);
   // [3,1] 東の川岸 (水門石碑 + 東の川)
@@ -1468,7 +1467,7 @@ const hasAllGems=()=>Boolean(G.items.gem_blue&&G.items.gem_yellow&&G.items.gem_r
 let loadoutUntil=0;
 function showLoadout(){loadoutUntil=G.time+2500}
 
-const SAVE_VERSION=6;
+const SAVE_VERSION=7;
 function newState(){
   return{
     ver:SAVE_VERSION,edition:'VALHYDE2',map:'world',x:30,y:30,dir:'down',lv:1,exp:0,hp:30,mp:10,gold:0,
@@ -1489,7 +1488,7 @@ function newState(){
       drained:0,krakenDead:0,
       forestPath:0,treantDead:0,wizardDead:0,vampireDead:0,
       ladyReward:0,goldReward:0,armorStreak:{type:null,count:0},
-      bridge:0,toldExp:0,toldCross:0,toldBack:0,toldMadHead:0
+      bridge:0,graveUnlocked:0,rushHydraDead:0,toldExp:0,toldCross:0,toldBack:0,toldMadHead:0
     },
     bestiary:{},visited:{},time:0,kills:0
   };
@@ -2190,7 +2189,6 @@ function buildHall(){
 function applyAdventureFlags(){
   const {world,sky,lighthouse,coast}=MAPS;
   const f=G.flags;
-  f.bridge=Number(angelCount()===4);
   applyMillFlags();
   if(ANGELS[0].free())setT(world,9,51,T.FLOOR);
   if(G.angels.ruins)setT(world,12,49,T.FLOOR);
@@ -2749,8 +2747,17 @@ function drawStonework(ox,oy){
 
 </script>
 <script>
+function missingGemHint(){
+  const hints=[];
+  if(!G.items.gem_yellow)hints.push('黄は橋を渡った魔竜の島の左上');
+  if(!G.items.gem_blue)hints.push(G.flags.drained?'青は東の川底、立て札の右':'青は城のウィザード撃破後、東の川底');
+  if(!G.items.gem_red)hints.push(G.flags.rushHydraDead?'赤は地下牢の竜の間、西門の手前':'赤は地下牢のヒュドラ撃破後、西門の手前');
+  return '魔竜の結界を解く宝石。'+hints.join('。')+'。';
+}
+
 function adventureHint(){
   const a=G.angels,f=G.flags,key=screenKey();
+  if(G.map==='world'&&f.bridge&&!hasAllGems()&&(cur.sy<=1||key==='world:2,2'))return missingGemHint();
   if(key==='world:4,0'&&f.bridge)return '城のウィザードを倒せば地上の3体は復活しない。城を出ると地下の敵は戻る。';
   if(key==='world:4,4')return a.mill?'左下の橋を南へ渡ると岩の岬。':'水車小屋の地下で天使を救うと、左下に岩の岬への橋が架かる。';
   if(G.map==='mill'||G.map==='cellar')return millHint();
@@ -2772,7 +2779,17 @@ function adventureHint(){
   if(G.map==='tower')return a.sky?'昇降機で下り、塔の外へ。':'右上の階段を目指そう。3階の水晶で近道が開く。';
   if(G.map==='sky')return a.sky?'西の階段で塔へ戻ろう。':f.madDragonDead?'祭壇の右下から雲の上を渡ろう。':'東のヒュドラの首をひとつずつ狙う。氷と雷も効く。';
   if(G.map==='church'&&G.items.cross&&!G.items.lamp)return f.vampireDead?'祭壇の右の宝箱にランプ。':'東の祭壇でヴァンパイアを倒す。';
-  if(G.map==='tunnel'&&G.items.lamp)return a.ruins?'右下の階段で東へ戻れる。':'左上の階段が西の砂漠に通じている。';
+  if(G.map==='wisp_cave'&&G.items.lamp){
+    if(!f.chests.flameStone)return '洞窟の奥、上の宝箱に火の精霊。';
+    if(needsMagicKey())return '下の宝箱の鍵で、古い墓地の宝箱が開く。';
+  }
+  if(key==='world:0,2'&&G.items.lamp&&!G.items.magic_ring)
+    return needsMagicKey()?'魔力の指輪を手に入れるには、北西の洞窟か山道で魔法の鍵を探そう。':'左上の宝箱に魔力の指輪。';
+  if(G.map==='tunnel'&&G.items.lamp){
+    const path=a.ruins?'右下の階段で東へ戻れる。':'左上の階段が西の砂漠に通じている。';
+    if(G.items.warrior_stone)return path;
+    return path+(f.goldReward?'中央広間の右に戦士の石。':'ゴールドアーマーを3体連続で倒すと戦士の石。');
+  }
   if(key==='world:2,4'&&!f.wizardDead)return '障壁は火球や雷を3回受けると消える。';
   if(key==='world:2,2'&&!G.items.lamp){
     if(!G.items.cross)return '西の道をたどれば、ローパーの森に着くぞ。森の右上の宝箱に十字架があるはずじゃ。';
@@ -2901,13 +2918,18 @@ function finishRushRoom(e){
   blessParty();
   projs=[];
   applyFlags();buildMinimap();sfx('switch');setTrack(isRefuge()?'village':'castle');
-  msg(room.next,'#ffe090');
+  msg(rushClearHint(room),'#ffe090');
+}
+function rushClearHint(room){
+  if(room.type==='wizard'&&!G.items.gem_blue)return '東の階段で地下へ。水が引いた東の川底に青い宝石。';
+  if(room.type==='mad_dragon'&&!G.items.gem_red)return '西門の手前に赤い宝石。門の先は浅瀬。';
+  return room.next;
 }
 function rushHint(key){
-  if(key==='castle:0,0')return hasAllGems()?'結界が消えた。炎をよけて背後へ。':'結界は宝石3個で消える。墓地、地下道、南東の崖にある。';
-  if(G.rush===RUSH.length&&G.map==='castle')return '入口の広間から北の玉座へ。';
+  if(key==='castle:0,0')return hasAllGems()?'結界が消えた。炎をよけて背後へ。':missingGemHint();
+  if(G.rush===RUSH.length&&G.map==='castle')return hasAllGems()?'入口の広間から北の玉座へ。':missingGemHint();
   const room=RUSH.find(r=>r.key===key);
-  if(room!==RUSH[G.rush])return room.next;
+  if(room!==RUSH[G.rush])return rushClearHint(room);
   if(room.type==='vampire'&&!G.items.cross)return 'ローパーの森で十字架を手に入れよう。';
   return ET[room.type].n+'を倒すと門が開く。'+({
     minotaur:'柱に突進させて背後へ。',kraken:'黒い墨をかわし、雷で攻撃。',cyclops:'飛ぶ斧は魔法を弾く。横から攻めよう。',
@@ -3639,10 +3661,24 @@ function migrateStonesAndBestiary(g){
     delete g.bestiary[old];
   }
 }
+function migrateTreasures(g){
+  // 箱の座標が変わっても、取得済みの宝は再出現させない。
+  const opened=g.flags.chests;
+  delete opened.sword;
+  delete g.flags.revealed?.sword;
+  for(const id of ['magic_ring','warrior_stone','gem_yellow','gem_blue','gem_red']){
+    if(g.items[id])opened[id]=1;
+  }
+  for(const id of stoneIds){
+    if(g.bag[id]||g.spirits.some(s=>s.kind===TOOLS[id].element))opened[id]=1;
+  }
+  if(opened.gem_yellow)g.flags.graveUnlocked=1;
+  if(opened.warrior_stone||opened.gem_blue)g.flags.goldReward=1;
+}
 function readSlot(raw){
   try{
     const {G:g,P:p}=JSON.parse(raw);
-    if(g.edition!=='VALHYDE2'||![1,2,3,4,5,SAVE_VERSION].includes(g.ver)||!g.angels||!g.mill||!g.flags?.chests||
+    if(g.edition!=='VALHYDE2'||![1,2,3,4,5,6,SAVE_VERSION].includes(g.ver)||!g.angels||!g.mill||!g.flags?.chests||
        !g.items||!g.visited||!g.bestiary||!g.flags.burned||
        !['sword','scout','mage'].includes(g.job)||
        !Number.isInteger(g.lv)||g.lv<1||g.lv>(g.ver===1?15:MAXLV)||!(g.hp>0)||
@@ -3704,6 +3740,7 @@ function readSlot(raw){
       }
     }
     if(!Number.isInteger(g.rush)||g.rush<0||g.rush>RUSH.length||!Number.isInteger(g.rushBest)||g.rushBest<g.rush||g.rushBest>RUSH.length)return null;
+    if(g.ver<7)migrateTreasures(g);
     g.job='sword';delete g.dash;
     // 旧版でビームを選んでいた場合、光の精霊を選んでおく。
     if(g.spell==='beam'){
@@ -3776,23 +3813,28 @@ function buildMaps(){
   applyFlags();
 }
 
+// 旧版ですでに墓地の鍵を使った場合は、新しい中身だけを受け取れる。
+function chestLocked(c){
+  return c.locked&&!(c.id==='magic_ring'&&G.flags.graveUnlocked);
+}
+
 // 同じ鍵を洞窟と山道のどちらからでも入手できる。余分な鍵の宝箱は出さない。
 function needsMagicKey(){
-  return G.keys<CHESTS.filter(c=>c.locked&&!G.flags.chests[c.id]).length;
+  return G.keys<CHESTS.filter(c=>chestLocked(c)&&!G.flags.chests[c.id]).length;
 }
 
 function applyFlags(){
+  G.flags.bridge=Number(angelCount()===4);
+  // 地下のボスが復活しても、出現済みの宝箱は残す。
+  G.flags.rushHydraDead=Number(RUSH.slice(0,G.rushBest).some(r=>r.type==='mad_dragon'));
   // 水抜き地形変化 (中央の湖・東の川・南の入り江を湖底へ)
   applyWorldDrain(MAPS.world,Boolean(G.flags.drained));
   for(const c of CHESTS){
     const m=MAPS[c.map];if(!m)continue;
-    const duplicateSword=c.item==='sword'&&(G.items.sword||G.items.steel_sword||G.items.light_sword);
-    if(G.flags.chests[c.id]||duplicateSword||(c.item==='key'&&!needsMagicKey()))setT(m,c.x,c.y,c.base);
-    else if(c.spawnFlag&&!G.flags[c.spawnFlag]){
-      if(!(c.spawnFlag==='drained'&&!G.flags.drained))setT(m,c.x,c.y,c.base);
-    }
-    else if(c.hidden&&!G.flags.revealed[c.id])setT(m,c.x,c.y,c.base);
-    else setT(m,c.x,c.y,c.locked?T.LOCKED_CHEST:T.CHEST);
+    if(c.spawnFlag==='drained'&&!G.flags.drained)setT(m,c.x,c.y,T.WATER);
+    else if(G.flags.chests[c.id]||(c.spawnFlag&&!G.flags[c.spawnFlag])||
+            (c.item==='key'&&!needsMagicKey())||(c.hidden&&!G.flags.revealed[c.id]))setT(m,c.x,c.y,c.base);
+    else setT(m,c.x,c.y,chestLocked(c)?T.LOCKED_CHEST:T.CHEST);
   }
   for(const dc of DUMMY_CHESTS){
     const m=MAPS[dc.map];if(!m)continue;
@@ -4168,8 +4210,8 @@ function killEnemy(e){
       }else msg(`レディアーマー連続撃破 (${st.count}/3)…`,'#fda4af');
     }else if(e.type==='gold_armor'&&!G.flags.goldReward){
       if(st.count>=3){
-        G.flags.goldReward=1;applyFlags();sfx('gem');
-        msg('ゴールドアーマー3体連続撃破! 地下道の中央広間に「青い宝石」の宝箱が現れた!','#38bdf8');
+        G.flags.goldReward=1;applyFlags();sfx('item');
+        msg('ゴールドアーマー3体連続撃破! 地下道の中央広間に「戦士の石」の宝箱が現れた!','#fde047');
       }else msg(`ゴールドアーマー連続撃破 (${st.count}/3)…`,'#fde047');
     }
   }
@@ -4215,7 +4257,7 @@ function openChest(x,y){
     if(c.hidden){G.flags.revealed[c.id]=1;setT(MAPS[c.map],c.x,c.y,T.CHEST)}
     P.atkCd=380;sfx('tink');msg(ITEMS[c.item].n+'は'+toolLimit(c.item)+'個まで。宝箱に残しました。','#fde047');return;
   }
-  if(c.locked){
+  if(chestLocked(c)){
     if(G.keys<=0){
       P.atkCd=380;sfx('tink');
       msg('施錠された宝箱だ! 「魔法の鍵」が必要だ (ウィスプの洞窟か山道の宝箱にある)','#9ad0ff');
@@ -5626,7 +5668,6 @@ function buyItem(id){
   if(TOOLS[id]){if(!giveTool(id))return}
   else{if(G.items[id])return;G.items[id]=1}
   G.gold-=it.price;sfx('buy');
-  if(id==='sword'||id==='steel_sword')applyFlags();
   purchaseNote=`「${ITEMS[id].n}」を ${it.price}G で購入した!`;
   renderShop();
 }
@@ -5727,7 +5768,7 @@ function hud(){
     (toolCount('medicine')?'<span class="chip on">薬×'+toolCount('medicine')+'</span>':'')
   );
   setTxt('angels',angelCount()+'/4');
-  const gcols=[['gem_blue','#38bdf8'],['gem_yellow','#facc15'],['gem_red','#f87171']];
+  const gcols=[['gem_yellow','#facc15'],['gem_blue','#38bdf8'],['gem_red','#f87171']];
   setHTML('gems',gcols.map(([k,col])=>`<span style="color:${G.items[k]?col:'#444'}" title="${ITEMS[k].n}">◆</span>`).join(''));
 }
 
