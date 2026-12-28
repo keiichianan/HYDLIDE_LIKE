@@ -1020,8 +1020,9 @@ function drawTile(g,m,x,y,dx,dy,frame,overrideType){
 <script>
 // ================= 5x6 野外マップ・水抜き地形変化・4部屋魔竜の城 (Phase 4) =================
 const CHESTS=[
+  {id:'start_medicine',map:'world',x:36,y:32,item:'medicine',base:T.GRASS},
   // 道具は寄り道で発見すると、村の店で補充できる。
-  {id:'bomb',map:'world',x:36,y:32,item:'bomb',base:T.GRASS},
+  {id:'bomb',map:'world',x:35,y:17,item:'bomb',base:T.GRASS},
   {id:'barrier',map:'world',x:17,y:54,item:'barrier',base:T.SAND},
   {id:'flute',map:'world',x:95,y:66,item:'flute',base:T.SAND},
   // フィールド宝箱
@@ -1087,9 +1088,9 @@ const DEAD_TREES=[
   {id:'dt_island',map:'world',x:97,y:6, base:T.SAND},
 ];
 const BEE_TREES=[
-  {id:'bt1',map:'world',x:24,y:15,reward:null},
-  {id:'bt2',map:'world',x:34,y:16,reward:'medicine'},
-  {id:'bt3',map:'world',x:29,y:20,reward:null},
+  {map:'world',x:24,y:15},
+  {map:'world',x:34,y:16},
+  {map:'world',x:29,y:20},
 ];
 const BRIDGE_TILES=[];
 for(let x=77;x<=82;x++)for(let y=5;y<=7;y++)BRIDGE_TILES.push([x,y]);
@@ -1533,7 +1534,7 @@ function newState(){
     bag:{},stock:{},spentStones:{},storedSpirits:{},selectedTool:'medicine',barrierMs:0,windMs:0,spirits:[],
     angels:{},mill:{gate:false,boar:false,drained:false},
     flags:{
-      chests:{},burned:{},beeClaimed:{},revealed:{},
+      chests:{},burned:{},revealed:{},
       pushedRocks:{},dummyOpened:{},
       labyrinthFlip:0,towerOpen:0,elevatorOn:0,madDragonDead:0,
       drained:0,krakenDead:0,
@@ -3774,6 +3775,9 @@ function readSlot(raw){
     delete g.stock.teleport;
     delete g.flags.chests.teleport;
     delete g.flags.revealed?.teleport;
+    // 北の草原の蜂の木で薬を受け取っていれば、移動先の宝箱も開封済み。
+    if(g.flags.beeClaimed?.bt2)g.flags.chests.start_medicine=1;
+    delete g.flags.beeClaimed;
     // 投げる爆弾の在庫・入荷状態はそのまま復元。旧魔法の選択だけを解除する。
     if(g.spell==='bomb')g.spell='fire';
     if(g.exp>=needExp(g.lv))return null;
@@ -4426,16 +4430,7 @@ function bumpBeeTree(nx,ny){
   if(!bt)return;
   P.atkCd=360;P.atkAnim=100;P.lastAct=now;
   puff(nx*TS+8,ny*TS+8,'#fde047');sfx('buzz');
-  if(bt.reward==='medicine'&&!G.flags.beeClaimed[bt.id]){
-    if(toolCount(bt.reward)>=TOOL_LIMIT){
-      msg('蜂の巣の奥に「薬」が見えるが、もう3個持っているため持てない! ワスプが飛び出した!','#facc15');
-    }else{
-      G.flags.beeClaimed[bt.id]=1;giveTool(bt.reward);sfx('item');
-      msg('蜂の巣の奥から「薬」を見つけた! だがワスプが飛び出した!','#ffe066');
-    }
-  }else{
-    msg('木を揺らしたら蜂の巣からワスプが飛び出した!','#facc15');
-  }
+  msg('木を揺らしたら蜂の巣からワスプが飛び出した!','#facc15');
   const curWasps=enemies.filter(e=>e.type==='wasp').length;
   const toSpawn=Math.max(0,Math.min(2,4-curWasps));
   const reach=floodScreen(MAPS[G.map],P.x,P.y,cur.sx,cur.sy);
@@ -6896,7 +6891,7 @@ const LESSONS={
   master:{name:'師匠',pages:[
     {lines:['まずは戦い方を教えよう。','なあに、簡単じゃ。','自分から敵にぶつかればよいのじゃ。']},
     {lines:['黄色い印が敵の正面じゃ。','正面からぶつかると反撃が痛いぞい。','横や後ろからなら反撃されにくい。','ほれ、見ておれ。'],slime:true},
-    {lines:['こうして後ろに回り込んで……','そらっ！　背後からなら大ダメージじゃ！'],demo:true},
+    {lines:['こうして後ろに回り込んで……','そらっ！　背後からなら大ダメージじゃ！','十分強くなれば正面から','ぶつかってもへっちゃらじゃ。'],demo:true},
     {lines:['傷を負ったら、野外で立ち止まるのじゃ。','少しずつHPが回復するぞい。','ダンジョンでは回復せんからな。']},
     {lines:['ここのスライム4匹を倒せば24G。','東の村で「旅人の剣」が買えるぞい。','おさらいは、わしにぶつかるのじゃ。','では、幸運を祈るぞい！']},
   ]},
