@@ -16,12 +16,13 @@
   #frame{position:relative;overflow:hidden;user-select:none;outline:none}
   #frame:focus{box-shadow:0 0 0 2px #ffd54a}
   #overlay{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px;overflow:auto}
-  #msgPop{position:absolute;top:8px;left:50%;transform:translate(-50%,-6px);width:min(calc(100% - 16px),640px);background:rgba(9,13,26,.92);border:2px solid #d4a63c;box-shadow:0 4px 18px rgba(0,0,0,.85),inset 0 0 0 1px rgba(254,240,138,.25);border-radius:6px;padding:7px 12px;font-size:12px;line-height:1.5;pointer-events:none;opacity:0;transition:opacity .16s ease,transform .16s ease,top .16s ease;z-index:3}
-  #msgPop.at-bottom{top:auto;bottom:8px;transform:translate(-50%,6px)}
-  #msgPop.show{opacity:1;transform:translate(-50%,0)}
-  #msgPop.below-boss:not(.at-bottom){top:44px}
-  #msgPop .pop-line{padding-left:8px;border-left:3px solid var(--c,#ffe066);text-shadow:0 1px 2px #000}
-  #msgPop .pop-line+.pop-line{margin-top:4px}
+  #msgPop{display:none;position:absolute;top:6px;left:50%;transform:translateX(-50%);width:min(calc(100% - 14px),640px);background:rgba(9,13,26,.94);border:2px solid #d4a63c;box-shadow:0 3px 10px #0008,inset 0 0 0 1px #feF08a40;border-radius:6px;padding:6px 9px;font-size:12px;line-height:1.45;overflow-wrap:anywhere;pointer-events:none;z-index:3}
+  #msgPop.show{display:block}
+  #msgPop.at-bottom{top:auto;bottom:6px}
+  #msgPop.below-boss{top:calc(12.5% + 3px)}
+  #msgPop .pop-line{padding-left:7px;border-left:3px solid var(--c,#ffe066);text-shadow:0 1px 2px #000}
+  #msgPop .pop-line+.pop-line{margin-top:3px}
+  #msgPop.compact{padding:3px 6px;font-size:11px;line-height:1.25}
   .hud{padding:8px;font-size:12px;display:grid;gap:8px}
   @media(min-width:640px){.hud{grid-template-columns:1fr auto}}
   .hud-left{display:flex;flex-direction:column;gap:4px;min-width:0}
@@ -44,7 +45,6 @@
   .mm.vlg{border-color:#4ade80}
   .mm.c{background:#ffd54a;border-color:#fff}
   .mm.d{border-color:#ff5252;box-shadow:0 0 4px #ff5252}
-  #msg{padding:8px;font-size:12px;line-height:20px;min-height:88px}
   .gbtn{background:#232634;border:1px solid #4c516b;color:#eef0f8;border-radius:6px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;font:inherit}
   .gbtn:where(:hover:not(:disabled)){background:#2e3245}
   .gbtn:where(:not([data-dir]):active:not(:disabled)){background:#3f455e}
@@ -93,7 +93,6 @@
   .best-note{color:#cbd5e1;font-size:10px;margin-top:2px;line-height:1.35}
   @media(min-width:640px){
     #msgPop{font-size:13px;padding:8px 14px}
-    #msgPop.below-boss:not(.at-bottom){top:52px}
     #overlay.title-mode{padding:16px 20px 18px}
     .tbtn{padding:8px 26px;font-size:14px}
     .title-foot{font-size:11px}
@@ -123,9 +122,7 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
 .tbtn small{display:block;font-size:10px;color:#c5ddfc;letter-spacing:0}
 .tbtn small img{vertical-align:middle;image-rendering:pixelated}
 
-#msg:empty,.chip:not(.on){display:none}
-#msg{min-height:0;background:#0f1322}
-#msg div:not(:last-child){display:none}
+.chip:not(.on){display:none}
 .hud-right{justify-content:space-between}
 .hud{padding:10px;background:#101421}
 .progress-val{color:#ffe795}
@@ -147,7 +144,7 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
   -webkit-user-select:text;
   user-select:text;
 }
-.wrap:has(.title-mode) :is(.hud,.controls,#msg),.finale :is(.hud,.controls,#msg,.help){display:none}
+.wrap:has(.title-mode) :is(.hud,.controls),.finale :is(.hud,.controls,.help){display:none}
 .wrap:has(.title-mode){padding-top:clamp(10px,12svh,110px)}
 
 /* どちらの結末も、人物の足元より下にメッセージ枠を重ねる。 */
@@ -186,7 +183,6 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
 .help summary{padding:6px}
 @media(max-width:639px){
   .kbd{display:none}
-  #msg{font-size:11px;line-height:15px}
   .title-menu .tbtn{padding:5px 9px;font-size:12px}
   .ov-btn{padding:8px}
   .wrap{gap:6px}
@@ -217,14 +213,6 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
   .wrap{padding:4px;gap:4px}
 }
 
-/* 道具の確認中も移動パッドと決定ボタンの位置を固定する。 */
-#toolAsk:not([hidden]){
-  position:absolute;z-index:4;inset:0;display:flex;align-items:center;justify-content:center;
-  flex-direction:column;gap:7px;color:#fff4d6;text-align:center;background:#090e20dd;
-  font:13px/1.5 system-ui;padding:8px
-}
-#toolAsk strong{font-size:clamp(14px,3.8vw,20px);color:#ffde82}
-#toolAsk small{color:#a5d8fd}
 .bagItem,.bagFoot{display:flex;align-items:center;gap:6px}
 #allies{font-size:11px;color:#a6f3ff}
 #buff{color:#86e8ff}
@@ -328,8 +316,6 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
 .actions img{height:calc(var(--size) * .22);width:auto}
 .actions .gbtn:hover:not(:disabled){background-color:var(--dim);filter:brightness(1.07)}
 .actions .gbtn:active:not(:disabled){transform:translateY(2px);filter:brightness(.86);box-shadow:none}
-#bUse.armed{background:#fff3b5;box-shadow:0 0 0 2px #ffb550,0 0 16px #f7a01280}
-#bUse.armed #usePrefix{display:none}
 
 .menuBar{grid-column:1/-1;display:grid;justify-content:center;padding-top:12px;border-top:1px solid #303b54}
 #bMenu{width:140px;height:44px;border-radius:24px;background:#1b2234;border-color:#475574;color:#ced6e7;font-size:14px}
@@ -379,7 +365,7 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
   .menuBar{grid-area:2/1;align-self:end;padding:0;border:0}
   .menuBar #bMenu{width:118px;font-size:13px}
   #gameMenu:not([hidden]){position:fixed;inset:0;width:min(54vw,360px)}
-  #msg,.help{grid-column:1/-1}
+  .help{grid-column:1/-1}
   .kbd{display:none}
 }
 
@@ -390,10 +376,6 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
   <div id="frame" tabindex="0" class="panel">
     <canvas id="cv" width="320" height="192"></canvas>
     <div id="msgPop" class="pix" aria-live="polite"></div>
-    <div id="toolAsk" role="alert" hidden>
-      <strong id="askTitle"></strong><span id="askDetail"></span>
-      <small>同じボタンで決定　ほかの操作で取消</small>
-    </div>
     <div id="overlay" class="pix"></div>
   </div>
 
@@ -462,19 +444,18 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
     </div>
   </div>
 
-  <div id="msg" class="panel pix"></div>
   <details class="help">
     <summary>遊び方</summary>
     <ul>
       <li>矢印キー・WASD・画面の円形パッドで移動。指を滑らせると方向転換、中央で停止。敵に体当たりして攻撃。背後を狙うと大ダメージ。</li>
-      <li>主人公の頭上は左が魔法（青線）、右が道具（金線）。右手のボタンは上段が魔法、下段が道具。左で切り替え、右で使います。「メニュー」を開くと戦闘が止まります。</li>
-      <li>道具切替（Z・Space）で持っている道具を順送り。持ち物（J）からも選べます。「道具を使う」（X）で使用。HP用の薬は即使用、ほかはもう一度押して決定。別のボタンで取り消せます。</li>
-      <li>薬はHPを1/3回復し、HPが0のときも自動使用。魔法の薬はMPを全回復。各3個まで。バリアの石と風の笛は宝箱で見つけると村の店に並びます。</li>
+      <li>切替後の2.5秒間、主人公の頭上に魔法（左・青線）と道具（右・金線）が出ます。右手のボタンは上段が魔法、下段が道具。左で切り替え、右で使います。「メニュー」を開くと戦闘が止まります。</li>
+      <li>道具切替（Z・Space）で持っている道具を順送り。持ち物（J）からも選べます。「道具を使う」（X）を1回押すとすぐに使えます。</li>
+      <li>薬はHPを1/3回復し、HPが0のときも自動使用。魔法の薬はMPを全回復。爆弾は前方に投げて周囲の敵を攻撃。各3個まで。爆弾、バリアの石、風の笛は宝箱で見つけると村の店に並びます。</li>
       <li>光の剣から光の精霊を召喚できます。精霊は呼んだ順に、剣士が通った道を追います。折り返すと重なり、止まるとその位置で待ちます。</li>
       <li>火と氷の召喚石は宝箱に各1個。精霊は魔法が届く敵のうち、残りHPが最も多い敵を狙います。FIREは4、ICEは5、エネルギー弾は4MP。クラーケンを倒して精霊の冠を取ると精霊の消費MPが0になります。</li>
       <li>召喚中に同じ道具を選び「戻す」とHPを保って石や剣に戻ります。精霊の最大HPは主人公の最大HPの50％。火の精霊は火球を無効化します。宿や城の聖なる泉、ボス撃破で休眠中の精霊も全回復します。</li>
       <li>トルネードは主人公の周りを旋回し、渦に触れた敵の飛び道具を吹き飛ばします。</li>
-      <li>「魔法切替」（V）で選んだ魔法を「魔法を撃つ」（C）で発動。LV9で覚えるBOMB（MP6）は前方2マス、幅3マスの敵に強力な爆発でダメージを与えます。ライトニングはLV16で覚え、壁や岩を貫通します。バルキリーはLV20以上で、灯台のセイレーンを倒した後の宝箱にある戦乙女の書が必要です。</li>
+      <li>「魔法切替」（V）で選んだ魔法を「魔法を撃つ」（C）で発動。ライトニングはLV16で覚え、壁や岩を貫通します。バルキリーはLV20以上で、灯台のセイレーンを倒した後の宝箱にある戦乙女の書が必要です。</li>
       <li>「ヒント」（H）で隠し宝や偽物を見分けられます。</li>
       <li>レベルアップではHP・MPは回復しません。野外で立ち止まるとHPが自然回復します。村の長老に触れるとヒントが聞けます。</li>
       <li>H でヒント、B で図鑑、M で音、K でセーブ、L でロード。宿と城の泉でも自動保存。</li>
@@ -544,13 +525,11 @@ const SHOP_ITEMS=[
   {id:'iron_shield',   price:120, once:1, d:'防御力+3 (序盤〜中盤の心強い盾)'},
   {id:'steel_sword',   price:340, once:1, d:'攻撃力+8 (村限定の名剣!)'},
   {id:'warrior_stone', price:420, once:1, d:'剣の攻撃速度が大幅アップ!'},
-  {id:'key',           price:150, once:0, max:3, d:'施錠宝箱を開ける鍵 (墓地などで使用)'},
 ];
 
 const SPELLS=[
   {id:'fire',n:'FIRE',lv:3,mp:4,col:'#fb923c',d:'前方へ火球。枯れ木を燃やす'},
   {id:'ice',n:'ICE',lv:6,mp:5,col:'#7dd3fc',d:'氷の弾で敵を凍結'},
-  {id:'bomb',n:'BOMB',lv:9,mp:6,col:'#ffbc48',d:'前方2マス、幅3マスを瞬時に爆破。基礎威力はFIREの2倍'},
   {id:'turn',n:'TURN',lv:12,mp:4,col:'#67e8f9',d:'周囲の敵をひるませる'},
   {id:'lightning',n:'LIGHTNING',lv:16,mp:6,col:'#fef08a',d:'岩や木、壁を貫いて直線上の敵すべてに雷を落とす'},
   {id:'valkyrie',n:'VALKYRIE',lv:20,mp:5,req:'tome_flash',col:'#b3f4ff',d:'残りHPが一番多い敵を追い、最初に触れた敵を剣で斬る'},
@@ -999,6 +978,7 @@ function drawTile(g,m,x,y,dx,dy,frame,overrideType){
 // ================= 5x6 野外マップ・水抜き地形変化・4部屋魔竜の城 (Phase 4) =================
 const CHESTS=[
   // 道具は寄り道で発見すると、村の店で補充できる。
+  {id:'bomb',map:'world',x:36,y:32,item:'bomb',base:T.GRASS},
   {id:'flameStone',map:'world',x:18,y:24,item:'flameStone',base:T.GRASS},
   {id:'barrier',map:'world',x:17,y:54,item:'barrier',base:T.SAND},
   {id:'frostStone',map:'world',x:68,y:63,item:'frostStone',base:T.GRASS},
@@ -1483,6 +1463,10 @@ const lerp=(a,b,t)=>a+(b-a)*t;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 const hasAllGems=()=>Boolean(G.items.gem_blue&&G.items.gem_yellow&&G.items.gem_red);
+
+// 選び直すたびに延長する。表示期限はプレイ時間基準で、セーブには含めない。
+let loadoutUntil=0;
+function showLoadout(){loadoutUntil=G.time+2500}
 
 const SAVE_VERSION=6;
 function newState(){
@@ -2254,7 +2238,6 @@ function setupAdventure(){
   IMG.angels=ANGEL_ART.map(([rows,pal])=>makeSprite(rows,pal));
   $('backTitle').onclick=showTitle;
   $('replay').onclick=()=>{endT=0;$('endMenu').hidden=true};
-  document.querySelector('.controls').after($('msg'));
 }
 
 </script>
@@ -2911,7 +2894,7 @@ function finishRushRoom(e){
   if(e.type==='wizard')G.flags.drained=1;
   if(e.type==='cyclops')G.flags.cyclopsDead=1;
   retrySave=null;
-  zones=[];
+  bombs=[];zones=[];
   G.rushBest=Math.max(G.rushBest,G.rush);
   // 再挑戦でも通常戦の報酬・弱敵補正を使わず、部屋ごとに満額を付与。
   gainExp(room.exp,MAXLV);
@@ -2952,6 +2935,7 @@ const TOOLS={
   flameStone:{n:'火の精霊',element:'fire',get d(){return spiritDescription(this.element)}},
   frostStone:{n:'氷の精霊',element:'ice',get d(){return spiritDescription(this.element)}},
   lightSpirit:{n:'光の精霊',element:'light',gear:'light_sword',get d(){return spiritDescription(this.element)}},
+  bomb:{n:'爆弾',d:'前方に投げて半径約2マスの敵を攻撃',price:85},
   barrier:{n:'バリアの石',d:'30秒間、防御力が10上がる',price:170},
   flute:{n:'風の笛',d:'敵の弾を吹き消し、3秒間は新たな弾も防ぐ',price:130},
 };
@@ -2972,16 +2956,17 @@ const availableTools=id=>ownedTools(id)-(G.spentStones[id]||0);
 const inStock=id=>!TOOLS[id]||TOOLS[id].always||(TOOLS[id].price&&G.stock[id]);
 function giveTool(id,fromChest=false){
   if(TOOLS[id].gear||ownedTools(id)>=toolLimit(id))return false;
-  if(!availableTools(G.selectedTool))G.selectedTool=id;
+  if(!availableTools(G.selectedTool))selectTool(id);
   G.bag[id]=toolCount(id)+1;
   if(fromChest&&!TOOLS[id].element)G.stock[id]=true;
   return true;
 }
+function selectTool(id){G.selectedTool=id;showLoadout()}
 function cycleTool(){
   const start=toolIds.indexOf(G.selectedTool);
   for(let i=1;i<=toolIds.length;i++){
     const id=toolIds[(start+i)%toolIds.length];
-    if(availableTools(id)){G.selectedTool=id;sfx('mode');return}
+    if(availableTools(id)){selectTool(id);sfx('mode');return}
   }
   if(spiritIds.some(id=>G.spentStones[id]))msg('休眠中の精霊は宿・聖なる泉・ボス撃破で回復します。');
   else msg('道具がありません。宝箱や村の店で手に入ります。');
@@ -3000,19 +2985,6 @@ function drinkMedicine(auto){
   msg((auto?'薬を自動使用　':'薬　')+'HP +'+(G.hp-before),'#98ffd4');
 }
 
-// 確認中は時間を止める。次の入力は決定・取消だけに使う。
-let pendingTool=null;
-function useButtonText(){
-  if(state==='confirm')return '決定';
-  return activeSpirit(G.selectedTool)?'戻す':'使う';
-}
-function cancelTool(){
-  pendingTool=null;
-  if(state==='confirm')state='play';
-  $('toolAsk').hidden=true;
-  $('bUse').classList.remove('armed');
-  setTxt('useText',G?useButtonText():'使う');
-}
 function unusable(id){
   if(!ownedTools(id))return 'その道具は持っていません。';
   if(!availableTools(id))return 'この精霊は休眠中です。宿・聖なる泉・ボス撃破で回復します。';
@@ -3022,23 +2994,11 @@ function unusable(id){
   if(id==='flute'&&G.windMs>0)return 'まだ風が吹いています。';
 }
 function useTool(){
-  if(state!=='play'&&state!=='confirm')return;
+  if(state!=='play')return;
   const id=G.selectedTool,tool=TOOLS[id],blocked=unusable(id);
-  if(blocked){cancelTool();msg(blocked);return}
+  if(blocked){msg(blocked);return}
   if(id==='medicine'){drinkMedicine(false);return}
   const spirit=activeSpirit(id);
-  if(pendingTool!==id){
-    clearMsgPop();clearDirections();
-    state='confirm';pendingTool=id;
-    $('toolAsk').hidden=false;
-    $('askTitle').textContent=spirit?tool.n+'を'+spiritHome(spirit.kind)+'に戻しますか？':
-      tool.element?spiritHome(tool.element)+'から'+tool.n+'を召喚しますか？':'「'+tool.n+'」を本当に使いますか？';
-    $('askDetail').textContent=spirit?'HP '+spirit.hp+'/'+spirit.max+' のまま戻ります。':tool.d;
-    $('bUse').classList.add('armed');
-    setTxt('useText','決定');
-    return;
-  }
-  cancelTool();
   if(spirit){recallSpirit(spirit);sfx('item');return}
   if(tool.element)summonSpirit(id);
   if(!tool.gear)spendTool(id);
@@ -3048,10 +3008,40 @@ function useTool(){
   if(id==='flute'){
     G.windMs=3000;clearHostileShots();sfx('turn');
   }
+  if(id==='bomb')throwBomb();
 }
 function clearHostileShots(){
   for(const p of projs)if(p.team==='enemy')puff(p.x,p.y,'#bdfff2');
   projs=projs.filter(p=>p.team!=='enemy');
+}
+
+const BOMB_FLIGHT_MS=460;
+let bombs=[];
+function throwBomb(){
+  const [dx,dy]=DIRV[P.dir],[px,py]=playerPix();
+  let x=P.x,y=P.y;
+  for(let i=0;i<4;i++){
+    if(!inCurrentScreen(x+dx,y+dy)||isSolidBlock(getT(MAPS[G.map],x+dx,y+dy)))break;
+    x+=dx;y+=dy;
+    if(enemyAt(x,y)||madHeadAtTile(x,y))break;
+  }
+  bombs.push({sx:px+8,sy:py+8,x:x*TS+8,y:y*TS+8,time:0});
+  P.atkAnim=120;
+}
+function explode(b){
+  const damage=36+grade()*3;
+  fx.push({k:'blast',x:b.x,y:b.y,life:360,max:360});
+  shake=160;sfx('rumble');
+  for(const e of enemies.slice()){
+    if(e.burrowed||e.hp<=0)continue;
+    if(e.heads){
+      for(const h of e.heads)if(h.hp>0&&Math.hypot(h.hx-b.x,h.hy-b.y)<=42)
+        damageMadHead(e,h,damage,'#ffbc48');
+      continue;
+    }
+    const cx=(lerp(e.fx,e.x,e.t)+e.size/2)*TS,cy=(lerp(e.fy,e.y,e.t)+e.size/2)*TS;
+    if(Math.hypot(cx-b.x,cy-b.y)<=34+e.size*6)damageEnemy(e,damage,'#ffbc48',false,false,'bomb');
+  }
 }
 
 function updateTools(dt){
@@ -3061,6 +3051,12 @@ function updateTools(dt){
     updateSpirit(s,dt);
     if(state!=='play')return;
   }
+  for(const b of bombs){
+    b.time+=dt;
+    if(b.time>=BOMB_FLIGHT_MS)explode(b);
+    if(state!=='play'||!bombs.length)break;
+  }
+  bombs=bombs.filter(b=>b.time<BOMB_FLIGHT_MS);
 }
 
 </script>
@@ -3111,7 +3107,7 @@ function restSpirits(){
   for(const s of G.spirits)s.hp=s.max;
   G.storedSpirits={};
   G.spentStones={};
-  if(!availableTools(G.selectedTool))G.selectedTool=toolIds.find(availableTools)||G.selectedTool;
+  if(!availableTools(G.selectedTool))selectTool(toolIds.find(availableTools)||G.selectedTool);
   return healed;
 }
 
@@ -3237,7 +3233,11 @@ const spiritArt={
 };
 
 // 12ドットの道具アイコンを店、持ち物、選択欄で共用する。
-const toolArt={},toolIcons={};
+const toolArt={bomb:makeSprite([
+    '.........y..','.......oywy.','.....oo..y..','...wwww.....',
+    '..wbbbsw....','.wwaabbsw...','.wabbbsso...','.wbbbssoo...',
+    '.wbsssooo...','..wsoooo....','...wwww.....','............'
+  ],{w:'#e3edff',a:'#fff',b:'#7e93bd',s:'#364b7d',o:'#171830',y:'#ffac35'})},toolIcons={};
 {
   const vial=['....gggg....','....byyb....','....w..w....','...ww..ww...','..wll...lw..','.wllaaaaddw.','.wlaaaaaadw.','.wlaaaaaddw.','.wlaaaadddw.','..wddddddw..','...wwwwww...','............'];
   const stone=['.....gg.....','....gwwg....','...gwlldg...','..gwllladg..','.gwllaaaddg.','.gwallladdg.','.glaaaaaddg.','..glaaaddg..','...gaaddg...','....gddg....','.....gg.....','............'];
@@ -3247,10 +3247,10 @@ const toolArt={},toolIcons={};
     lightSpirit:['#fff7c0','#a58941','#b2e2ff'],
     barrier:['#30d78b','#126e63','#b3ffbb'],flute:['#c47b1f','#633431','#fff3ae']};
   for(const id of toolIds){
-    const spirit=spiritArt[TOOLS[id].element];
-    if(spirit){
-      toolArt[id]=spirit;
-      toolIcons[id]=spirit.toDataURL();
+    const art=toolArt[id]||spiritArt[TOOLS[id].element];
+    if(art){
+      toolArt[id]=art;
+      toolIcons[id]=art.toDataURL();
       continue;
     }
     const [a,d,l]=colors[id];
@@ -3319,6 +3319,20 @@ function drawTools(ox,oy){
       }
     }
   }
+  ctx.globalAlpha=1;
+  for(const b of bombs){
+    const t=b.time/BOMB_FLIGHT_MS,x=lerp(b.sx,b.x,t)-px,y=lerp(b.sy,b.y,t)-py;
+    millPixel(x-4,y+3,8,2,'#12111b99');
+    ctx.drawImage(toolArt.bomb,Math.round(x-6),Math.round(y-7-72*t*(1-t)));
+  }
+  for(const f of fx)if(f.k==='blast'){
+    const t=1-f.life/f.max,x=f.x-px,y=f.y-py;
+    millGlow(x,y,48,'#ff7d22c0');ctx.globalAlpha=1-t;
+    for(let i=0;i<22;i++){
+      const a=i*2.4,r=(25+i%4*5)*Math.sqrt(t),w=Math.ceil(13-9*t);
+      millPixel(x+Math.cos(a)*r-w/2,y+Math.sin(a)*r-w/2,w,w,['#ff5319','#ffdd42','#fffad5'][i%3]);
+    }
+  }
   ctx.restore();
 }
 
@@ -3382,11 +3396,6 @@ const spellArt={
     '.wccwwwccbb.','.wbcwcbbcwb.','..wbcwbcwb..','..wbcwbbwb..',
     '...wbwbwb...','....wcbw....','.....ww.....','............'
   ],{w:'#f0ffff',c:'#51e3ff',b:'#3885ff'}),
-  bomb:makeSprite([
-    '.........y..','.......oywy.','.....oo..y..','...wwww.....',
-    '..wbbbsw....','.wwaabbsw...','.wabbbsso...','.wbbbssoo...',
-    '.wbsssooo...','..wsoooo....','...wwww.....','............'
-  ],{w:'#e3edff',a:'#fff',b:'#7e93bd',s:'#364b7d',o:'#171830',y:'#ffac35'}),
   turn:makeSprite([
     '............','...ccccc..w.','..cwwwwccww.','.cw.....cww.',
     '.cw....wwww.','.c..........','..........c.','.wwww....wc.',
@@ -3642,16 +3651,16 @@ function readSlot(raw){
     if(g.ver===1)migrateFirstSave(g,p);
     else if(g.ver===2)migrateSplitLevels(g);
     // 旧版で選択した道具の廃止後も、魔法の選択や他の所持品を保ったまま再開する。
-    if(['teleport','beam','bomb'].includes(g.selectedTool)){
+    if(['teleport','beam'].includes(g.selectedTool)){
       g.selectedTool=g.items.light_sword?'lightSpirit':
         toolIds.find(id=>g.bag[id]>0&&!g.spentStones?.[id])||'medicine';
     }
-    for(const id of ['teleport','bomb']){
-      delete g.bag[id];
-      delete g.stock[id];
-      delete g.flags.chests[id];
-      delete g.flags.revealed?.[id];
-    }
+    delete g.bag.teleport;
+    delete g.stock.teleport;
+    delete g.flags.chests.teleport;
+    delete g.flags.revealed?.teleport;
+    // 投げる爆弾の在庫・入荷状態はそのまま復元。旧魔法の選択だけを解除する。
+    if(g.spell==='bomb')g.spell='fire';
     if(g.exp>=needExp(g.lv))return null;
     if(!Object.hasOwn(SPAWN,roomAt(g.map,p.x,p.y))||!g.bag||!g.stock||
        !Array.isArray(g.spirits)||!Object.hasOwn(TOOLS,g.selectedTool))return null;
@@ -3723,15 +3732,14 @@ function readSlot(raw){
   }catch{return null}
 }
 function resumeGame(saved,pos){
-  G=saved;syncSpiritHealth();cancelTool();
+  G=saved;syncSpiritHealth();showLoadout();
   resetPlayer(pos.x,pos.y,pos.dir);
   buildMaps();
   // 以前の孤島の角にあった草地は、現在は砂浜を囲む海の中。
   if(roomAt(G.map,P.x,P.y)==='world:4,1'&&getT(MAPS.world,P.x,P.y)===T.WATER){
     resetPlayer(83,17,'right');
   }
-  clearDirections();msgs=[];
-  $('msg').textContent='';
+  clearDirections();
   clearMsgPop();
   searchTimer=flashFx=shake=regenAcc=mpAcc=0;
   state='play';
@@ -3768,13 +3776,18 @@ function buildMaps(){
   applyFlags();
 }
 
+// 同じ鍵を洞窟と山道のどちらからでも入手できる。余分な鍵の宝箱は出さない。
+function needsMagicKey(){
+  return G.keys<CHESTS.filter(c=>c.locked&&!G.flags.chests[c.id]).length;
+}
+
 function applyFlags(){
   // 水抜き地形変化 (中央の湖・東の川・南の入り江を湖底へ)
   applyWorldDrain(MAPS.world,Boolean(G.flags.drained));
   for(const c of CHESTS){
     const m=MAPS[c.map];if(!m)continue;
     const duplicateSword=c.item==='sword'&&(G.items.sword||G.items.steel_sword||G.items.light_sword);
-    if(G.flags.chests[c.id]||duplicateSword)setT(m,c.x,c.y,c.base);
+    if(G.flags.chests[c.id]||duplicateSword||(c.item==='key'&&!needsMagicKey()))setT(m,c.x,c.y,c.base);
     else if(c.spawnFlag&&!G.flags[c.spawnFlag]){
       if(!(c.spawnFlag==='drained'&&!G.flags.drained))setT(m,c.x,c.y,c.base);
     }
@@ -3835,7 +3848,7 @@ function enterScreen(){
   enemies=[];projs=[];pickups=[];fx=[];fade=1;
   const m=MAPS[G.map];
 
-  retrySave=null;inkMs=0;
+  retrySave=null;bombs=[];inkMs=0;
   P.trail=[];
   positionSpirits();
   for(const s of G.spirits)s.strikeAngle=null;
@@ -3929,13 +3942,9 @@ function gainExp(base,elv){
     msg(`レベルアップ! LV${G.lv} になった!`,'#ffe066');sfx('level');
     for(const sp of SPELLS){
       if(sp.lv===G.lv&&(!sp.req||G.items[sp.req])){
-        G.spell=sp.id;
+        G.spell=sp.id;showLoadout();
         if(sp.id==='valkyrie'){
           msg('バルキリー習得！ '+sp.d,sp.col);
-          continue;
-        }
-        if(sp.id==='bomb'){
-          msg('BOMB 習得！ '+sp.d,sp.col);
           continue;
         }
         if(sp.id==='poison'||sp.id==='tornado'){
@@ -4201,14 +4210,15 @@ function openChest(x,y){
   const c=CHESTS.find(c=>c.map===G.map&&c.x===x&&c.y===y);
   if(!c||G.flags.chests[c.id])return;
   if(c.spawnFlag&&!G.flags[c.spawnFlag])return;
-  if((TOOLS[c.item]&&ownedTools(c.item)>=toolLimit(c.item))||(c.item==='key'&&G.keys>=3)){
+  if(c.item==='key'&&!needsMagicKey())return;
+  if(TOOLS[c.item]&&ownedTools(c.item)>=toolLimit(c.item)){
     if(c.hidden){G.flags.revealed[c.id]=1;setT(MAPS[c.map],c.x,c.y,T.CHEST)}
     P.atkCd=380;sfx('tink');msg(ITEMS[c.item].n+'は'+toolLimit(c.item)+'個まで。宝箱に残しました。','#fde047');return;
   }
   if(c.locked){
     if(G.keys<=0){
       P.atkCd=380;sfx('tink');
-      msg('施錠された宝箱だ! 「魔法の鍵」が必要だ (ウィスプの洞窟や山道・村の店にある)','#9ad0ff');
+      msg('施錠された宝箱だ! 「魔法の鍵」が必要だ (ウィスプの洞窟か山道の宝箱にある)','#9ad0ff');
       return;
     }
     G.keys--;sfx('unlock');
@@ -4218,7 +4228,7 @@ function openChest(x,y){
   if(TOOLS[c.item])giveTool(c.item,true);
   else if(c.item==='key')G.keys=Math.min(3,G.keys+1);
   else G.items[c.item]=1;
-  if(c.item==='lamp'||c.item==='light_sword')applyFlags();
+  if(c.item==='lamp'||c.item==='light_sword'||c.item==='key'||c.locked)applyFlags();
   if(c.item==='ruby')G.hp+=25;
   if(c.item==='dragon_ring')G.hp+=35;
   if(c.item==='ruby'||c.item==='dragon_ring')syncSpiritHealth();
@@ -4226,7 +4236,7 @@ function openChest(x,y){
   if(c.item==='tome_flash'){
     const spell=SPELLS.find(sp=>sp.req===c.item);
     if(G.lv>=spell.lv){
-      G.spell=spell.id;
+      G.spell=spell.id;showLoadout();
       msg('戦乙女の書！ バルキリー習得。'+spell.d,spell.col);
     }else msg('戦乙女の書！ LV'+spell.lv+'でバルキリーを習得。',spell.col);
   }
@@ -4235,8 +4245,8 @@ function openChest(x,y){
   sfx(isGem?'gem':'item');
   if(c.item==='tome_flash')return;
   if(c.item==='light_sword'){
-    G.selectedTool='lightSpirit';
-    msg('光の剣！ 「使う」→「決定」で光の精霊を召喚できます。','#ffe066');
+    selectTool('lightSpirit');
+    msg('光の剣！ 「道具を使う」で光の精霊を召喚できます。','#ffe066');
     return;
   }
   if(c.item==='hero_crown'){
@@ -4348,9 +4358,9 @@ function hurt(d,src,attacker){
   }
   if(d<=0){floatText(px+8,py,'GUARD','#9ad0ff');sfx('tink');P.inv=200;return}
   if(src==='ink'&&!inkMs){
-    inkMs=1350;
+    // 視界だけを覆う。戦闘は続き、暗転中の再被弾では延長しない。
+    inkMs=4000;
     clearMsgPop();
-    msg(INK_MESSAGE,'#b6b3ff');
   }
   if(attacker)for(const s of G.spirits)retaliation.set(s,attacker);
   G.hp-=d;P.inv=260;P.lastHurt=now;shake=140;floatText(px+8,py,d,'#ff6b6b');sfx('hurt');
@@ -4365,7 +4375,7 @@ function applyBossModifiers(e,dmg,isRanged,kind){
   if(e.type==='dragon'){
     if(!hasAllGems())return{dmg:Math.max(1,Math.round(dmg*0.1)),tag:'BARRIER'};
     if(isRanged)dmg=Math.max(1,Math.round(dmg*0.55));
-    else if(kind==='lightning'||kind==='fire'||kind==='ice'||kind==='bomb')dmg=Math.max(2,Math.round(dmg*0.65));
+    else if(kind==='lightning'||kind==='fire'||kind==='ice')dmg=Math.max(2,Math.round(dmg*0.65));
   }
   if(e.type==='wizard'){
     if(e.barrier>0)dmg=Math.max(1,Math.round(dmg*0.5));
@@ -4554,40 +4564,7 @@ function cycleSpell(){
   if(!u.length){msg('まだ魔法を覚えていない (LV3で「FIRE」を習得)','#bbb');return}
   const idx=u.findIndex(s=>s.id===G.spell);
   const nxt=u[(idx+1)%u.length];
-  G.spell=nxt.id;sfx('mode');
-}
-
-const firePower=()=>10+grade()*2;
-
-// BOMBの爆風は正面から左右に広がる。壁で止まった列の奥には届かない。
-function castBomb(px,py,dx,dy,col){
-  const ox=Math.round(px/TS),oy=Math.round(py/TS);
-  const clear=(x,y)=>inCurrentScreen(x,y)&&!isSolidBlock(getT(MAPS[G.map],x,y));
-  if(!clear(ox+dx,oy+dy)){sfx('tink');puff(px+8+dx*8,py+8+dy*8,col);return}
-  const tiles=[];
-  for(let side=-1;side<=1;side++){
-    for(let depth=1;depth<=2;depth++){
-      const x=ox+dx*depth-dy*side,y=oy+dy*depth+dx*side;
-      if(!clear(x,y))break;
-      tiles.push({x,y});
-      fx.push({k:'blast',x:x*TS+8,y:y*TS+8,life:300,max:300});
-    }
-  }
-  P.atkAnim=120;shake=100;sfx('rumble');
-  const power=2*firePower();
-  // 大型の敵に複数マスが重なっても一撃。ヒュドラは首ごとに判定する。
-  const hit=(tx,ty,size=1)=>tiles.some(({x,y})=>x>=tx&&x<tx+size&&y>=ty&&y<ty+size);
-  for(const e of enemies.slice()){
-    if(e.hp<=0||e.burrowed)continue;
-    const damage=Math.max(1,power-Math.round(e.d.def/2));
-    if(e.heads){
-      for(const h of e.heads)if(h.hp>0&&hit(Math.floor(h.hx/TS),Math.floor(h.hy/TS)))
-        damageMadHead(e,h,damage,col);
-    }else if(hit(Math.round(lerp(e.fx,e.x,e.t)),Math.round(lerp(e.fy,e.y,e.t)),e.size)){
-      damageEnemy(e,damage,col,true,false,'bomb');
-    }
-    if(state!=='play')return;
-  }
+  G.spell=nxt.id;showLoadout();sfx('mode');
 }
 
 function castSpell(){
@@ -4612,9 +4589,7 @@ function castSpell(){
     if(!hit)msg('TURN　効果なし','#bbb');
   }else if(sp.id==='fire'){
     sfx('fire');
-    projs.push({team:'player',kind:'fire',x:ppx+8,y:ppy+8,vx:dx*0.18,vy:dy*0.18,dmg:firePower(),armorPierce:0.5,col:'#fb923c',life:1800,r:4});
-  }else if(sp.id==='bomb'){
-    castBomb(ppx,ppy,dx,dy,sp.col);
+    projs.push({team:'player',kind:'fire',x:ppx+8,y:ppy+8,vx:dx*0.18,vy:dy*0.18,dmg:10+grade()*2,armorPierce:0.5,col:'#fb923c',life:1800,r:4});
   }else if(sp.id==='poison'||sp.id==='tornado'){
     createZone(sp.id,ppx+8,ppy+8,dx,dy);
   }else if(sp.id==='ice'){
@@ -5366,7 +5341,7 @@ function specialAI(e,dt){
   }
 }
 
-const INK_MESSAGE='墨を浴びて前が見えない！';
+const INK_MESSAGE="Blinded by ink!";
 function krakenInkRing(e){
   shoot(e,.104,e.d.atk,'#443171',Array.from({length:8},(_,i)=>i*Math.PI/4),'ink');
 }
@@ -5443,7 +5418,6 @@ function bindDirectionPad(){
   pad.addEventListener('pointerdown',e=>{
     if(e.button!==0)return;
     e.preventDefault();
-    if(state==='confirm'){cancelTool();return}
     if(state!=='play')return;
     initAudio();
     pad.setPointerCapture(e.pointerId);
@@ -5482,11 +5456,6 @@ function bindInput() {
     if(state==='title' && e.key==='Enter' && e.target instanceof Element && e.target.closest('button,a'))return;
     const d=KEYDIR[e.key];
     if(d||e.key===' '){e.preventDefault()}
-    if(state==='confirm'){
-      e.preventDefault();
-      if(!e.repeat){if(e.key.toLowerCase()==='x')useTool();else cancelTool()}
-      return;
-    }
     if(state==='menu'){if(e.key==='Escape')toggleGameMenu();return}
     if(state==='bag'){if(e.key==='Escape'||e.key.toLowerCase()==='j')closeBag();return}
     if(state==='shop'){if(e.key==='Escape')closeShop();return}
@@ -5526,15 +5495,9 @@ function bindInput() {
     const end=document.elementFromPoint(touch.clientX,touch.clientY);
     if(button&&button.contains(end))button.click();
   },{passive:false});
-  window.addEventListener('blur',()=>{clearDirections();if(state==='confirm')cancelTool()});
+  window.addEventListener('blur',clearDirections);
   window.addEventListener('pagehide',clearDirections);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)clearDirections()});
-  document.querySelector('.controls').addEventListener('click',e=>{
-    if(state==='confirm'&&!e.target.closest('#bUse')){
-      e.preventDefault();e.stopPropagation();cancelTool();
-    }
-  },true);
-  $('toolAsk').onclick=cancelTool;
   $('bMenu').onclick=toggleGameMenu;
   // 通常の各操作に入る直前にメニューの一時停止だけを解除する。
   $('gameMenu').addEventListener('click',e=>{
@@ -5565,90 +5528,65 @@ function hideOverlay(){ov.classList.remove('title-mode','ending-mode');ov.style.
 function showOverlay(html,isTitle=false){ov.classList.remove('ending-mode');ov.classList.toggle('title-mode',isTitle);ov.innerHTML=html;ov.style.display='flex'}
 const btnCls='gbtn ov-btn';
 
-let msgs = [];
-let popLines=[],popTimer=0,popLastAt=-9999,popPos='top';
-
-function pickPopPos(){
-  if(!P)return 'top';
-  const ly=lerp(P.fy,P.y,P.t)-cur.sy*SH;
-  const topSafe=enemies.some(e=>e.d.boss&&e.hp>0)?4.5:2.8;
-  if(ly<=topSafe)return 'bottom';
-  if(ly>=8.8)return 'top';
-  const look=P.dir==='up'?-3.0:P.dir==='down'?3.0:0;
-  return (ly+look)<5.5?'bottom':'top';
-}
-function heroOverlapsPop(pop){
-  if(!P||!pop)return false;
-  if(cv&&cv.getBoundingClientRect&&pop.getBoundingClientRect){
-    const cr=cv.getBoundingClientRect(),pr=pop.getBoundingClientRect();
-    if(cr.width>0&&cr.height>0&&pr.width>0&&pr.height>0){
-      const sx=cr.width/VW,sy=cr.height/VH;
-      const hx=cr.left+(lerp(P.fx,P.x,P.t)-cur.sx*SW)*TS*sx;
-      const hy=cr.top+(lerp(P.fy,P.y,P.t)-cur.sy*SH)*TS*sy;
-      return hx<pr.right&&hx+TS*sx>pr.left&&hy<pr.bottom&&hy+TS*sy>pr.top;
-    }
-  }
-  const ly=lerp(P.fy,P.y,P.t)-cur.sy*SH;
-  const hasBoss=enemies.some(e=>e.d.boss&&e.hp>0);
-  return popPos==='top'?ly<(hasBoss?4.2:2.6):ly>8.8;
+// フィールド内にだけ表示。主人公が上下を移動しても残り時間はリセットしない。
+let popLines=[],popTimer=0,popLastAt=-Infinity;
+function positionPopup(){
+  const pop=$('msgPop');
+  const y=lerp(P.fy,P.y,P.t)-cur.sy*SH;
+  const bottom=y+.5<SH/2;
+  pop.classList.toggle('at-bottom',bottom);
+  // ボスのゲージの下に収まらない長文では、主人公の見やすさを優先する。
+  const boss=!bottom&&enemies.some(e=>e.d.boss&&e.hp>0);
+  const below=boss&&pop.offsetHeight+6<(y*TS-24)*cv.clientHeight/VH;
+  pop.classList.toggle('below-boss',below);
 }
 function clearMsgPop(){
-  popLines=[];popTimer=0;popLastAt=-9999;popPos='top';
+  popLines=[];popTimer=0;popLastAt=-Infinity;
   const pop=$('msgPop');
-  if(pop){pop.classList.remove('show','below-boss','at-bottom');pop.innerHTML=''}
+  pop.className='pix';
+  pop.replaceChildren();
 }
 function msg(t,col='#e8e8e8'){
-  msgs.push({t,col});if(msgs.length>4)msgs.shift();
-  const el=$('msg');el.innerHTML='';
-  msgs.forEach((m,i)=>{const d=document.createElement('div');d.textContent=m.t;d.style.color=m.col;d.style.opacity=i===msgs.length-1?1:0.55;el.appendChild(d)});
+  if(state!=='play'||inkMs)return;
   const pop=$('msgPop');
-  if(pop&&state==='play'&&!inkMs){
-    const isAppend=now-popLastAt<350&&popLines.length<3;
-    if(isAppend)popLines.push({t,col});
-    else{
-      popLines=[{t,col}];
-      popPos=pickPopPos();
-    }
-    popLastAt=now;
-    const chars=popLines.reduce((s,m)=>s+m.t.length,0);
-    popTimer=clamp(400+chars*55,1200,4200);
-    pop.innerHTML='';
-    for(const m of popLines){
-      const d=document.createElement('div');
-      d.className='pop-line';d.textContent=m.t;d.style.color=m.col;
-      if(d.style.setProperty)d.style.setProperty('--c',m.col);
-      pop.appendChild(d);
-    }
-    const hasBoss=enemies.some(e=>e.d.boss&&e.hp>0);
-    pop.classList.toggle('at-bottom',popPos==='bottom');
-    pop.classList.toggle('below-boss',hasBoss&&popPos==='top');
-    pop.classList.add('show');
+  if(now-popLastAt>=350||popLines.length>=3)clearMsgPop();
+  const line=document.createElement('div');
+  line.className='pop-line';
+  line.textContent=t;
+  line.style.setProperty('--c',col);
+  pop.appendChild(line);
+  popLines.push(t);
+  popLastAt=now;
+  pop.classList.add('show');
+  // 連続通知が小さな画面の半分を占めないよう、余白を詰めてから古い行を外す。
+  const limit=cv.clientHeight*.39;
+  if(pop.offsetHeight>limit)pop.classList.add('compact');
+  while(popLines.length>1&&pop.offsetHeight>limit){
+    pop.firstChild.remove();
+    popLines.shift();
   }
+  const chars=popLines.reduce((n,line)=>n+line.length,0);
+  popTimer=clamp(400+chars*55,1200,4200);
+  positionPopup();
 }
-
-function updatePopup(dt) {
-  if (popTimer <= 0) return;
-  if (state !== 'play') {
-    clearMsgPop();
-    return;
-  }
-  popTimer -= dt;
-  const pop = $('msgPop');
-  if (pop && (popTimer <= 0 || heroOverlapsPop(pop))) {
-    popTimer = 0;
-    popLastAt = -9999;
-    pop.classList.remove('show');
-  }
+function updatePopup(dt){
+  if(popTimer<=0)return;
+  popTimer-=dt;
+  if(state!=='play'||inkMs||popTimer<=0)clearMsgPop();
+  else positionPopup();
 }
 
 // 武器・道具屋
 
+let purchaseNote='';
 function openShop(){
+  purchaseNote='';
   state='shop';clearDirections();clearMsgPop();
   renderShop();
 }
 function closeShop(){
   state='play';hideOverlay();
+  if(purchaseNote)msg(purchaseNote,'#ffe066');
 }
 function toolStatus(id){
   const active=activeSpirit(id),stored=G.storedSpirits[id];
@@ -5663,8 +5601,7 @@ function renderShop(){
   const rows=SHOP_ITEMS.filter(it=>inStock(it.id)).map(it=>{
     const meta=ITEMS[it.id];
     let owned=false,cntTxt='';
-    if(it.id==='key'){cntTxt=`所持:${G.keys}/${it.max}`;owned=G.keys>=it.max}
-    else if(TOOLS[it.id]){cntTxt='所持 '+toolStatus(it.id);owned=ownedTools(it.id)>=it.max}
+    if(TOOLS[it.id]){cntTxt='所持 '+toolStatus(it.id);owned=ownedTools(it.id)>=it.max}
     else{owned=Boolean(G.items[it.id]);cntTxt=owned?'購入済':''}
     const can=!owned&&G.gold>=it.price;
     return `<div class="shop-row">${TOOLS[it.id]?toolIcon(it.id):''}
@@ -5686,12 +5623,11 @@ function renderShop(){
 }
 function buyItem(id){
   const it=SHOP_ITEMS.find(x=>x.id===id);if(!it||!inStock(id)||G.gold<it.price)return;
-  if(id==='key'){if(G.keys>=it.max)return;G.keys++}
-  else if(TOOLS[id]){if(!giveTool(id))return}
+  if(TOOLS[id]){if(!giveTool(id))return}
   else{if(G.items[id])return;G.items[id]=1}
   G.gold-=it.price;sfx('buy');
   if(id==='sword'||id==='steel_sword')applyFlags();
-  msg(`「${ITEMS[id].n}」を ${it.price}G で購入した!`,'#ffe066');
+  purchaseNote=`「${ITEMS[id].n}」を ${it.price}G で購入した!`;
   renderShop();
 }
 
@@ -5765,7 +5701,7 @@ function hud(){
   const status=active?' 召喚中':stored?' HP'+stored.hp:G.spentStones[id]?' 休眠中':TOOLS[id].element?'':' ×'+held;
   setTxt('selectedTool',ownedTools(id)?TOOLS[id].n+status:'道具なし');
   setTxt('usePrefix',active?'精霊を':'道具を');
-  setTxt('useText',useButtonText());
+  setTxt('useText',active?'戻す':'使う');
   const barrier=G.barrierMs?'バリア '+Math.ceil(G.barrierMs/1000)+'秒':'';
   const wind=G.windMs?'風 '+Math.ceil(G.windMs/1000)+'秒':'';
   setTxt('buff',[barrier,wind].filter(Boolean).join(' '));
@@ -5845,7 +5781,7 @@ function openBag(){
     '<button class="gbtn ov-btn" id="closeBag">戻る</button></div></div>');
   $('closeBag').onclick=closeBag;
   ov.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{
-    G.selectedTool=b.dataset.tool;closeBag();sfx('mode');
+    selectTool(b.dataset.tool);closeBag();sfx('mode');
   });
 }
 
@@ -5965,7 +5901,7 @@ function render(){
 
   // 闇
   if(isDarkMap()){const[px,py]=playerPix();drawDark(px-ox*TS+8,py-oy*TS+8)}
-  if(state==='play')drawLoadout(ox,oy);
+  if(state==='play'&&G.time<loadoutUntil)drawLoadout(ox,oy);
   drawEffects(ox, oy);
   drawProjectiles(ox, oy);
   ctx.restore();
@@ -6214,19 +6150,8 @@ function drawEffects(ox, oy) {
   // エフェクト
   for(const f of fx){
     const k=f.life/f.max,x=f.x-ox*TS,y=f.y-oy*TS;
-    if(f.k==='drain')continue;
-    if(f.k==='blast'){
-      const r=9*Math.sqrt(1-k),w=Math.ceil(2+5*k);
-      ctx.save();
-      ctx.globalAlpha=k;
-      millGlow(x,y,15,'#ff8523de');
-      for(let i=0;i<8;i++){
-        const a=i*Math.PI/4+1-k;
-        millPixel(x+Math.cos(a)*r-w/2,y+Math.sin(a)*r-w/2,w,w,i%2?'#ff6626':'#ffd447');
-      }
-      millPixel(x-w,y-w,2*w,2*w,'#fff8cf');
-      ctx.restore();
-    }else if(f.k==='blessing'){
+    if(f.k==='drain'||f.k==='blast')continue;
+    if(f.k==='blessing'){
       const [px,py]=playerPix();
       drawBlessing(Math.round(px-ox*TS)+8,Math.round(py-oy*TS)+8,1-k);
     }else if(f.k==='deflect'){
@@ -6630,7 +6555,7 @@ const TITLE_LOGO_SVG=`
 function showTitle(){
   G=P=null;state='title';clearDirections();clearMsgPop();
   document.body.classList.remove('finale');
-  $('msg').textContent='';$('endMenu').hidden=true;
+  $('endMenu').hidden=true;
   const slot=readSlot(getSave());
   let desc='';
   if(slot){
