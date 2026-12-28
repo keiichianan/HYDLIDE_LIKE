@@ -351,11 +351,11 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
   .meta-row{gap:4px}
 }
 @media(orientation:landscape) and (max-height:540px) and (min-width:568px){
-  body:not(.finale) .wrap:not(:has(.title-mode)){
+  body:not(.finale,.learning) .wrap:not(:has(.title-mode)){
     display:grid;grid-template-columns:1fr min(49vw,calc(165svh - 249px)) 1.18fr;
     grid-template-rows:auto auto 1fr;gap:5px;max-width:960px;padding:5px
   }
-  .wrap:not(:has(.title-mode)) #frame{grid-area:1/2}
+  body:not(.learning) .wrap:not(:has(.title-mode)) #frame{grid-area:1/2}
   .hud{grid-area:2/2}
   .controls{display:contents;--size:min(23vw,156px)}
   .dpad{grid-area:1/1/3;width:var(--size);place-self:center}
@@ -370,6 +370,34 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
 }
 
 </style>
+<style>
+/* 会話中は操作パネルの場所を台詞とページ送りに使う。 */
+.learning .wrap{max-width:min(760px,calc((100svh - 276px) * 1.66));min-width:min(100%,340px);gap:0;padding-top:clamp(8px,6svh,56px)}
+.learning :is(.hud,.controls,.help){display:none}
+.learning #frame{border-radius:8px 8px 0 0;border:2px solid #ca9e51;border-bottom:0;box-shadow:none}
+#lesson{background:linear-gradient(#202944,#0e152b);border:2px solid #ca9e51;border-radius:0 0 8px 8px;box-shadow:inset 0 0 0 3px #0f1320,inset 0 0 0 4px #66583d,0 12px 28px #0004;padding:14px clamp(13px,4vw,24px) 16px;color:#fff9e9;text-shadow:0 1px 2px #060918;--talkSize:clamp(13px,3.85vw,18px)}
+#lessonHeader{display:flex;align-items:center;gap:10px;color:#ffe094;font-size:calc(var(--talkSize) + 2px);font-weight:bold}
+#lessonPortrait{width:36px;height:36px;image-rendering:pixelated}
+#lessonCount{margin-left:auto;color:#c3cce2;font:14px monospace;white-space:nowrap}
+#lessonText{white-space:pre-line;font-size:var(--talkSize);line-height:1.65;min-height:6.6em;margin:9px 0 12px;line-break:strict}
+#lessonNav{display:grid;grid-template-columns:1fr 1fr 1.45fr;gap:8px;border-top:1px solid #4a5369;padding-top:12px}
+#lesson button{touch-action:manipulation;cursor:pointer;min-height:44px;font:inherit;font-size:var(--talkSize);border-radius:6px;background:#27334d;color:#f4f6ff;border:1px solid #697b9d;box-shadow:inset 0 1px 1px #fff2;padding:4px;white-space:nowrap}
+#lesson button:disabled{opacity:.38;cursor:default}
+#lesson #lessonNext{background:linear-gradient(#ffe195,#e3aa45);font-weight:bold;color:#281805;border-color:#ffe9a9}
+#lesson #lessonNext:after{content:' ▶';font-size:.75em}
+#lesson #lessonSkip{color:#c5cce2;background:none;border-color:transparent;box-shadow:none}
+#lesson #lessonAgain{font-size:13px;padding:4px 10px;min-height:36px}
+#lesson button:active:not(:disabled){filter:brightness(1.2)}
+#lesson button:focus-visible{outline:2px solid white;outline-offset:2px}
+@media(orientation:landscape) and (max-height:540px){
+  .learning .wrap{display:grid;grid-template-columns:1fr 1fr;max-width:min(1100px,315svh);padding:6px;gap:6px;align-items:center;min-height:100svh}
+  .learning #frame,#lesson{border:2px solid #ca9e51;border-radius:6px}
+  #lesson{--talkSize:clamp(12px,1.9vw,15px);padding:9px 10px}
+  #lessonText{margin:5px 0}
+  #lessonNav{padding-top:6px;gap:4px}
+}
+
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -378,6 +406,21 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
     <div id="msgPop" class="pix" aria-live="polite"></div>
     <div id="overlay" class="pix"></div>
   </div>
+
+  <section id="lesson" hidden aria-labelledby="lessonName">
+    <div id="lessonHeader">
+      <img id="lessonPortrait" alt="">
+      <span id="lessonName"></span>
+      <span id="lessonCount"></span>
+      <button id="lessonAgain" hidden>もう一度見る</button>
+    </div>
+    <p id="lessonText" aria-live="polite" aria-atomic="true"></p>
+    <div id="lessonNav">
+      <button id="lessonSkip">すぐ遊ぶ</button>
+      <button id="lessonBack">戻る</button>
+      <button id="lessonNext">次へ</button>
+    </div>
+  </section>
 
   <div id="endMenu" hidden>
     <div id="endingMessage" role="status">
@@ -447,6 +490,7 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
   <details class="help">
     <summary>遊び方</summary>
     <ul>
+      <li>始まりの草原で、元国王（KING）は旅の目的を、師匠（MASTER）は戦い方を教えてくれます。ぶつかると何度でも聞けます。会話中は「次へ」「戻る」または左右キーで進み、Escで閉じます。</li>
       <li>矢印キー・WASD・画面の円形パッドで移動。指を滑らせると方向転換、中央で停止。自分から敵にぶつかると攻撃。敵の方向を押し続けると連続で攻撃できます。横や後ろから攻めると反撃を受けにくく、背後を狙うと大ダメージ。</li>
       <li>切替後の2.5秒間、主人公の頭上に魔法（左・青線）と道具（右・金線）が出ます。右手のボタンは上段が魔法、下段が道具。左で切り替え、右で使います。「メニュー」を開くと戦闘が止まります。</li>
       <li>道具切替（Z・Space）で持っている道具を順送り。持ち物（J）からも選べます。「道具を使う」（X）を1回押すとすぐに使えます。</li>
@@ -1051,6 +1095,8 @@ const BRIDGE_TILES=[];
 for(let x=77;x<=82;x++)for(let y=5;y<=7;y++)BRIDGE_TILES.push([x,y]);
 
 const NPCS=[
+  {id:'master',map:'world',x:25,y:30,spr:'master',name:'師匠',label:'MASTER'},
+  {id:'king',map:'world',x:34,y:28,spr:'king',name:'元国王',label:'KING'},
   {id:'inn',  map:'world',x:45,y:29,spr:'inn',  name:'宿屋の女将'},
   {id:'shop', map:'world',x:54,y:29,spr:'shop', name:'武器・道具屋'},
   {id:'elder',map:'world',x:50,y:27,spr:'elder',name:'村の長老'},
@@ -1180,6 +1226,8 @@ function buildWorld(){
   setT(m,17,29,T.GRASS);setT(m,17,30,T.GRASS);setT(m,9,25,T.GRASS);setT(m,10,25,T.GRASS);
   for(const gx of [5,7,12,14])for(const gy of [27,29,32])setT(m,gx,gy,T.GRAVE);
   rect(m,27,27,33,33,T.GRASS);
+  // 草原の木があった2マス。通り道と敵の出現候補は変えない。
+  setT(m,25,30,T.GRASS);setT(m,34,28,T.GRASS);
   // 村の西口から始まりの草原、北の草原を経て、十字架の宝箱の手前まで。
   path(m,[[40,30],[30,30],[30,18],[15,18],[15,15]],T.SAND);
   rect(m,40,24,59,35,T.GRASS);
@@ -2751,7 +2799,6 @@ function drawStonework(ox,oy){
 
 </script>
 <script>
-const ATTACK_GUIDE='自分から敵にぶつかって攻撃！\n横や後ろから攻めると反撃を受けにくい。';
 const BRIDGE_GUIDE='天使を4人助けると、ここから魔竜の城へ橋が架かる。';
 
 // 天使や宝石を見つける前に目的地まで来た場合も、手がかりを残す。
@@ -2780,7 +2827,7 @@ function missingGemHint(){
 
 function adventureHint(){
   const key=screenKey(),route=routeHint(key);
-  if(key==='world:1,2'&&!G.kills)return ATTACK_GUIDE+'\n'+route;
+  if(key==='world:1,2'&&!G.kills)return '戦い方は左の師匠（MASTER）、旅の目的は右の元国王（KING）に聞ける。\n'+route;
   if(key==='world:3,0'&&!G.flags.bridge)return BRIDGE_GUIDE+'\n'+route;
   return route;
 }
@@ -4164,6 +4211,7 @@ function updateRecovery(dt) {
 // NPCとの会話、討伐後の報酬、天使・宝箱・地形の仕掛け。
 
 function interactNPC(npc){
+  if(npc.id==='master'||npc.id==='king')return openLesson(npc.id);
   P.atkCd=350;P.lastAct=now;
   if(npc.id==='inn'){
     const cost=grade()<=2?0:20;
@@ -5532,6 +5580,7 @@ function bindInput() {
   $('staff').src=staffArt.toDataURL();
   $('flask').src=flaskArt.toDataURL();
   window.addEventListener('keydown',e=>{
+    if(state==='lesson'){lessonKey(e);return}
     if(state==='title' && e.key==='Enter' && e.target instanceof Element && e.target.closest('button,a'))return;
     const d=KEYDIR[e.key];
     if(d||e.key===' '){e.preventDefault()}
@@ -5541,7 +5590,7 @@ function bindInput() {
     if(state==='bestiary'){if(e.key==='Escape'||e.key.toLowerCase()==='b')closeBestiary();return}
     if(state==='win'){if((e.key==='Enter'||e.key===' '||e.key==='Escape')&&endT<endingDuration()){endT=endingDuration();updateEndingOverlay()}return}
     if(state!=='play'){if((e.key==='Enter'||e.key===' ')&&state==='title'){initAudio();startNew()}return}
-    if(d){pressDir(d);return}
+    if(d){if(!e.repeat)pressDir(d);return}
     if(e.repeat)return;
     const k=e.key.toLowerCase();
     if(k===' '||k==='z')cycleTool();
@@ -5625,7 +5674,7 @@ function clearMsgPop(){
   pop.className='pix';
   pop.replaceChildren();
 }
-function msg(t,col='#e8e8e8',minMs=1200){
+function msg(t,col='#e8e8e8'){
   if(state!=='play'||inkMs)return;
   const pop=$('msgPop');
   if(now-popLastAt>=350||popLines.length>=3)clearMsgPop();
@@ -5645,7 +5694,7 @@ function msg(t,col='#e8e8e8',minMs=1200){
     popLines.shift();
   }
   const chars=popLines.reduce((n,line)=>n+line.length,0);
-  popTimer=clamp(400+chars*55,minMs,4200);
+  popTimer=clamp(400+chars*55,1200,4200);
   positionPopup();
 }
 function updatePopup(dt){
@@ -5950,6 +5999,7 @@ function render(){
     drawTitleBg();
     return;
   }
+  if(state==='lesson'){drawLesson();return}
   if(state==='win'){drawEnding();return}
   if(inkMs>0&&state!=='over'){
     ctx.save();
@@ -6101,6 +6151,11 @@ function drawAngelsAndNPCs(ox, oy) {
     const nx=(n.x-ox)*TS,ny=(n.y-oy)*TS;
     ctx.fillStyle='rgba(0,0,0,0.3)';ctx.beginPath();ctx.ellipse(nx+8,ny+14,5,2,0,0,7);ctx.fill();
     drawSpr(IMG.npc[n.spr],nx,ny+(Math.floor(now/500+n.x)%2?0:-1),false);
+    if(n.label){
+      ctx.save();
+      drawFieldLabel(n.label,nx+8,ny+(P.y===n.y-1&&Math.abs(P.x-n.x)<=1?17:-14));
+      ctx.restore();
+    }
   }
   if(screenKey()==='world:2,2'){
     for(const [label,x] of [['INN',45],['HINT',50],['SHOP',54]]){
@@ -6831,11 +6886,227 @@ return (ms,character,alternate=false)=>{
 
 </script>
 <script>
+// 草原の会話はフィールドの時間を止めて進める。進行度や戦闘中の敵は変更しない。
+const LESSONS={
+  king:{name:'元国王',pages:[
+    {lines:['ようこそ、若者よ。','わしはかつて、この剣と魔法の国を','治めておった。']},
+    {lines:['ところが、魔竜ガルドに城を奪われ、','わしの娘までさらわれてしまった。','姫は今も、あの北東の城におる。']},
+    {lines:['城に橋を架けられるのは4人の天使じゃ。','皆、魔竜の手下に捕まっておる。','どうか天使たちを救い出し、','わしの娘とこの国を取り戻してくれ！']},
+  ]},
+  master:{name:'師匠',pages:[
+    {lines:['まずは戦い方を教えよう。','なあに、簡単じゃ。','自分から敵にぶつかればよいのじゃ。']},
+    {lines:['黄色い印が敵の正面じゃ。','正面からぶつかると反撃が痛いぞい。','横や後ろからなら反撃されにくい。','ほれ、見ておれ。'],slime:true},
+    {lines:['こうして後ろに回り込んで……','そらっ！　背後からなら大ダメージじゃ！'],demo:true},
+    {lines:['傷を負ったら、野外で立ち止まるのじゃ。','少しずつHPが回復するぞい。','ダンジョンでは回復せんからな。']},
+    {lines:['ここのスライム4匹を倒せば24G。','東の村で「旅人の剣」が買えるぞい。','おさらいは、わしにぶつかるのじゃ。','では、幸運を祈るぞい！']},
+  ]},
+};
+let lesson=null;
+
+function openLesson(speaker,intro=false){
+  clearDirections();clearMsgPop();
+  state='lesson';
+  lesson={speaker,intro,page:0,elapsed:0};
+  document.body.classList.add('learning');
+  $('lesson').hidden=false;
+  $('frame').focus({preventScroll:true});
+  showLessonPage();
+}
+
+function closeLesson(){
+  clearDirections();
+  lesson=null;
+  $('lesson').hidden=true;
+  document.body.classList.remove('learning');
+  state='play';
+  $('frame').focus({preventScroll:true});
+}
+
+function currentLessonPage(){
+  return LESSONS[lesson.speaker].pages[lesson.page];
+}
+
+function showLessonPage(){
+  const {speaker,page,intro}=lesson;
+  const {name,pages}=LESSONS[speaker],part=pages[page];
+  const last=page===pages.length-1;
+  lesson.elapsed=0;
+  $('lessonName').textContent=name;
+  $('lessonPortrait').src=IMG.npc[speaker].toDataURL();
+  $('lessonCount').textContent=(page+1)+' / '+pages.length;
+  $('lessonText').textContent=part.lines.join('\n');
+  $('lessonBack').disabled=!page&&!(intro&&speaker==='master');
+  $('lessonAgain').hidden=!part.demo;
+  $('lessonNext').textContent=last?(intro&&speaker==='king'?'師匠に会う':intro?'冒険に出る':'話を終える'):part.slime?'実演を見る':'次へ';
+  $('lessonSkip').textContent=intro?'すぐ遊ぶ':'閉じる';
+}
+
+function turnLesson(step){
+  if(!lesson)return;
+  const {page,speaker,intro}=lesson;
+  if(page+step<0){
+    if(!intro||speaker!=='master')return;
+    lesson.speaker='king';
+    lesson.page=LESSONS.king.pages.length-1;
+  }else if(page+step>=LESSONS[speaker].pages.length){
+    if(!intro||speaker!=='king')return closeLesson();
+    lesson.speaker='master';
+    lesson.page=0;
+  }else lesson.page+=step;
+  showLessonPage();
+}
+
+function lessonKey(e){
+  if(e.key==='Tab')return;
+  // Tab でボタンに移動した場合はブラウザの決定操作を使う。
+  if((e.key==='Enter'||e.key===' ')&&e.target instanceof HTMLButtonElement&&!e.repeat)return;
+  e.preventDefault();
+  if(e.repeat)return;
+  if(e.key==='Escape')closeLesson();
+  else if(e.key==='ArrowLeft')turnLesson(-1);
+  else if(['Enter',' ','ArrowRight'].includes(e.key))turnLesson(1);
+  else if(e.key.toLowerCase()==='r'&&currentLessonPage().demo)lesson.elapsed=0;
+}
+
+function bindLesson(){
+  $('lessonSkip').onclick=closeLesson;
+  $('lessonNext').onclick=()=>turnLesson(1);
+  $('lessonBack').onclick=()=>turnLesson(-1);
+  $('lessonAgain').onclick=()=>lesson.elapsed=0;
+}
+
+</script>
+<script>
+// 草原でも会話でも同じ16×16の人物を使う。
+function buildTeachers(){
+  const pal={o:'#181629',w:'#fffbea',g:'#afbdd3',d:'#5a6182',s:'#ffcd92',b:'#ab5939',
+    r:'#e34328',R:'#8f2031',a:'#ff9545',y:'#ffdd57',Y:'#ad681c',v:'#8151ce',V:'#40216a',c:'#57e5ff'};
+  IMG.npc.king=makeSprite([
+    '....o..oo..o....','...oyooyyooyo...','...oyyyyyyyyo...','...oYyyccyyYo...',
+    '..ogwwYYYYwwgo..','..ogwgswwsgwgo..','..odgssossosgo..','...ogsssbssgo...',
+    '...ogwwwgwwgo...','..ogvgwoowgvgo..','.ovoygwwwwgyovo.','.oVsooyggyoosVo.',
+    '.oVooVvoovVooVo.','oVVoYyyyyyyYoVVo','oooobbo..obboooo','...oooo..oooo...',
+  ],pal);
+  IMG.npc.master=makeSprite([
+    '.....oooo.......','....ogwwgo......','.....oyyo.......','...oogggggoo....',
+    '..ogwwwwwwwgo...','..owggssssgwo...','..ogwsggsggso...','..odgssosboso...',
+    '...owgsssbsoo...','..orogwwgwwgo...','..oarogwwwgoro..','.osRryogwgoaso..',
+    '.ooRoyyggyyoo...','..oRarraarRRo...','...obbo..obbo...','...oooo..oooo...',
+  ],pal);
+}
+
+function lessonLandscape(){
+  // 遠景は起動後の初回だけ描く。草原の敵の出現に使う乱数は消費しない。
+  const scene=mkCanvas(160,96),g=scene.getContext('2d');
+  const dot=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+  ['#397cb9','#549ace','#72b4db','#96cee5','#c1e5e5','#ffe6ae'].forEach((c,i)=>dot(0,i*6,160,6,c));
+  for(const [x,y] of [[4,10],[56,4],[86,15],[133,7]]){
+    dot(x,y,27,2,'#d8edf2');dot(x+5,y-2,14,2,'#fffbe7');dot(x+8,y-4,6,2,'#fffbe7');
+    dot(x-4,y+3,14,1,'#fffbe7');
+  }
+  for(let x=0;x<160;x++){
+    const y=Math.floor(13+Math.abs((x+6)%49-24)*.62+Math.sin(x*.75));
+    dot(x,y,1,32-y,'#6990b6');
+    if(y<18)dot(x,y,1,2,'#d4eceb');
+    const hill=22+Math.round(3*Math.sin(x*.17)+2*Math.cos(x*.04));
+    dot(x,hill,1,33-hill,'#3d7184');
+  }
+  // 北東に見える城と三つの尖塔。
+  dot(111,18,23,11,'#473e6b');dot(112,20,21,9,'#746a95');
+  for(const [x,y] of [[111,15],[120,10],[129,15]]){
+    dot(x,y,5,14,'#3b3654');dot(x+1,y,3,13,'#8b82aa');dot(x+2,y+2,1,3,'#ffeb9d');
+    for(let i=0;i<6;i++)dot(x+2-(i>>1),y-6+i,1+2*(i>>1),1,'#783548');
+    dot(x-1,y,7,1,'#4b2845');
+  }
+  dot(122,1,1,4,'#392b43');dot(123,1,5,2,'#ed5045');
+  for(let x=0;x<160;x++){
+    const y=27+Math.floor(Math.cos(x*.23)*2+tileHash(x,12)%3);
+    dot(x,y,1,39-y,'#234952');dot(x,y+2,1,37-y,'#336e52');
+  }
+  for(let y=36;y<96;y+=16)for(let x=0;x<160;x+=16)g.drawImage(tileImg(T.GRASS,0,x,y),x,y);
+  for(let i=0;i<2;i++)for(let x=-6;x<160;x+=12){
+    if(x>56&&x<102)continue;
+    g.drawImage(tileImg(T.TREE,0,x,i),x+i*6,23+i*9+(tileHash(x,i)%4));
+  }
+  for(const [x,y] of [[1,50],[112,56],[143,51],[8,77],[45,80],[120,77],[81,35]])
+    g.drawImage(tileImg(T.FLOWER,0,x,y),x,y);
+  for(const x of [0,130])for(let i=0;i<3;i++)g.drawImage(tileImg(T.TREE,0,x,i),x+i*13-6,74+(i===1?9:2));
+  return scene;
+}
+
+const LESSON_HIT=2130;
+function updateLesson(dt){
+  const prev=lesson.elapsed;
+  lesson.elapsed+=dt;
+  if(currentLessonPage().demo&&prev<LESSON_HIT&&lesson.elapsed>=LESSON_HIT){
+    sfx('backstab');sfx('kill');
+  }
+}
+
+function drawLesson(){
+  const {speaker,elapsed:t}=lesson,page=currentLessonPage();
+  IMG.lessonScene??=lessonLandscape();
+  ctx.save();
+  ctx.scale(2,2);
+  ctx.drawImage(IMG.lessonScene,0,0);
+  const actor=(img,x,y,flip=false,lift=0)=>{
+    millPixel(x+2,y+14,12,2,'#132d27aa');
+    drawSpr(img,x,y-lift,flip);
+  };
+  const idle=Math.floor(now/530)%2;
+  const demo=page.demo,hit=t-LESSON_HIT;
+  actor(equippedHero(G).side[0],96,56,true,1-idle);
+  let x=59,y=56,flip=page.slime,hop=0;
+  if(demo){
+    // スライムは右向き。正面を避けて上から背後へ回り、ぶつかってから元の位置へ戻る。
+    const path=[[0,59,56],[450,59,56],[900,59,36],[1530,17,36],[1920,17,56],
+      [2010,17,56],[LESSON_HIT,30,56],[2320,19,56],[2880,19,56],[3650,59,56]];
+    for(let i=1;i<path.length;i++){
+      const [end,bx,by]=path[i];
+      if(t>end)continue;
+      const [start,ax,ay]=path[i-1],u=(t-start)/(end-start);
+      x=lerp(ax,bx,u);y=lerp(ay,by,u);flip=t<1530;
+      if(ax!==bx||ay!==by)hop=Math.round(2*Math.abs(Math.sin(u*Math.PI*3)));
+      break;
+    }
+  }
+  actor(IMG.npc[speaker],x,y,flip,hop||idle);
+  if(page.slime||demo){
+    if(!demo||hit<120){
+      const f=Math.floor(now/320)%2;
+      actor(demo&&hit>=0?IMG.slime.w[f]:IMG.slime.f[f],34,56);
+      if(!demo||hit<0){
+        // 黄色い印は敵の正面。
+        const ax=51+idle;
+        for(let i=0;i<3;i++)millPixel(ax+i,62+i,1,5-2*i,'#ffe98b');
+      }
+    }
+    if(demo&&hit>=0&&hit<760){
+      if(hit<320)drawValkyrieSlash(41,63,hit/320,false);
+      const k=hit/760;
+      ctx.globalAlpha=Math.min(1,(1-k)*3);
+      for(let i=0;i<8;i++){
+        const a=i*Math.PI/4;
+        millPixel(41+Math.cos(a)*k*19,63+Math.sin(a)*k*15-5*k,2,2,i%2?'#ffffa0':'#fefff4');
+      }
+      drawFieldLabel('BACK!',42,40-Math.round(k*9));
+    }
+  }else{
+    // 話し手の頭上に小さな吹き出し。
+    const b=millPixel;
+    b(x+1,40,15,10,'#14182c');b(x+2,41,13,8,'#fff5d5');b(x+7,50,3,2,'#14182c');b(x+8,49,1,2,'#fff5d5');
+    for(let i=0;i<3;i++)b(x+4+4*i,44-(Math.floor(now/245)%4===i?1:0),2,2,'#2e2630');
+  }
+  ctx.restore();
+}
+
+</script>
+<script>
 // index.html の最後に読み込み、各機能を起動する。
 function startNew() {
   const fresh = newState();
   resumeGame(fresh,fresh);
-  msg(ATTACK_GUIDE,'#ffe588',4200);
+  openLesson('king',true);
 }
 
 // dt は前のフレームからの経過時間（ミリ秒）。
@@ -6867,6 +7138,7 @@ function loop(ts) {
   const dt = Math.min(50, ts - last);
   last = now = ts;
 
+  if(state==='lesson')updateLesson(dt);
   if (G && (state === 'play' || state === 'over' || state === 'win')) {
     if (state === 'play') update(dt);
     // 撃破したフレームからエンディングを進める。
@@ -6886,7 +7158,9 @@ function loop(ts) {
 }
 
 bindInput();
+bindLesson();
 buildImages();
+buildTeachers();
 setupAdventure();
 showTitle();
 requestAnimationFrame(loop);
