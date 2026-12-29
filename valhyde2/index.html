@@ -209,6 +209,19 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
   .title-menu{width:100%}
   .title-menu .tbtn{min-height:44px;flex:1;max-width:200px;font-size:14px}
 }
+#titleMusic{
+  display:none;align-self:center;align-items:center;justify-content:center;gap:10px;
+  min-height:44px;min-width:184px;margin-top:6px;border:1px solid #917747;border-radius:24px;
+  background:linear-gradient(#27314a,#151c30);color:#ffdf94;font:bold 13px system-ui;
+  letter-spacing:.04em;touch-action:manipulation;cursor:pointer
+}
+#frame:has(.title-mode)+#titleMusic{display:flex}
+#titleMusic::before{content:'';border:6px solid transparent;border-left:10px solid currentColor;border-right:0}
+#titleMusic.playing::before{border:0;width:10px;height:10px;background:currentColor}
+@media(max-height:540px) and (orientation:landscape){
+  .wrap:has(.title-mode){padding:4px;max-width:calc(166svh - 106px)}
+  #titleMusic{margin-top:0}
+}
 @media(max-width:639px) and (orientation:portrait) and (max-height:640px){
   .wrap{padding:4px;gap:4px}
 }
@@ -418,6 +431,7 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
     <div id="msgPop" class="pix" aria-live="polite"></div>
     <div id="overlay" class="pix"></div>
   </div>
+  <button id="titleMusic" type="button">タイトル曲を聴く</button>
 
   <section id="lesson" hidden aria-labelledby="lessonName">
     <div id="lessonHeader">
@@ -1475,7 +1489,7 @@ const BGM=(()=>{
   };
   const chords=Object.fromEntries(Object.entries(voicings).map(([k,v])=>[k,v.split(' ').map(pitch)]));
   const voices={
-    field:['horn','reed'],village:['flute','reed'],
+    title:['horn','reed','flute','horn'],field:['horn','reed'],village:['flute','reed'],
     sky:['flute','bell','reed'],dungeon:['bell','flute'],
     castle:['bell','organ','horn','bell'],boss:['reed','horn','reed'],dragon:['horn','reed','horn'],
     prologue:['flute','reed'],ending:['flute','reed'],valhalla:['bell','flute'],
@@ -1488,7 +1502,7 @@ const BGM=(()=>{
     for(let i=0;i<bars.length;i++){
       const [name,melody,answer]=bars[i],c=chords[name],n=beats*2;
       const section=Math.floor(i/8),end=i%8===7;
-      const quiet=fight&&section===1;
+      const quiet=style==='title'&&section===2||fight&&section===1;
       const add=(at,inst,key,len,strength=1)=>{
         steps[(i*n+at)*2].push({inst,key,dur:len*2*tempo,strength});
       };
@@ -1531,13 +1545,14 @@ const BGM=(()=>{
           hit(0,'drum',.56);hit(3,'tick',.55);
           if(i%2)hit(5,'tick',.33);
         }else if(i%4===0)hit(0,'shimmer',.46);
-      }else if(style==='field'){
+      }else if(style==='title'&&!quiet||style==='field'){
+        const march=style==='field';
         low(0,1.65);low(2,.78,12,.72);low(3,.74,7,.68);
         low(4,1.56);low(6,1.18,i%2?7:12,.79);
-        harp(i%2?[0,2,3,4,0,3,2,3]:[1,2,3,0,2,3,4,0],.52);
+        harp(i%2?[0,2,3,4,0,3,2,3]:[1,2,3,0,2,3,4,0],march ? .52:.77);
         hit(0,'drum',.84);hit(4,'drum',.64);
-        hit(2,'snare',.76);hit(6,'snare',.64);
-        for(const at of [1,3,5,7])hit(at,'tick',.45);
+        hit(2,'snare',march ? .76:.54);hit(6,'snare',.64);
+        if(march||section===3)for(const at of [1,3,5,7])hit(at,'tick',.45);
         if(end){hit(6.5,'snare',.32);hit(7,'drum',.63);hit(7.5,'snare',.48)}
         if(i%8===0)hit(0,'shimmer',.58);
       }else if(style==='castle'){
@@ -1573,6 +1588,7 @@ const BGM=(()=>{
         low(0,3.6);low(4,3.55,i%2?12:7,.65);
         harp(i%2?[1,3,4,3,2,3,1,2]:[1,2,3,4,0,3,2,3],.9);
         if(i%4===0)hit(0,'shimmer',.46);
+        if(style==='title'){hit(0,'drum',.56);hit(6,'snare',.47)}
         if(style==='ending'&&i%4===2)add(0,'bell',c[3]+12,3,.47);
       }
     }
@@ -1581,6 +1597,41 @@ const BGM=(()=>{
     return {tempo,steps,barSteps:beats*4,phrases};
   }
   return {
+    // 起動時のタイトル曲。旧「始まりの草原」の旋律を魔竜戦と再会の曲でも使う。
+    title:compose('title',124,4,`
+      D     | A4 D5:2 F#5 E5:2 D5 A4
+      A/C#  | B4 C#5 E5:3 A4 B4 C#5
+      Bm7   | D5:3 A4 F#4 A4 B4:2
+      G     | G4:2 - D4 G4 B4 D5 E5
+      D/F#  | F#5:3 E5 D5 A4 D5:2
+      Em7   | B4 E5:2 D5 B4 G4 A4 B4
+      Asus  | D5:3 E5 A4:2 G4:2
+      A     | F#4 E4:3 -:2 E4 A4
+      D     | F#4 A4 D5:3 F#5 E5 D5 | -:4 A4:2 B4:2
+      A/C#  | C#5 E5:2 A5 G5 F#5 E5:2 | A4:3 E4 A4:4
+      Bm    | F#5 D5:3 B4 D5 E5 F#5
+      F#m   | C#5:2 - A4 C#5:2 E5:2 | - E4 F#4 A4 F#4:4
+      G     | B4 D5:2 G5 F#5:2 E5 D5
+      D/F#  | A4:2 D5 F#5 E5:2 D5:2
+      Em7   | B4:2 G4 A4 B4 D5 E5:2 | G4:4 G4:2 B4:2
+      A7    | C#5:3 B4 A4:2 - F#4
+      Bm    | F#4 B4:3 D5:2 C#5 B4 | -:4 F#4:2 A4:2
+      F#7/A# | A#4:2 C#5:2 F#5:3 E5
+      Bm/A  | D5:2 B4 A4 F#4:3 - | -:2 F#4:2 D4 E4 F#4 A4
+      G     | G4:3 B4 D5:2 E5:2
+      Em7   | G5:3 F#5 E5:2 D5 B4
+      Bm    | F#5:2 D5 B4 A4:2 F#4:2 | D4:4 F#4:2 D4:2
+      Bb    | Bb4:2 D5:2 F5:3 E5
+      C     | E5:2 G5:2 C5:2 - A4
+      D     | A4 D5:2 F#5 E5:2 D5 A4 | F#4:3 A4 B4:2 A4:2
+      A/C#  | B4 C#5 E5:3 F#5 G5 E5 | E4:2 A4:3 B4 C#5:2
+      Bm7   | F#5:3 D5 A4:2 B4 C#5
+      G     | D5:2 E5 G5 B5:2 A5 G5 | G4:3 B4 D5:2 E5:2
+      D/A   | A5:3 F#5 E5:2 D5 A4
+      Em7   | G4 B4 D5 E5 G5:2 F#5 E5
+      A7    | C#5:2 E5 A5 G5:2 E5:2 | A4:3 C#5 E5:2 C#5:2
+      D     | D5:5 - A4 B4 | F#4:2 A4 D5 F#5:2 -:2
+    `),
     // 始まりの草原。旧・魔竜の城の行進曲。
     field:compose('field',109,4,`
       Cm    | G4:3 C5:0.5 D5:0.5 Eb5:2 D5 C5
@@ -1819,7 +1870,7 @@ const BGM=(()=>{
 const CHIP_BGM=(()=>{
   // テンポと8小節ごとの主音色。曲中でもアタックと伸ばす音でパルス幅を変える。
   const style={
-    prologue:[96,'round','pipe'], field:[118,'brass','round'],
+    title:[126,'brass','pipe','round','brass'], prologue:[96,'round','pipe'], field:[118,'brass','round'],
     village:[106,'pipe','round'], dungeon:[82,'chime','round'],
     sky:[144,'pipe','chime','brass'], castle:[116,'glass','round','brass','glass'],
     boss:[164,'edge','brass','edge'], dragon:[156,'brass','edge','brass'],
@@ -1827,6 +1878,16 @@ const CHIP_BGM=(()=>{
   };
   // 呼びかけと返し、食い気味のアクセント、折り返しの短い駆け上がり。
   const riffs={
+    title:[
+      'A4 D5:1.5 E5:0.5 F#5:2 - E5 D5',
+      'C#5 E5 A4:2 -:0.5 A4:0.5 B4 C#5 E5',
+      'D5:2 A4 F#4 B4:1.5 C#5:0.5 D5 F#5',
+      'G5:3 - D5 B4 A4 G4',
+      'A4:0.5 D5:0.5 F#5:2 E5 D5:1.5 A4:0.5 F#4 A4',
+      'B4 D5 E5:2 B4 G4 A4 B4',
+      'D5:3 A4 E5:1.5 D5:0.5 A4 B4',
+      'C#5 E5:3 - A4:0.5 B4:0.5 C#5 E5',
+    ],
     boss:[
       'A4 A4:0.5 C5:0.5 E5:1.5 -:0.5 A4:0.5 C5:0.5 E5 A5:2',
       'G5 F5 E5:1.5 C5:0.5 A4:2 - C5',
@@ -1848,11 +1909,11 @@ const CHIP_BGM=(()=>{
   for(const [id,score] of Object.entries(BGM)){
     const [bpm,...colors]=style[id],tempo=15/bpm;
     const barSteps=score.barSteps,beats=barSteps/4,steps=score.steps.map(()=>[]);
-    const battle=id==='boss'||id==='dragon',march=id==='field';
+    const battle=id==='boss'||id==='dragon',march=id==='field'||id==='title';
     const tender=['prologue','ending','valhalla'].includes(id);
     score.phrases.forEach(({chord:c,melody,answer},i)=>{
       const bar=i*barSteps,section=i>>3,finish=i%8===7;
-      const quiet=battle&&section===1;
+      const quiet=id==='title'&&section===2||battle&&section===1;
       const lead=readPhrase(riffs[id]?.[i]||melody,beats);
       function put(at,ch,tone,keys,len,volume,gate=.93){
         steps[bar+at].push({ch,tone,keys,dur:tempo*len*gate,volume});
@@ -1935,7 +1996,7 @@ const CHIP_BGM=(()=>{
         if(forte)bass(6,upper,5,true);
         bass(12,forte?root:upper,finish?2:4,forte);
         if(finish)bass(14,next-1,2);
-      }else if(march){
+      }else if(march&&!quiet){
         bass(0,root,3,true);bass(3,upper,1);bass(4,fifth,2);bass(6,upper,2);
         bass(8,root,3,true);bass(12,finish?upper:fifth,2);bass(14,i%2?next-1:upper,2);
       }else{
@@ -1949,7 +2010,7 @@ const CHIP_BGM=(()=>{
       else if(id==='sky')drums='k-t-h-s-t-h-';
       else if(beats===3)drums=i%2?'------t-----':'c-----t-----';
       else if(battle)drums=quiet?'k-h-s-t-k-h-s-ht':id==='dragon'?'k-ths-ktk-ths-kt':'k-htsk-th-kts-hh';
-      else if(march)drums='k-ths-thk-ths-th';
+      else if(march&&!quiet)drums=id==='field'?'k-ths-thk-ths-th':'k-t-s-h-k-ths-h-';
       else if(id==='castle')drums=section===2?'k--th-k--th-s--t':finish?'------t-----k--k':i%2?'------t-----t---':'c-----t-----h---';
       else drums='c---t---h---t---';
       if((march||battle)&&i%4===3)drums=drums.slice(0,12)+(finish?'ssks':'s-ts');
@@ -2057,11 +2118,11 @@ function makeChipPlayer(ctx,output){
 
 </script>
 <script>
-// Web Audio を最初の操作で開始。効果音と楽曲を別々にミックスする。
+// 自動再生できる環境ではタイトルから演奏。制限時はユーザー操作で再開する。
 let AC=null,soundOn=true,masterGain=null,musicGain=null,ensemble=null,chipPlayer=null;
 let bgmTrack=null,playingTrack=null,part=null,bgmStep=0,bgmNext=0;
 const midi=n=>440*Math.pow(2,(n-69)/12);
-function initAudio(){
+function initAudio(resume=true){
   if(!AC){
     try{
       AC=new (window.AudioContext||window.webkitAudioContext)();
@@ -2069,9 +2130,10 @@ function initAudio(){
       masterGain.gain.value=soundOn?1:0;
       masterGain.connect(AC.destination);
       musicGain=AC.createGain();musicGain.connect(masterGain);
+      AC.addEventListener('statechange',syncTitleMusic);
     }catch{AC=null;return}
   }
-  if(soundOn&&(AC.state==='suspended'||AC.state==='interrupted'))AC.resume().catch(()=>{});
+  if(resume&&soundOn&&(AC.state==='suspended'||AC.state==='interrupted'))AC.resume().catch(()=>{});
 }
 function switchAudio(){
   soundOn=!soundOn;
@@ -2287,7 +2349,7 @@ function setTrack(name,restart=false){
 function pumpMusic(){
   if(!AC||AC.state!=='running')return;
   const t=AC.currentTime;
-  const audible=soundOn&&!document.hidden&&state!=='title'&&state!=='over';
+  const audible=soundOn&&!document.hidden&&state!=='over';
   const name=audible?(state==='lesson'?'prologue':bgmTrack):null;
   if(name!==playingTrack||(!name&&part)){
     if(part){
@@ -6411,7 +6473,7 @@ function bindInput() {
     if(state!=='title'&&e.key.toLowerCase()==='m'&&!e.repeat){toggleSound();return}
     if(state==='menu'&&e.target.closest?.('#musicMode')&&e.key!=='Escape')return;
     if(state==='lesson'){lessonKey(e);return}
-    if(state==='title' && e.key==='Enter' && e.target instanceof Element && e.target.closest('button,a'))return;
+    if(state==='title' && (e.key==='Enter'||e.key===' ') && e.target.closest?.('button,a'))return;
     const d=KEYDIR[e.key];
     if(d||e.key===' '){e.preventDefault()}
     if(state==='menu'){if(e.key==='Escape')toggleGameMenu();return}
@@ -6456,6 +6518,10 @@ function bindInput() {
   window.addEventListener('pagehide',clearDirections);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)clearDirections()});
   $('bMenu').onclick=toggleGameMenu;
+  $('titleMusic').onclick=toggleTitleMusic;
+  $('frame').addEventListener('click',e=>{
+    if(state==='title'&&!e.target.closest('button,a')&&!titleMusicPlaying())toggleTitleMusic();
+  });
   for(const radio of document.querySelectorAll('#musicMode input')){
     radio.checked=radio.value===musicMode;
     radio.onchange=()=>selectMusicMode(radio.value);
@@ -7517,9 +7583,30 @@ const TITLE_LOGO_SVG=`
   <circle cx="210" cy="84" r="2.5" fill="#fef08a"/>
 </svg>`;
 
+function titleMusicPlaying(){
+  return bgmTrack==='title'&&soundOn&&AC?.state==='running';
+}
+function syncTitleMusic(){
+  if(state!=='title')return;
+  const button=$('titleMusic'),playing=titleMusicPlaying();
+  button.textContent=playing?'タイトル曲を止める':'タイトル曲を聴く';
+  button.classList.toggle('playing',playing);
+}
+function toggleTitleMusic(){
+  if(state!=='title')return;
+  if(titleMusicPlaying())setTrack(null);
+  else{
+    initAudio();
+    setTrack('title');
+    if(!soundOn)toggleSound();
+  }
+  pumpMusic();
+  syncTitleMusic();
+}
+
 function showTitle(){
   nextBar.clear();
-  setTrack(null,true);
+  setTrack('title',true);
   G=P=null;state='title';clearDirections();clearMsgPop();
   document.body.classList.remove('finale');
   $('endMenu').hidden=true;
@@ -7540,6 +7627,9 @@ function showTitle(){
     </div>`,true);
   $('oNew').onclick=()=>{initAudio();startNew()};
   $('oCont').onclick=()=>{initAudio();load()};
+  initAudio(false);
+  pumpMusic();
+  syncTitleMusic();
 }
 
 </script>
