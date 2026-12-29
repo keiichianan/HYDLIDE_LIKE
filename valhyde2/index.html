@@ -368,6 +368,18 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
   .help{grid-column:1/-1}
   .kbd{display:none}
 }
+#musicMode{grid-column:1/-1;display:flex;align-items:center;gap:6px;padding-top:9px;border-top:1px solid #394765;font-size:13px}
+#musicMode span{color:#bbc7e2;font-weight:bold;margin-right:4px}
+#musicMode label{display:flex;flex:1;align-items:center;justify-content:center;gap:4px;height:44px;border-radius:9px;cursor:pointer;background:#20283d;border:1px solid #485778;white-space:nowrap}
+#musicMode input{margin:0;width:13px;height:13px;accent-color:#efb954}
+#musicMode label:has(:checked){color:#ffdd83;background:#38322c;border-color:#c99c51}
+@media(min-width:640px) and (min-height:541px){
+  #gameMenu:not([hidden]){position:fixed;inset:0 0 64px}
+}
+@media(orientation:landscape) and (max-height:340px){
+  #gameMenu:not([hidden]){gap:6px;padding:8px}
+  #gameMenu .gbtn,#musicMode label{height:40px}
+}
 
 </style>
 <style>
@@ -484,6 +496,11 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
       <button id="bSound" aria-pressed="true" class="gbtn">音 <span class="kbd">M</span></button>
       <button id="bSave" class="gbtn">セーブ <span class="kbd">K</span></button>
       <button id="bLoad" class="gbtn">ロード <span class="kbd">L</span></button>
+      <div id="musicMode" role="radiogroup" aria-label="BGMの音源">
+        <span>BGM</span>
+        <label><input type="radio" name="musicMode" value="fc">ファミコン</label>
+        <label><input type="radio" name="musicMode" value="sfc">スーファミ</label>
+      </div>
     </div>
   </div>
 
@@ -502,6 +519,7 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
       <li>「魔法切替」（V）で選んだ魔法を「魔法を撃つ」（C）で発動。ライトニングはLV16で覚え、壁や岩を貫通します。バルキリーはLV20以上で、灯台のセイレーンを倒した後の宝箱にある戦乙女の書が必要です。</li>
       <li>「ヒント」（H）で迷宮の本物の宝箱が光ります。城への橋が架かったら、村や北の平原で未入手の宝石の場所を確認できます。</li>
       <li>レベルアップではHP・MPは回復しません。野外で立ち止まるとHPが自然回復します。村の長老に触れるとヒントが聞けます。</li>
+      <li>メニューの「BGM」でファミコン風とスーファミ風を選べます。次回も同じ端末で設定を引き継ぎます。</li>
       <li>H でヒント、B で図鑑、M で音、K でセーブ、L でロード。宿と城の泉でも自動保存。</li>
       <li>ボスを倒すと主人公と精霊が全回復。城のボスは何度倒しても同じ経験値がもらえます。</li>
       <li>天使4人で城への橋が架かり、宝石3個で魔竜の結界が消えます。城のウィザードを倒すと最初の3体は復活しません。城を出ると地下の5体は復活します。</li>
@@ -1409,6 +1427,21 @@ function buildCastle(){
 <script>
 // VALHYDE オリジナル楽曲。1行1小節、和音 | 主旋律 | 応答する旋律。
 // 長さの単位は8分音符。D5:3 は付点4分音符、- は休符、:0.5 は16分音符。
+function pitch(s){
+  const [,letter,alt,oct]=s.match(/^([A-G])([#b]?)(\d)$/);
+  return 12*(1+Number(oct))+[0,2,4,5,7,9,11]['CDEFGAB'.indexOf(letter)]+(alt==='#'?1:alt==='b'?-1:0);
+}
+function readPhrase(notes,beats){
+  const sequence=[];
+  let at=0;
+  for(const token of notes.split(/\s+/)){
+    const [note,duration='1']=token.split(':'),len=Number(duration);
+    if(note!=='-')sequence.push({at,key:pitch(note),len});
+    at+=len;
+  }
+  if(at!==beats*2)throw Error('小節の長さが違います '+notes);
+  return sequence;
+}
 const BGM=(()=>{
   // 左端はベース。残りは弦と分散和音のためのボイシング。
   const voicings={
@@ -1437,10 +1470,6 @@ const BGM=(()=>{
     'G7/B':'B2 G3 B3 D4 F4', 'G7/D':'D2 G3 B3 D4 F4',
     'C/D':'D2 G3 C4 E4 G4',
   };
-  function pitch(s){
-    const [,letter,alt,oct]=s.match(/^([A-G])([#b]?)(\d)$/);
-    return 12*(1+Number(oct))+[0,2,4,5,7,9,11]['CDEFGAB'.indexOf(letter)]+(alt==='#'?1:alt==='b'?-1:0);
-  }
   const chords=Object.fromEntries(Object.entries(voicings).map(([k,v])=>[k,v.split(' ').map(pitch)]));
   const voices={
     field:['horn','reed','flute','horn'],village:['flute','reed'],
@@ -1462,19 +1491,13 @@ const BGM=(()=>{
       };
       function line(notes,inst,level){
         if(!notes)return;
-        let at=0;
-        for(const token of notes.split(/\s+/)){
-          const [note,duration='1']=token.split(':'),len=Number(duration);
-          if(note!=='-'){
-            const emphasis=at===0?1.08:at%2===0?1:.91;
-            add(at,inst,pitch(note),len,level*emphasis);
-            if(style==='dungeon'&&inst==='bell'&&len>=2&&at+1.5<n){
-              add(at+1.5,'bell',pitch(note),len*.72,.22);
-            }
+        for(const {at,key,len} of readPhrase(notes,beats)){
+          const emphasis=at===0?1.08:at%2===0?1:.91;
+          add(at,inst,key,len,level*emphasis);
+          if(style==='dungeon'&&inst==='bell'&&len>=2&&at+1.5<n){
+            add(at+1.5,'bell',key,len*.72,.22);
           }
-          at+=len;
         }
-        if(at!==n)throw Error(style+' 小節 '+(i+1)+' の長さ '+at);
       }
       const lead=voices[style][section];
       line(melody,lead,quiet ? .92:1);
@@ -1540,7 +1563,9 @@ const BGM=(()=>{
         if(style==='ending'&&i%4===2)add(0,'bell',c[3]+12,3,.47);
       }
     }
-    return {tempo,steps,barSteps:beats*4};
+    // 2種類の編曲で和音・小節位置を共有し、音源を変えても同じ箇所を演奏できるようにする。
+    const phrases=bars.map(([name,melody,answer])=>({chord:chords[name],melody,answer}));
+    return {tempo,steps,barSteps:beats*4,phrases};
   }
   // 冒険の主題。上行する四度の呼びかけが、魔竜戦と再会の曲に姿を変えて戻る。
   return {
@@ -1776,8 +1801,240 @@ const BGM=(()=>{
 
 </script>
 <script>
+// ファミコン風の編曲。主旋律・対旋律に各1本の矩形波、ベースに三角波、ドラムにノイズ。
+// 小節の長さは旧版と共通。単位は譜面が8分音符、演奏データが16分音符。
+const CHIP_BGM=(()=>{
+  // テンポと8小節ごとの主音色。曲中でもアタックと伸ばす音でパルス幅を変える。
+  const style={
+    prologue:[96,'round','pipe'], field:[126,'brass','pipe','round','brass'],
+    village:[106,'pipe','round'], dungeon:[82,'chime','round'],
+    sky:[144,'pipe','chime','brass'], castle:[118,'brass','round'],
+    boss:[164,'edge','brass','edge'], dragon:[156,'brass','edge','brass'],
+    ending:[120,'round','pipe'], valhalla:[108,'chime','round'],
+  };
+  // 呼びかけと返し、食い気味のアクセント、折り返しの短い駆け上がり。
+  const riffs={
+    field:[
+      'A4 D5:1.5 E5:0.5 F#5:2 - E5 D5',
+      'C#5 E5 A4:2 -:0.5 A4:0.5 B4 C#5 E5',
+      'D5:2 A4 F#4 B4:1.5 C#5:0.5 D5 F#5',
+      'G5:3 - D5 B4 A4 G4',
+      'A4:0.5 D5:0.5 F#5:2 E5 D5:1.5 A4:0.5 F#4 A4',
+      'B4 D5 E5:2 B4 G4 A4 B4',
+      'D5:3 A4 E5:1.5 D5:0.5 A4 B4',
+      'C#5 E5:3 - A4:0.5 B4:0.5 C#5 E5',
+    ],
+    boss:[
+      'A4 A4:0.5 C5:0.5 E5:1.5 -:0.5 A4:0.5 C5:0.5 E5 A5:2',
+      'G5 F5 E5:1.5 C5:0.5 A4:2 - C5',
+      'B4 D5:0.5 G5:0.5 B5:1.5 A5:0.5 G5 D5 E5 G5',
+      'G#5:2 E5:0.5 D5:0.5 B4 G#4 B4:2 -',
+      'A4 A4:0.5 C5:0.5 E5:1.5 -:0.5 C5 E5 A5 G5',
+      'F5:1.5 A5:0.5 F5 E5 C5:2 A4 C5',
+      'D5 A4 D5 F5 A5:1.5 G5:0.5 F5 D5',
+      'E5:2 B4 E5 G#5:2 - G#4',
+    ],
+    dragon:[
+      'A4 D5:1.5 E5:0.5 F5:2 - E5 D5',
+      'D5:0.5 F5:0.5 Bb5:2 A5 F5:2 D5 Bb4',
+      'G4 Bb4 D5:1.5 G5:0.5 F5 D5 C5 Bb4',
+      'A4 C#5 E5:2 -:0.5 E5:0.5 A5 G5 E5',
+    ],
+  };
+  const scores={};
+  for(const [id,score] of Object.entries(BGM)){
+    const [bpm,...colors]=style[id],tempo=15/bpm;
+    const barSteps=score.barSteps,beats=barSteps/4,steps=score.steps.map(()=>[]);
+    const battle=id==='boss'||id==='dragon',march=id==='field'||id==='castle';
+    const tender=['prologue','ending','valhalla'].includes(id);
+    score.phrases.forEach(({chord:c,melody,answer},i)=>{
+      const bar=i*barSteps,section=i>>3,finish=i%8===7;
+      const quiet=id==='field'&&section===2||battle&&section===1;
+      const lead=readPhrase(riffs[id]?.[i]||melody,beats);
+      function put(at,ch,tone,keys,len,volume,gate=.93){
+        steps[bar+at].push({ch,tone,keys,dur:tempo*len*gate,volume});
+      }
+      // 1ch 短い音は歯切れよく、長い音はしゃくり上げてからビブラート。
+      for(const {at,key,len} of lead){
+        const gate=len>=2 ? .965:len<1 ? .87:battle ? .81:.88;
+        const shade=at===0?1:at%2 ? .85:.94;
+        put(at*2,0,colors[section],[key],len*2,shade*(tender ? .87:1),gate);
+      }
+
+      // 2ch 和音を同時に鳴らさず、伴奏・ハモり・遅れて返す主旋律を交代させる。
+      const echo=()=>{
+        for(const {at,key,len} of lead){
+          const pos=at*2+(id==='dungeon'?3:1);
+          if(pos<barSteps)put(pos,1,'echo',[key],Math.min(2*len,barSteps-pos),.39,.84);
+        }
+      };
+      const pluck=(at,j,len=1,level=.51)=>put(at,1,'pluck',[c[j]],len,level,.84);
+      const roll=(at,len,order,level=.44)=>put(at,1,'roll',order.map(j=>c[j]),len,level);
+      if(answer){
+        for(const {at,key,len} of readPhrase(answer,beats))put(at*2,1,'pipe',[key],len*2,.56);
+      }else if(id==='dungeon'||(tender&&i%4===2)||id==='sky'&&i%4===0){
+        echo();
+      }else if(id==='village'){
+        pluck(0,1,2);roll(4,3,[2,3,4],.48);roll(8,2,[3,2,1],.38);
+        if(i%2)pluck(11,2);
+      }else if(beats===3){
+        const order=i%2?[1,3,4,2,3,2]:[1,2,3,4,3,2];
+        order.forEach((j,k)=>pluck(k*2,j,2,k%3 ? .45:.56));
+      }else if(battle&&!quiet){
+        if(i%4===2){
+          for(const {at,key,len} of lead)put(at*2,1,'edge',[key-12],len*2,.49,.72);
+        }else{
+          const accents=id==='dragon'?[0,3,6,8,11,14]:[0,2,5,8,10,13];
+          accents.forEach((at,k)=>roll(at,k%3===2?2:1.75,k%2?[3,2,1]:[1,2,3],.58));
+        }
+      }else if(finish||i%4===2){
+        roll(0,4,[1,2,3,4]);pluck(5,3,2);roll(8,4,[2,3,4,3]);
+        pluck(12,1);pluck(13,2);pluck(14,3);pluck(15,4);
+      }else if(i%2===0&&!quiet&&!tender){
+        pluck(0,1,2);roll(3,3,[2,3,4]);pluck(7,2);pluck(8,3,2);roll(11,3,[1,2,3]);pluck(15,2);
+      }else{
+        const order=i%2?[1,3,2,4,3,2,1,2]:[1,2,3,4,3,2,4,3];
+        order.forEach((j,k)=>pluck(k*2,j,2,k%4 ? .43:.55));
+      }
+
+      // 3ch バスドラムの瞬間だけ三角波を急降下させ、そのままベース音に着地。
+      const root=c[0],upper=root+12;
+      const fifth=c.slice(1).map(k=>root+(k-root)%12).sort((a,b)=>Math.abs(a-root-7)-Math.abs(b-root-7))[0];
+      const next=score.phrases[(i+1)%score.phrases.length].chord[0];
+      const bass=(at,key,len,accent=false)=>put(at,2,accent?'kick':'bass',[key],len,1,.94);
+      if(id==='village'){
+        bass(0,root,3,true);bass(4,upper,2);bass(8,fifth,2);
+        if(i%2)bass(10,next+(next<root?2:-1),2);
+      }else if(beats===3){
+        bass(0,root,5,id==='sky'||i%4===0);bass(6,fifth,3);bass(10,upper,2);
+      }else if(battle&&!quiet){
+        const accents=id==='dragon'?[0,3,6,8,11,14]:[0,2,5,7,8,10,13,15];
+        accents.forEach((at,k)=>{
+          const span=(accents[k+1]??16)-at;
+          bass(at,at===15?next-1:k%3===2?upper:root,span,at===0||at===8||at===11);
+        });
+      }else if(march&&!quiet){
+        bass(0,root,3,true);bass(3,upper,1);bass(4,fifth,2);bass(6,upper,2);
+        bass(8,root,3,true);bass(12,finish?upper:fifth,2);bass(14,i%2?next-1:upper,2);
+      }else{
+        bass(0,root,6,battle);bass(6,fifth,2);bass(8,upper,5);bass(14,fifth,2);
+      }
+
+      // 4ch 1マスは16分音符。音ごとにノイズの周期と減衰を変える。
+      let drums;
+      if(id==='village')drums='k---h---t---';
+      else if(id==='dungeon')drums=i%2?'------t-----':'c-----------';
+      else if(id==='sky')drums='k-t-h-s-t-h-';
+      else if(beats===3)drums=i%2?'------t-----':'c-----t-----';
+      else if(battle)drums=quiet?'k-h-s-t-k-h-s-ht':id==='dragon'?'k-ths-ktk-ths-kt':'k-htsk-th-kts-hh';
+      else if(march&&!quiet)drums=id==='castle'?'k-ths-thk-ths-th':'k-t-s-h-k-ths-h-';
+      else drums='c---t---h---t---';
+      if((march||battle)&&i%4===3)drums=drums.slice(0,12)+(finish?'ssks':'s-ts');
+      const volume=tender||id==='dungeon' ? .48:battle?1:.75;
+      for(let j=0;j<drums.length;j++){
+        const tone=drums[j];
+        if(tone==='-')continue;
+        let span=1;
+        while(drums[j+span]==='-')span++;
+        put(j,3,tone,[],span,volume,.98);
+      }
+    });
+    scores[id]={tempo,steps,barSteps};
+  }
+  return scores;
+})();
+
+// 楽音はモノラル。60Hzの制御でパルス幅・音高・16段階の音量を動かす。
+// パルス幅は8分率。発音直後だけ違う幅を使い、同じ音程にも異なる輪郭をつける。
+const pulseVoices={
+  brass:{widths:[1,2,2,4],levels:[15,14,13,12,12,11,10],bend:-1.2,vib:6},
+  round:{widths:[2,4],levels:[10,14,13,12,11,10],bend:0,vib:7},
+  pipe: {widths:[4,2],levels:[11,13,12,10,9,9,8],bend:0,vib:9},
+  edge: {widths:[4,1,1,2],levels:[15,15,13,12,11,10],bend:-.45,vib:5},
+  chime:{widths:[1,2,4],levels:[15,14,12,10,9,7,6,5,5,4,3],bend:0,vib:3},
+  echo: {widths:[4],levels:[11,10,8,7,6,5,4,3],bend:0,vib:0},
+  pluck:{widths:[1,2],levels:[15,12,9,7,6,5,4,3],bend:0,vib:0},
+  roll: {widths:[2,2,1],levels:[12,10,9,8,7,6],bend:0,vib:0},
+};
+const chipDrums={
+  k:[.023,.060,[3800,1800,900]],s:[.037,.144,[12400,8400,5100,3600]],
+  h:[.018,.065,[15200,11500]],t:[.011,.038,[17800]],c:[.016,.37,[15800,13000,10600]],
+};
+function chipSample(ctx,event){
+  const {tone,keys,dur,ch}=event,rate=24000;
+  const drum=chipDrums[tone],voice=pulseVoices[tone];
+  const seconds=drum?Math.min(drum[1],dur):dur;
+  const size=Math.floor(seconds*rate),buffer=ctx.createBuffer(1,size,rate),out=buffer.getChannelData(0);
+  const frequencies=keys.map(midi);
+  let phase=0,shift=1,level=0,advance=0,width=0;
+  for(let i=0;i<size;i++){
+    const t=i/rate;
+    if(drum){
+      const [amp,decay,clocks]=drum;
+      phase+=clocks[Math.min(clocks.length-1,Math.floor(t*125))]/rate;
+      if(phase>=1){
+        phase-=1;
+        shift=(shift>>1)|(((shift^(shift>>1))&1)<<14);
+      }
+      level=(shift&1?amp:-amp)*Math.exp(-4*t/decay);
+      out[i]=level;
+    }else if(ch===2){
+      // 32ステップの三角波。低音に一瞬だけ打音を付ける。
+      const drop=tone==='kick'&&t<.035?200*(1-t/.035)**3:0;
+      phase+=(frequencies[0]+drop)/rate;
+      phase-=Math.floor(phase);
+      const v=Math.floor(phase*32);
+      out[i]=.029*((v<16?v:31-v)/7.5-1);
+    }else{
+      if(i%400===0){
+        const frame=i/400;
+        width=voice.widths[Math.min(frame,voice.widths.length-1)]/8;
+        const volume=voice.levels[Math.min(frame,voice.levels.length-1)]/15;
+        // 2フレームごとの分散和音。長音には遅れてビブラートを付ける。
+        const freq=frequencies[Math.floor(frame/2)%frequencies.length];
+        const vibrato=frame<9?0:voice.vib*Math.sin((frame-9)*Math.PI/5);
+        const cents=frame===0?voice.bend*100:vibrato;
+        advance=freq*Math.pow(2,cents/1200)/(rate*4);
+        level=.019*volume*Math.min(1.05,Math.pow(460/freq,.18));
+      }
+      // 4倍でサンプリングし、細いパルスの折り返しノイズを抑える。
+      let high=0;
+      for(let j=0;j<4;j++){
+        phase+=advance;
+        if(phase>=1)phase--;
+        if(phase<width)high++;
+      }
+      out[i]=level*(high/2-2*width);
+    }
+    out[i]*=Math.min(1,i/32,(size-1-i)/96);
+  }
+  return buffer;
+}
+
+function makeChipPlayer(ctx,output){
+  const cache=new Map(),filter=ctx.createBiquadFilter();
+  filter.type='lowpass';filter.frequency.value=5700;filter.Q.value=-4;
+  filter.connect(output);
+  return function openChipPart(){
+    const bus=ctx.createGain();bus.connect(filter);
+    function play(event,time){
+      const id=[event.tone,event.dur,...event.keys].join('/');
+      if(!cache.has(id)){
+        if(cache.size>=192)cache.delete(cache.keys().next().value);
+        cache.set(id,chipSample(ctx,event));
+      }
+      const source=ctx.createBufferSource(),gain=ctx.createGain();
+      source.buffer=cache.get(id);gain.gain.value=event.volume;
+      source.connect(gain);gain.connect(bus);source.start(time);
+    }
+    return {play,gain:bus.gain};
+  };
+}
+
+</script>
+<script>
 // Web Audio を最初の操作で開始。効果音と楽曲を別々にミックスする。
-let AC=null,soundOn=true,masterGain=null,musicGain=null,ensemble=null;
+let AC=null,soundOn=true,masterGain=null,musicGain=null,ensemble=null,chipPlayer=null;
 let bgmTrack=null,playingTrack=null,part=null,bgmStep=0,bgmNext=0;
 const midi=n=>440*Math.pow(2,(n-69)/12);
 function initAudio(){
@@ -1981,6 +2238,23 @@ function makeEnsemble(ctx,output){
 
 // 町から戻るたび、またはボスラッシュのたびに同じ冒頭だけを繰り返さない。
 const nextBar=new Map();
+const MUSIC_MODE_KEY='valhyde_music_mode';
+let musicMode='fc';
+try{if(localStorage.getItem(MUSIC_MODE_KEY)==='sfc')musicMode='sfc'}catch{}
+function selectMusicMode(mode){
+  if(mode===musicMode)return;
+  musicMode=mode;
+  try{localStorage.setItem(MUSIC_MODE_KEY,mode)}catch{}
+  initAudio();
+  // 切替直後は聴き比べられるように、今の小節の先頭から再生。
+  if(playingTrack){
+    const {barSteps,steps}=BGM[playingTrack];
+    const at=(bgmStep-1+steps.length)%steps.length;
+    nextBar.set(playingTrack,at-at%barSteps);
+    playingTrack=null;
+    pumpMusic();
+  }
+}
 function setTrack(name,restart=false){
   if(restart)playingTrack=null;
   bgmTrack=name;
@@ -2002,14 +2276,19 @@ function pumpMusic(){
     }
     playingTrack=name;bgmStep=nextBar.get(name)||0;
     if(!name)return;
-    ensemble??=makeEnsemble(AC,musicGain);
-    part=ensemble();
+    if(musicMode==='fc'){
+      chipPlayer??=makeChipPlayer(AC,musicGain);
+      part=chipPlayer();
+    }else{
+      ensemble??=makeEnsemble(AC,musicGain);
+      part=ensemble();
+    }
     bgmNext=AC.currentTime+.032;
     part.gain.setValueAtTime(.001,bgmNext);
     part.gain.linearRampToValueAtTime(1,bgmNext+.095);
   }
   if(!part)return;
-  const score=BGM[name];
+  const score=(musicMode==='fc'?CHIP_BGM:BGM)[name];
   // 短い先読みだけを行う。休止明けに過去の音を一度に鳴らさない。
   if(bgmNext<t)bgmNext=t+.018;
   while(bgmNext<t+.21){
@@ -6105,6 +6384,7 @@ function bindInput() {
   $('flask').src=flaskArt.toDataURL();
   window.addEventListener('keydown',e=>{
     if(state!=='title'&&e.key.toLowerCase()==='m'&&!e.repeat){toggleSound();return}
+    if(state==='menu'&&e.target.closest?.('#musicMode')&&e.key!=='Escape')return;
     if(state==='lesson'){lessonKey(e);return}
     if(state==='title' && e.key==='Enter' && e.target instanceof Element && e.target.closest('button,a'))return;
     const d=KEYDIR[e.key];
@@ -6151,6 +6431,10 @@ function bindInput() {
   window.addEventListener('pagehide',clearDirections);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)clearDirections()});
   $('bMenu').onclick=toggleGameMenu;
+  for(const radio of document.querySelectorAll('#musicMode input')){
+    radio.checked=radio.value===musicMode;
+    radio.onchange=()=>selectMusicMode(radio.value);
+  }
   // 通常の各操作に入る直前にメニューの一時停止だけを解除する。
   $('gameMenu').addEventListener('click',e=>{
     if(state==='menu'&&e.target.closest('button'))toggleGameMenu();
