@@ -658,7 +658,7 @@ const SPELLS=[
   {id:'turn',n:'TURN',lv:12,mp:4,col:'#67e8f9',d:'周囲の敵をひるませる'},
   {id:'lightning',n:'LIGHTNING',lv:16,mp:6,col:'#fef08a',d:'岩や木、壁を貫いて直線上の敵すべてに雷を落とす'},
   {id:'valkyrie',n:'VALKYRIE',lv:20,mp:5,req:'tome_flash',col:'#b3f4ff',d:'残りHPが一番多い敵を追い、最初に触れた敵を剣で斬る'},
-  {id:'poison',n:'POISON',lv:21,mp:7,col:'#b5f26d',d:'前方に5秒間、毒の霧を残す'},
+  {id:'seal',n:'SEAL',lv:21,mp:7,col:'#a1eaff',d:'前方に5秒間、聖印を刻む。光が脈打つたびに敵を攻撃'},
   {id:'tornado',n:'TORNADO',lv:26,mp:5,col:'#9bfff5',d:'4秒間、周囲を回る竜巻で攻撃し、触れた敵弾を吹き飛ばす'},
 ];
 
@@ -4453,11 +4453,11 @@ const spellArt={
     'wcw.wcwwcww.','.wcwwcwwcw..','..ccwcwcc...','..y..y..y...',
     '...yyyyy....','.....g......','....ygy.....','.....y......'
   ],{w:'#fffefa',c:'#8edfff',y:'#ffd453',g:'#e8801e'}),
-  poison:makeSprite([
-    '....gggg....','..gwwwwggg..','.gwgggggggd.','.gggggggggd.',
-    '.ggooggoogg.','.goooggooogd','.dgooggoogd.','..dggooggd..',
-    '...dggggd...','...goggog...','...doddod...','............'
-  ],{w:'#edffac',g:'#9afd55',d:'#3acc72',o:'#0e1c36'}),
+  seal:makeSprite([
+    '.....c......','..b..w......','..c.cwc..c..','..w..w...w..',
+    '..b..c.b.c..','.b...w.w.b..','.bcwwwwwwcb.','cw..cyyc..wc',
+    'w.bwwwwwwb.w','cw..bbbb..wc','.bwwccccwwb.','...bbbbbb...'
+  ],{w:'#ffffff',y:'#cffaff',c:'#80dbff',b:'#428dff'}),
   tornado:makeSprite([
     '...ccwwwwwc.','.cwwcc...wc.','owcccccwwco.','.ocwwwcco...',
     '..cccccwwc..','..owwwwcco..','...occcwc...','...cwwco....',
@@ -4720,6 +4720,7 @@ function readSlot(raw){
     delete g.flags.beeClaimed;
     // 投げる爆弾の在庫・入荷状態はそのまま復元。旧魔法の選択だけを解除する。
     if(g.spell==='bomb')g.spell='fire';
+    if(g.spell==='poison')g.spell='seal';
     if(g.exp>=needExp(g.lv))return null;
     if(!Object.hasOwn(SPAWN,roomAt(g.map,p.x,p.y))||!g.bag||!g.stock||
        !Array.isArray(g.spirits)||!Object.hasOwn(TOOLS,g.selectedTool))return null;
@@ -5016,8 +5017,8 @@ function gainExp(base,elv){
           msg('バルキリー習得！ '+sp.d,sp.col);
           continue;
         }
-        if(sp.id==='poison'||sp.id==='tornado'){
-          msg((sp.id==='poison'?'ポイズン':'トルネード')+'習得！ '+sp.d,sp.col);
+        if(sp.id==='seal'||sp.id==='tornado'){
+          msg((sp.id==='seal'?'SEAL（聖印）':'トルネード')+'習得！ '+sp.d,sp.col);
           continue;
         }
         msg(`${sp.n} 習得`,sp.col);
@@ -5653,7 +5654,7 @@ function castSpell(){
   }else if(sp.id==='fire'){
     sfx('fire');
     projs.push({team:'player',kind:'fire',x:ppx+8,y:ppy+8,vx:dx*0.18,vy:dy*0.18,dmg:10+grade()*2,armorPierce:0.5,col:'#fb923c',life:1800,r:4});
-  }else if(sp.id==='poison'||sp.id==='tornado'){
+  }else if(sp.id==='seal'||sp.id==='tornado'){
     createZone(sp.id,ppx+8,ppy+8,dx,dy);
   }else if(sp.id==='ice'){
     sfx('ice');
@@ -5756,7 +5757,7 @@ function impact(p,x,y){
   p.life=0;
 }
 
-// 斧に当たった飛行中の魔法だけを打ち消す。地面の毒や瞬時に走る雷は残る。
+// 斧に当たった飛行中の魔法だけを打ち消す。地面の聖印や瞬時に走る雷は残る。
 function deflectMagic(p,axes){
   if(p.team!=='player')return false;
   for(const axe of axes){
@@ -5830,7 +5831,155 @@ function updateProjectiles(dt) {
 
 </script>
 <script>
-// 同じ魔法を重ねたときは更新し、見えている渦・霧の範囲でのみ判定する。
+// 聖印の表示専用。光量を小さなキャンバスに重ねてから青白い光に変換する。
+const drawSeal=(()=>{
+  const W=99,H=93,X=49,Y=61;
+  const tile=mkCanvas(W,H),brush=tile.getContext('2d'),image=brush.createImageData(W,H);
+  const light=new Float32Array(W*H),plate=new Float32Array(W*H);
+  const {abs,min,max,hypot,sin,cos,atan2,PI,round,floor,exp}=Math;
+  const tau=2*PI,ratio=.515;
+  const sat=n=>min(1,max(0,n));
+  const smooth=n=>{const v=sat(n);return v*v*(3-2*v)};
+  function point(x,y,v){
+    x=round(x)+X;y=round(y)+Y;
+    if(x>=0&&y>=0&&x<W&&y<H)light[y*W+x]+=v;
+  }
+  function halo(x,y,w,h,v){
+    const xmin=max(-X,Math.ceil(x-w)),xmax=min(X,floor(x+w)),ymin=max(-Y,Math.ceil(y-h)),ymax=min(H-Y-1,floor(y+h));
+    for(let j=ymin;j<=ymax;j++){
+      const k=1-((j-y)/h)**2;
+      for(let i=xmin;i<=xmax;i++){
+        const a=k-((i-x)/w)**2;
+        if(a>0)light[(j+Y)*W+i+X]+=a*a*a*v;
+      }
+    }
+  }
+  function stroke(ax,ay,bx,by,v){
+    const n=Math.ceil(max(abs(bx-ax),abs(by-ay)));
+    for(let k=0;k<=n;k++){
+      const x=round(ax+(bx-ax)*k/n),y=round(ay+(by-ay)*k/n);
+      const j=(Y+y)*W+X+x;
+      plate[j]=max(plate[j],v);
+    }
+  }
+  // 二重円、八芒星、四方の小円と中心からの距離は初回に一度だけ計算する。
+  const distance=new Float32Array(W*H),rimGlow=new Float32Array(W*H);
+  for(let y=-24;y<=24;y++)for(let x=-42;x<=42;x++){
+    const v=y/ratio,d=hypot(v,x),a=atan2(v,x),j=(y+Y)*W+X+x;
+    distance[j]=d;rimGlow[j]=exp(-(((d-28)*.20)**2));
+    const aa=max(.52,abs(sin(a)));
+    const arc=(r,width)=>sat(1.12-abs(d-r)/width/aa*ratio);
+    plate[j]=max(arc(30,.90)*.99,arc(25,.89)*.83,arc(5,.90)*.30);
+    const dx=abs(x),dy=abs(v);
+    const small=hypot(min(dx,dy),max(dx,dy)-18);
+    if(small<4)plate[j]=max(plate[j],sat(1.1-abs(small-3.2)*1.15)*.76);
+  }
+  for(let i=0;i<64;i++){
+    const u=i*tau/64,px=cos(u),py=sin(u)*ratio;
+    const b=i%4===0?1.1:i%2===0?.54:.0;
+    stroke((27.5-b)*px,(27.5-b)*py,(27.5+b)*px,(27.5+b)*py,i%4===0?.8:.39);
+  }
+  for(let k=0;k<8;k++){
+    const a=k*PI/4,b=a+3*PI/4;
+    stroke(22*cos(a),22*ratio*sin(a),22*cos(b),22*ratio*sin(b),.725);
+  }
+  for(let k=0;k<4;k++){
+    const a=k*PI/2,u=cos(a),v=sin(a);
+    stroke(u*2,v*2*ratio,u*4,v*4*ratio,.74);
+    stroke(u*19,v*19*ratio,u*21,v*21*ratio,.99);
+  }
+  function glint(x,y,value,m){
+    halo(x,y,m*5,m*5,.27*value);
+    point(x,y,value*1.3);
+    point(x-1,y,.63*value);point(x+1,y,.63*value);
+    point(x,y-1,.8*value);point(x,y+1,.8*value);
+    point(x,y-2,.5*value);point(x,y+2,.5*value);
+  }
+  return function drawSeal(x,y,t,duration){
+    if(t<0||t>=duration)return;
+    light.fill(0);
+    const gain=smooth((duration-t)/310);
+    const phase=t%SEAL_TICK_MS/SEAL_TICK_MS,beat=(.5+.5*cos(tau*(phase-.055)))**3;
+    const lit=smooth((t+32)/245);
+    const wave=3+28*(1-(1-phase)**2);
+    const ringLight=.735+beat*.305;
+    // 床の光と外へ広がる波。魔法陣の奥行きは描画だけに使う。
+    halo(0,1,48,27,.05+.033*beat);
+    halo(0,0,48,5,.023+.043*beat);
+    for(let j=-24;j<=24;j++)for(let i=-42;i<=42;i++){
+      const p=(Y+j)*W+i+X,d=distance[p];
+      const ink=smooth((34*lit+2-d)/4);
+      if(ink<=0)continue;
+      const pulse=exp(-(((d-wave)*.49)**2))*(1-phase);
+      light[p]+=ink*(ringLight*plate[p]+rimGlow[p]*(.098+.042*beat)+pulse*.125);
+    }
+    // 陣の各点から立ち上る光の筋。ダメージ間隔に合わせて足元から順に強く光る。
+    const air=smooth((t-30)/280);
+    for(let k=0;k<27;k++){
+      const a=k*2.39996+.85,rad=k%3===0?13:23.5;
+      const u=round(cos(a)*rad),v=round(sin(a)*rad*ratio);
+      const f=(t*(3+(k*7%4))/4000+k*.382)%1;
+      const strength=(.25+.75*sin(PI*f)**2)*(v>=0?.48:1);
+      const h=air*(20+(k*237%15)+10*sin(PI*f)+(v>0?5:0));
+      const brightness=(k%3===0?.4:.515)*strength;
+      const stagger=(k*123%70)/500;
+      const pulse=(phase+1-stagger)%1;
+      for(let j=1;j<h;j++){
+        const q=j/h;
+        const fade=(1-q)**1.22;
+        const band=exp(-(((q-pulse*1.15)/.19)**2))*(1-pulse);
+        const l=brightness*fade*(.63+beat*.14+band*1.33)*(.39+.86*smooth(j/13));
+        point(u,v-j,l);
+        for(const n of [-1,1]){
+          point(u+n,v-j,l*.26);point(u+n*2,v-j,l*.14);
+          point(u+n*3,v-j,l*.06);
+        }
+      }
+      halo(u,v,5,3,.106*strength*air);
+      if(k%3===0)halo(u,v-15,6,24,.081*strength*air);
+    }
+    // 光の粒はそれぞれ異なる速さで上昇し、上空で消える。
+    for(let k=0;k<40;k++){
+      const a=2.39996*k+.14;
+      const dist=9+(k*53%19);
+      const f=(t*(3+(k%3))/4000+k*.619)%1;
+      const h=29+(k*113%14);
+      const level=round(f*h);
+      if(level>air*47)continue;
+      const u=round(dist*cos(a)+sin(f*3+k)*1.1),v=round(dist*ratio*sin(a))-level;
+      const l=sin(PI*f)**.70*(.86+.30*cos(k*5+t*7*tau/4000))*air*(.55+.45*smooth(-v/19));
+      if(k%6===0)glint(u,v,l,1.05);
+      else {
+        halo(u,v,3,4,.18*l);point(u,v,l*1.08);point(u,v+1,.32*l);
+      }
+    }
+    // 紋様を固定し、外周の光だけを回す。
+    for(let k=0;k<4;k++){
+      const a=k*PI/2+t*tau/4000;
+      glint(round(30*cos(a)),round(30*ratio*sin(a)),lit*(.68+.25*beat),1.25);
+    }
+    halo(0,0,10,5,(.067+beat*.07)*lit);
+    glint(0,0,lit*(.76+beat*.17),1.36);
+    const out=image.data;
+    for(let i=0;i<light.length;i++){
+      const v=light[i],j=i*4;
+      out[j]=37+224*smooth((v-.18)/.97);
+      out[j+1]=126+133*smooth((v+.042)/.88);
+      out[j+2]=252+3*smooth(v);
+      out[j+3]=255*min(1,v*2.55);
+    }
+    brush.putImageData(image,0,0);
+    ctx.save();
+    ctx.globalAlpha=gain;ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(tile,round(x)-X,round(y)+6-Y);
+    ctx.restore();
+  };
+})();
+
+</script>
+<script>
+// 竜巻と聖印は併用できる。同じ魔法を重ねたときは前の効果を更新する。
+const SEAL_TICK_MS=500;
 let zones=[];
 function createZone(id,x,y,dx,dy){
   const wind=id==='tornado';
@@ -5867,11 +6016,11 @@ function updateZones(dt){
     z.age+=dt;
     if(z.age>z.duration)continue;
     if(z.wind){z.prevX=z.x;z.prevY=z.y;orbit(z)}
-    const color=z.wind?'#a3fff8':'#baff69';
+    const color=z.wind?'#a3fff8':'#deffff';
     const damage=z.wind?8+grade():4+Math.floor(grade()/2);
     function hit(target,x,y,radius){
       if(Math.hypot(x-z.x,y-z.y)>z.r+radius||z.age<(z.hits.get(target)||0))return false;
-      z.hits.set(target,z.age+(z.wind?320:500));
+      z.hits.set(target,z.age+(z.wind?320:SEAL_TICK_MS));
       return true;
     }
     for(const e of enemies.slice()){
@@ -5890,26 +6039,18 @@ function updateZones(dt){
 function drawZones(ox,oy){
   for(const z of zones){
     const x=z.x-ox*TS,y=z.y-oy*TS,t=z.age;
+    if(!z.wind){
+      drawSeal(x,y,t,z.duration);
+      continue;
+    }
     ctx.save();
     ctx.globalAlpha=Math.min(1,(z.duration-t)/300);
-    if(z.wind){
-      millGlow(x,y,18,'#53e7f48a');
-      for(let j=0;j<7;j++){
-        const v=y+10-3.5*j,r=3+j*1.45,u=x+2*Math.sin(t/90+j*.6);
-        for(let i=0;i<16;i++){
-          const a=t/72+j*1.1+i*.28;
-          millPixel(u+r*Math.cos(a),v+r*.26*Math.sin(a),2,1.5,i<5?'#fafefa':i<10?'#90fff7':'#38aed7');
-        }
-      }
-    }else{
-      millGlow(x,y,z.r,'#7cea38b5');
-      for(let i=0;i<36;i++){
-        const a=i*2.4+t/2900,r=z.r*Math.sqrt((i+.5)/36);
-        const u=x+Math.cos(a)*r,v=y+Math.sin(a)*r;
-        const f=(i*.167+t/940)%1;
-        millPixel(u-4,v-3,8,6,'#74df463d');
-        millPixel(u-1,v-10*f,3,3,f<.7?'#58bc33':'#baf464');
-        millPixel(u,v-10*f,1,1,'#efffad');
+    millGlow(x,y,18,'#53e7f48a');
+    for(let j=0;j<7;j++){
+      const v=y+10-3.5*j,r=3+j*1.45,u=x+2*Math.sin(t/90+j*.6);
+      for(let i=0;i<16;i++){
+        const a=t/72+j*1.1+i*.28;
+        millPixel(u+r*Math.cos(a),v+r*.26*Math.sin(a),2,1.5,i<5?'#fafefa':i<10?'#90fff7':'#38aed7');
       }
     }
     ctx.restore();
