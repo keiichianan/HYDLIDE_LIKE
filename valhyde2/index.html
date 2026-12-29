@@ -481,7 +481,7 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
       <button id="bBag" class="gbtn">持ち物 <span class="kbd">J</span></button>
       <button id="bHint" class="gbtn">ヒント <span class="kbd">H</span></button>
       <button id="bBest" class="gbtn">図鑑 <span class="kbd">B</span></button>
-      <button id="bSound" class="gbtn">音 <span class="kbd">M</span></button>
+      <button id="bSound" aria-pressed="true" class="gbtn">音 <span class="kbd">M</span></button>
       <button id="bSave" class="gbtn">セーブ <span class="kbd">K</span></button>
       <button id="bLoad" class="gbtn">ロード <span class="kbd">L</span></button>
     </div>
@@ -1407,13 +1407,397 @@ function buildCastle(){
 
 </script>
 <script>
-// ================= サウンド・BGM (Phase 4: ボス専用BGM & 水抜き轟音追加) =================
-let AC=null,soundOn=true,bgmTrack=null,bgmStep=0,bgmNext=0;
-const midi=n=>440*Math.pow(2,(n-69)/12);
+// VALHYDE オリジナル楽曲。1行1小節、和音 | 主旋律 | 応答する旋律。
+// 長さの単位は8分音符。D5:3 は付点4分音符、- は休符、:0.5 は16分音符。
+const BGM=(()=>{
+  // 左端はベース。残りは弦と分散和音のためのボイシング。
+  const voicings={
+    D:'D2 A3 D4 F#4 A4', 'D/F#':'F#2 A3 D4 F#4 A4', D9:'D2 A3 E4 F#4 A4',
+    'D/A':'A2 A3 D4 F#4 A4', 'D/C':'C3 A3 D4 F#4 A4', D7:'D2 A3 C4 F#4 A4',
+    Bm:'B2 F#3 B3 D4 F#4', 'Bm/A':'A2 F#3 B3 D4 F#4', Bm7:'B2 A3 D4 F#4 B4',
+    G:'G2 G3 B3 D4 G4', G6:'G2 G3 B3 E4 G4', G7:'G2 G3 B3 D4 F4',
+    'G/B':'B2 G3 B3 D4 G4', 'G/D':'D2 G3 B3 D4 G4',
+    A:'A2 A3 C#4 E4 A4', 'A/C#':'C#3 A3 C#4 E4 A4', A7:'A2 G3 C#4 E4 A4',
+    Asus:'A2 A3 D4 E4 A4', 'A/G':'G2 A3 C#4 E4 A4',
+    Em:'E2 G3 B3 E4 G4', Em7:'E2 G3 B3 D4 G4', 'Em/G':'G2 G3 B3 E4 G4',
+    'F#m':'F#2 A3 C#4 F#4 A4', 'F#7':'F#2 A#3 C#4 E4 F#4',
+    'F#7/A#':'A#2 F#3 A#3 C#4 E4', B7:'B2 A3 D#4 F#4 B4',
+    'B7/D#':'D#2 A3 D#4 F#4 B4', 'B7/F#':'F#2 A3 B3 D#4 F#4',
+    C:'C3 G3 C4 E4 G4', C9:'C3 G3 D4 E4 G4', 'C/E':'E2 G3 C4 E4 G4',
+    'C/B':'B2 G3 C4 E4 G4',
+    Am:'A2 A3 C4 E4 A4', 'Am/G':'G2 A3 C4 E4 A4', 'Am/C':'C3 A3 C4 E4 A4',
+    E7:'E2 G#3 B3 D4 E4', 'E7/G#':'G#2 G#3 B3 D4 E4',
+    F:'F2 A3 C4 F4 A4', 'F/A':'A2 A3 C4 F4 A4',
+    Fmaj:'F2 A3 C4 E4 A4',
+    Dm:'D2 A3 D4 F4 A4', 'Dm/F':'F2 A3 D4 F4 A4', 'Dm/A':'A2 A3 D4 F4 A4',
+    'Dm/C':'C3 A3 D4 F4 A4', Gm:'G2 G3 Bb3 D4 G4','Gm/Bb':'Bb2 G3 Bb3 D4 G4',
+    Bb:'Bb2 F3 Bb3 D4 F4', 'Bb/D':'D2 F3 Bb3 D4 F4',
+    Eb:'Eb2 G3 Bb3 Eb4 G4', 'Eb/G':'G2 G3 Bb3 Eb4 G4',
+    Cm:'C3 G3 C4 Eb4 G4', 'Cm/Bb':'Bb2 G3 C4 Eb4 G4', Ab:'Ab2 Ab3 C4 Eb4 Ab4',
+    'G7/B':'B2 G3 B3 D4 F4', 'G7/D':'D2 G3 B3 D4 F4',
+    'C/D':'D2 G3 C4 E4 G4',
+  };
+  function pitch(s){
+    const [,letter,alt,oct]=s.match(/^([A-G])([#b]?)(\d)$/);
+    return 12*(1+Number(oct))+[0,2,4,5,7,9,11]['CDEFGAB'.indexOf(letter)]+(alt==='#'?1:alt==='b'?-1:0);
+  }
+  const chords=Object.fromEntries(Object.entries(voicings).map(([k,v])=>[k,v.split(' ').map(pitch)]));
+  const voices={
+    field:['horn','reed','flute','horn'],village:['flute','reed'],
+    sky:['flute','bell','reed'],dungeon:['bell','flute'],
+    castle:['horn','reed'],boss:['reed','horn','reed'],dragon:['horn','reed','horn'],
+    prologue:['flute','reed'],ending:['flute','reed'],valhalla:['bell','flute'],
+  };
+  function compose(style,bpm,beats,score){
+    const bars=score.trim().split('\n').map(row=>row.trim().split(/\s*\|\s*/));
+    const steps=Array.from({length:bars.length*beats*4},()=>[]);
+    const tempo=15/bpm;
+    const fight=style==='boss'||style==='dragon';
+    for(let i=0;i<bars.length;i++){
+      const [name,melody,answer]=bars[i],c=chords[name],n=beats*2;
+      const section=Math.floor(i/8),end=i%8===7;
+      const quiet=style==='field'&&section===2||fight&&section===1;
+      const add=(at,inst,key,len,strength=1)=>{
+        steps[(i*n+at)*2].push({inst,key,dur:len*2*tempo,strength});
+      };
+      function line(notes,inst,level){
+        if(!notes)return;
+        let at=0;
+        for(const token of notes.split(/\s+/)){
+          const [note,duration='1']=token.split(':'),len=Number(duration);
+          if(note!=='-'){
+            const emphasis=at===0?1.08:at%2===0?1:.91;
+            add(at,inst,pitch(note),len,level*emphasis);
+            if(style==='dungeon'&&inst==='bell'&&len>=2&&at+1.5<n){
+              add(at+1.5,'bell',pitch(note),len*.72,.22);
+            }
+          }
+          at+=len;
+        }
+        if(at!==n)throw Error(style+' 小節 '+(i+1)+' の長さ '+at);
+      }
+      const lead=voices[style][section];
+      line(melody,lead,quiet ? .92:1);
+      line(answer,lead==='flute'?'reed':'flute',.68);
+      // 弦は小節をまたいで重ねる。後半の盛り上がりでは上声を加える。
+      const swell=section>=2&&!quiet||style==='ending'||style==='dragon';
+      for(let j=1;j<=(swell?4:3);j++)add(0,'strings',c[j],n+.16,(fight ? .78:.88)*(j===4 ? .68:1));
+      const root=c[0],low=(at,len,up=0,v=1)=>add(at,fight?'drive':'bass',root+up,len,v);
+      const harp=(pattern,gain=1)=>{
+        pattern.forEach((j,k)=>{
+          if(j)add(k,'harp',c[j],1.65,gain*(k%2 ? .78:1));
+        });
+      };
+      const hit=(at,inst,strength=1)=>add(at,inst,0,1,strength*(fight?1.32:1));
+      if(style==='village'){
+        low(0,2.8);low(4,1.55,i%2?12:7,.69);
+        for(const at of [2,4])for(const j of [1,2,3])add(at,'pizz',c[j],.85,at===2 ? .85:.62);
+        harp(i%2?[0,2,0,4,0,3]:[0,0,0,3,4,0],.78);
+      }else if(style==='dungeon'){
+        low(0,4.7);if(i%2)low(5,.8,12,.56);
+        harp(i%2?[1,0,3,0,2,0]:[1,2,0,3,0,2],.84);
+        if(i%4===0)hit(0,'drum',.58);
+        if(end)hit(5,'drum',.43);
+      }else if(beats===3){
+        low(0,3.8);low(4,1.8,i%2?12:7,.62);
+        harp(i%2?[1,3,4,3,2,3]:[1,2,3,4,3,2],style==='sky'?1.03:.83);
+        if(style==='sky'){
+          hit(0,'drum',.56);hit(3,'tick',.55);
+          if(i%2)hit(5,'tick',.33);
+        }else if(i%4===0)hit(0,'shimmer',.46);
+      }else if(style==='field'&&!quiet||style==='castle'){
+        const dark=style==='castle';
+        low(0,1.65);low(2,.78,12,.72);low(3,.74,7,.68);
+        low(4,1.56);low(6,1.18,i%2?7:12,.79);
+        harp(i%2?[0,2,3,4,0,3,2,3]:[1,2,3,0,2,3,4,0],dark ? .52:.77);
+        hit(0,'drum',.84);hit(4,'drum',.64);
+        hit(2,'snare',dark ? .76:.54);hit(6,'snare',.64);
+        if(dark||section===3)for(const at of [1,3,5,7])hit(at,'tick',.45);
+        if(end){hit(6.5,'snare',.32);hit(7,'drum',.63);hit(7.5,'snare',.48)}
+        if(i%8===0)hit(0,'shimmer',.58);
+      }else if(fight){
+        for(let at=0;at<8;at++){
+          const up=(at===3||at===6)?12:0;
+          low(at,.86,up,at%2 ? .73:.98);
+          if(at%2||!quiet)hit(at,'tick',at%2 ? .6:.37);
+        }
+        const accents=style==='dragon'?[0,1.5,3,4,5.5]:[0,3,4,5];
+        for(const at of accents){
+          hit(at,'drum',at===0?1:.78);
+          for(const j of [1,2,3])add(at,'pizz',c[j],.74,quiet ? .51:.8);
+        }
+        hit(2,'snare',.87);hit(6,'snare',.96);
+        if(i%4===0)hit(0,'shimmer',.87);
+        if(i%4===3){
+          hit(5.5,'snare',.4);hit(7,'drum',.88);hit(7.5,'snare',.65);
+          if(end)hit(6.5,'snare',.53);
+        }
+      }else{
+        low(0,3.6);low(4,3.55,i%2?12:7,.65);
+        harp(i%2?[1,3,4,3,2,3,1,2]:[1,2,3,4,0,3,2,3],.9);
+        if(i%4===0)hit(0,'shimmer',.46);
+        if(style==='field'){hit(0,'drum',.56);hit(6,'snare',.47)}
+        if(style==='ending'&&i%4===2)add(0,'bell',c[3]+12,3,.47);
+      }
+    }
+    return {tempo,steps,barSteps:beats*4};
+  }
+  // 冒険の主題。上行する四度の呼びかけが、魔竜戦と再会の曲に姿を変えて戻る。
+  return {
+    field:compose('field',124,4,`
+      D     | A4 D5:2 F#5 E5:2 D5 A4
+      A/C#  | B4 C#5 E5:3 A4 B4 C#5
+      Bm7   | D5:3 A4 F#4 A4 B4:2
+      G     | G4:2 - D4 G4 B4 D5 E5
+      D/F#  | F#5:3 E5 D5 A4 D5:2
+      Em7   | B4 E5:2 D5 B4 G4 A4 B4
+      Asus  | D5:3 E5 A4:2 G4:2
+      A     | F#4 E4:3 -:2 E4 A4
+      D     | F#4 A4 D5:3 F#5 E5 D5 | -:4 A4:2 B4:2
+      A/C#  | C#5 E5:2 A5 G5 F#5 E5:2 | A4:3 E4 A4:4
+      Bm    | F#5 D5:3 B4 D5 E5 F#5
+      F#m   | C#5:2 - A4 C#5:2 E5:2 | - E4 F#4 A4 F#4:4
+      G     | B4 D5:2 G5 F#5:2 E5 D5
+      D/F#  | A4:2 D5 F#5 E5:2 D5:2
+      Em7   | B4:2 G4 A4 B4 D5 E5:2 | G4:4 G4:2 B4:2
+      A7    | C#5:3 B4 A4:2 - F#4
+      Bm    | F#4 B4:3 D5:2 C#5 B4 | -:4 F#4:2 A4:2
+      F#7/A# | A#4:2 C#5:2 F#5:3 E5
+      Bm/A  | D5:2 B4 A4 F#4:3 - | -:2 F#4:2 D4 E4 F#4 A4
+      G     | G4:3 B4 D5:2 E5:2
+      Em7   | G5:3 F#5 E5:2 D5 B4
+      Bm    | F#5:2 D5 B4 A4:2 F#4:2 | D4:4 F#4:2 D4:2
+      Bb    | Bb4:2 D5:2 F5:3 E5
+      C     | E5:2 G5:2 C5:2 - A4
+      D     | A4 D5:2 F#5 E5:2 D5 A4 | F#4:3 A4 B4:2 A4:2
+      A/C#  | B4 C#5 E5:3 F#5 G5 E5 | E4:2 A4:3 B4 C#5:2
+      Bm7   | F#5:3 D5 A4:2 B4 C#5
+      G     | D5:2 E5 G5 B5:2 A5 G5 | G4:3 B4 D5:2 E5:2
+      D/A   | A5:3 F#5 E5:2 D5 A4
+      Em7   | G4 B4 D5 E5 G5:2 F#5 E5
+      A7    | C#5:2 E5 A5 G5:2 E5:2 | A4:3 C#5 E5:2 C#5:2
+      D     | D5:5 - A4 B4 | F#4:2 A4 D5 F#5:2 -:2
+    `),
+    // 城を望む丘。元国王と師匠の会話には小編成の前奏曲。
+    prologue:compose('prologue',92,3,`
+      D9    | A4 D5:2 E5 F#5:2
+      A/C#  | E5:3 C#5 A4:2
+      Bm    | B4:2 F#4 B4 D5:2
+      G     | G4:4 -:2 | -:2 D4 G4 B4 D5
+      D/F#  | A4 D5:2 F#5 E5 D5
+      Em7   | B4:2 E5:2 D5 B4
+      Asus  | A4:3 D5 E5:2
+      A     | C#5:4 -:2 | -:3 E4 A4 C#5
+      Bm7   | D5:3 C#5 B4 A4
+      F#m   | C#5:2 A4 F#4 E4:2
+      G6    | G4 A4 B4:2 E5:2
+      D/F#  | D5:4 A4:2 | -:2 F#4 A4 D5 F#5
+      Em7   | B4:2 G4 A4 D5:2
+      A7    | E5:3 G5 F#5 E5
+      D     | D5:5 - | -:2 A4 D5 F#5:2
+      A     | -:2 E4:2 A4:2
+    `),
+    // 村。三拍子の踊りとピチカート。
+    village:compose('village',99,3,`
+      G    | B4:2 - D5 G5 F#5
+      D/F# | E5 D5:2 A4 F#4 A4
+      Em7  | G4 B4 E5:2 D5 B4
+      C    | C5:3 G4 E4:2 | -:2 G4 C5 E5:2
+      G/B  | D4 G4 B4 D5 G5:2
+      Am   | E5:2 C5:2 B4 A4
+      D7   | F#4 A4 D5:2 C5:2
+      G    | B4:4 -:2 | G4:2 D4 G4 B4 D5
+      C    | E5:3 G5 E5 C5
+      B7   | D#5 B4 F#4:2 - B4
+      Em   | E5 D5 B4:2 G4 B4
+      A7   | C#5:3 E5 A4:2 | A4:2 - C#5 E5:2
+      Am   | C5:2 A4 C5 E5 C5
+      D7   | D5:2 A4 D5 F#5 A5
+      G    | G5:3 D5 B4 G4
+      D7   | A4:3 - D4 F#4
+    `),
+    // 地下。低音の拍を残し、鐘と笛が別々の場所から響く。
+    dungeon:compose('dungeon',81,3,`
+      Em    | B4:3 - F#5 G5
+      C     | E5:3 -:3 | -:3 G4:2 E4
+      Am    | -:2 A4 E5:2 B4
+      B7    | D#5:4 -:2
+      Em    | G4 B4:2 F#5:3
+      C/B   | E5:2 C5:2 -:2 | -:2 G4:2 E4:2
+      Fmaj  | A4:3 C5 B4 A4
+      B7    | F#4:3 -:3 | -:3 D#4 F#4 A4
+      Am    | C5:2 B4 A4:2 E4
+      Em/G  | G4:4 -:2
+      Fmaj  | A4 C5 E5:2 C5 A4
+      E7    | G#4:4 B4:2 | E4:3 - D4 B3
+      Am    | C5:3 E5:2 F5
+      C     | G5:2 E5 D5:2 C5
+      B7/F# | B4:2 F#4 A4 B4:2
+      B7    | D#4:3 -:3 | -:2 F#4:2 B4:2
+    `),
+    // 塔の上空。6拍の流れにハープを重ねる。
+    sky:compose('sky',134,3,`
+      G     | D5:2 B4 G4 B4 D5
+      D/F#  | A5:3 F#5:2 E5
+      Em7   | G5:2 F#5 E5 D5 B4
+      C9    | D5:3 -:3 | - G4 B4 D5 E5:2
+      G/B   | B4 D5:2 G5:2 B5
+      Am    | A5:2 E5 C5 E5 A5
+      C/D   | G5:3 E5 D5 C5
+      D     | A4:4 -:2
+      Em    | B4:2 E5 G5:3
+      B7/D# | F#5:2 D#5 B4:2 A4
+      G/D   | G4 B4 D5 G5:2 A5
+      A/C#  | E5:4 -:2 | -:2 A4 C#5 E5:2
+      C     | G5:2 E5 C5 E5 D5
+      G/B   | B4:3 D5 G5 B5
+      Am    | A5:3 E5:2 C5
+      D7    | D5:4 C5 A4
+      G     | B4:2 G4 D5:2 B4 | -:3 G5:2 F#5
+      D/F#  | A4:2 F#4 A4 D5 F#5
+      Em7   | G5:2 F#5 E5 D5 B4
+      C9    | E5:3 D5 G4 C5
+      G/D   | D5:2 G5 B5:2 A5
+      C     | G5 E5 C5 D5 E5 G5
+      D7    | A5:3 F#5:2 E5 | F#4 A4 C5 D5:3
+      G     | G5:4 -:2 | B4:2 D5 G5 D5 B4
+    `),
+    // 魔城。低い金管と軍太鼓。
+    castle:compose('castle',109,4,`
+      Cm    | G4:3 C5:0.5 D5:0.5 Eb5:2 D5 C5
+      Cm/Bb | Bb4:2 G4:2 C5:3 G4
+      Ab    | Ab4:3 Bb4 C5 Eb5:2 C5
+      G7    | B4:4 G4:2 -:2 | -:4 D5:2 B4 G4
+      Cm    | Eb4 G4 C5:2 G5:3 F5
+      Gm/Bb | D5:2 Bb4 D5 F5:2 D5:2
+      Ab    | Eb5:3 C5 Ab4 Bb4 C5:2
+      G7    | D5:3 B4 G4:2 - D4
+      Eb    | G4:2 Bb4 Eb5 G5:3 D5
+      Bb/D  | F5:2 D5 Bb4 F4:2 Bb4:2
+      Cm    | C5:2 G4:2 Eb5:2 G5:2
+      G7/B  | F5:3 D5 B4:2 -:2 | -:4 G4 B4 D5 F5
+      Ab    | C5:2 Eb5:2 Ab5:3 G5
+      Eb/G  | G5 F5 Eb5 D5 Eb5:2 Bb4:2
+      G7/D  | B4:2 D5:2 F5:2 D5 B4
+      Cm    | C5:5 -:2 G4
+    `),
+    boss:compose('boss',158,4,`
+      Am    | A4:1.5 E5:0.5 - C5 D5 E5:2 A4
+      F     | F5:2 E5 C5 A4:2 C5 D5
+      G     | B4 D5 G5:2 - D5 E5 F5
+      E7    | E5:2 B4 G#4 B4:2 - G#4
+      Am    | A4 C5 E5 A5:2 E5 D5 C5
+      F     | F5:1.5 E5:0.5 C5 A4 C5:2 E5:2
+      Dm    | D5 F5 A5:2 G5 F5 E5 D5
+      E7    | G#5:3 E5 B4:2 - E5
+      Fmaj  | A4:3 C5 E5:2 - D5 | C4:2 F4 A4 C5:4
+      C/E   | G4 C5:2 D5 E5:2 G5 E5
+      Dm    | F5:3 E5 D5 A4:2 F4
+      Am/C  | E4 A4 C5 E5 A5:3 G5
+      Bb    | F5 D5:2 Bb4 D5 F5:3
+      F/A   | A5:2 G5 F5 C5:2 - A4
+      E7    | G#4 B4 D5 E5 G#5:2 A5 B5
+      E7    | G#5:2 E5 B4 E5:2 -:2 | B4:2 G#4 E4 G#4 B4 D5 E5
+      Am    | A5:2 E5 A5:2 G5 E5 C5
+      Am/G  | E5:3 A4 C5 D5 E5 A5
+      F     | F5:1.5 E5:0.5 C5 D5 A4:2 C5:2
+      G     | D5:2 B4 G4 B4 D5 G5:2
+      Dm/F  | A5:3 F5 D5 E5 F5 A5
+      Am    | E5 C5 A4 C5 E5:3 D5
+      E7/G# | B4 D5 E5 G#5 B5:2 G#5:2
+      E7    | E5:2 - B4 G#4:2 E4 G#4
+    `),
+    // ガルド。主題を短調に変奏し、低弦で3+3+2のアクセントを刻む。
+    dragon:compose('dragon',148,4,`
+      Dm    | A4 D5:2 F5 E5:2 D5 A4 | D4:3 F4 A4:2 F4:2
+      Bb    | Bb4 D5 F5:2 Bb5:2 A5 G5
+      Gm    | G5:2 D5 Bb4 G4 Bb4 D5 G5
+      A7    | E5:3 C#5 A4:2 - E4
+      Dm    | F4 A4 D5 F5:2 D5 E5 F5
+      Dm/C  | A5:2 F5:2 D5 C5 A4 D5
+      Bb    | Bb4 D5 F5 Bb5 A5:2 G5 F5
+      A7    | E5 C#5:2 A4 E5:2 -:2 | -:4 A4 C#5 E5 G5
+      Gm    | Bb4:3 A4 G4 D4 G4 A4
+      Dm/F  | A4 D5:2 E5 F5:3 A4
+      Eb    | Bb4 Eb5 G5:2 - Eb5 D5 Bb4
+      Bb/D  | F5:3 D5 Bb4:2 - F4
+      Cm    | G4:2 C5:2 Eb5:3 D5
+      Gm/Bb | D5:3 Bb4 G4 Bb4 D5 F5
+      Asus  | E5:2 D5 E5 A5:2 G5 E5
+      A7    | C#5:2 A4:2 C#5 E5 G5 A5
+      Dm    | D5:2 A4 F5:2 E5 D5 A4 | F4:2 D4 A4:3 F4:2
+      C     | E5:2 G5 C6 G5:2 E5 C5
+      Bb    | D5 F5 Bb5:2 A5:2 F5 D5
+      F/A   | C5:2 A4 C5 F5:3 E5
+      Gm    | D5:2 G5 Bb5:2 A5 G5 D5
+      Eb    | Eb5 G5 Bb5 G5 Eb5:2 D5 Bb4
+      Dm/A  | A4 D5 F5 A5:2 F5 D5 A4
+      A7    | C#5:1.5 D5:0.5 E5 G5 A5:2 E5 C#5
+    `),
+    // 再会。4秒で明るい主和音に着地する。
+    ending:compose('ending',120,4,`
+      G     | -:2 D4 G4 B4:2 D5:2
+      Asus  | E5:3 D5 A4:2 - E4
+      D     | A4 D5:2 F#5 E5:2 D5 A4
+      D/C   | F#4 A4 D5:2 C5:2 A4:2
+      G/B   | B4:2 D5 G5 F#5:2 E5 D5
+      Gm/Bb | Bb4:2 D5:2 G5:3 F5
+      D/A   | F#5:2 E5 D5 A4:2 B4 A4
+      A7    | E5:4 -:2 C#5 A4
+      Bm7   | D5:3 A4 F#4 A4 B4 D5 | F#4:3 E4 D4:2 F#4:2
+      F#m   | C#5:2 E5 A5 F#5:2 E5 C#5
+      G     | D5:2 B4 G4 D5:2 G5:2
+      D/F#  | A5:3 F#5 E5:2 D5 A4
+      Em7   | B4:2 G4 B4 E5:2 G5:2
+      A7    | F#5 E5 C#5 A4 E5:3 C#5
+      D9    | D5:6 -:2 | -:2 F#4 A4 D5 E5 F#5:2
+      D     | A4:4 -:4 | F#5:2 E5 D5 A4:4
+    `),
+    valhalla:compose('valhalla',104,3,`
+      Bm    | - F#4 B4 D5:3
+      A     | C#5 E5:2 A4:3
+      G     | B4 D5:2 G5 F#5 E5
+      D/F#  | D5:3 A4:2 F#4
+      Em7   | G4 B4 E5 G5:2 F#5
+      A7    | E5 A5:2 G5 E5 C#5
+      D9    | D5:2 E5 F#5 A5:2
+      D     | F#5:3 -:3 | A4 D5:2 F#5 E5 D5
+      G     | D5:2 B4 G4 B4 D5
+      A/G   | E5:3 C#5 A4 E4
+      F#m   | A4 C#5 E5 F#5:3
+      Bm    | D5:2 A4 F#4 B4 D5
+      Em    | E5:2 G5 B5:2 A5
+      A     | A5:2 E5 C#5 E5 A5
+      D     | F#5:3 D5:2 A4
+      F#7   | C#5:3 A#4:2 -
+    `),
+  };
+})();
 
+</script>
+<script>
+// Web Audio を最初の操作で開始。効果音と楽曲を別々にミックスする。
+let AC=null,soundOn=true,masterGain=null,musicGain=null,ensemble=null;
+let bgmTrack=null,playingTrack=null,part=null,bgmStep=0,bgmNext=0;
+const midi=n=>440*Math.pow(2,(n-69)/12);
 function initAudio(){
-  if(AC)return;
-  try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){AC=null}
+  if(!AC){
+    try{
+      AC=new (window.AudioContext||window.webkitAudioContext)();
+      masterGain=AC.createGain();
+      masterGain.gain.value=soundOn?1:0;
+      masterGain.connect(AC.destination);
+      musicGain=AC.createGain();musicGain.connect(masterGain);
+    }catch{AC=null;return}
+  }
+  if(soundOn&&(AC.state==='suspended'||AC.state==='interrupted'))AC.resume().catch(()=>{});
+}
+function switchAudio(){
+  soundOn=!soundOn;
+  initAudio();
+  if(!AC)return;
+  masterGain.gain.setTargetAtTime(soundOn?1:0,AC.currentTime,.008);
+  pumpMusic();
 }
 function tone(freq,dur,type='square',vol=0.05,slide=0,delay=0){
   if(!soundOn||!AC)return;
@@ -1422,13 +1806,22 @@ function tone(freq,dur,type='square',vol=0.05,slide=0,delay=0){
   if(slide)o.frequency.linearRampToValueAtTime(Math.max(30,freq+slide),t+dur);
   g.gain.setValueAtTime(vol,t);
   g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  o.connect(g);g.connect(AC.destination);
+  o.connect(g);g.connect(masterGain);
   o.start(t);o.stop(t+dur+0.02);
 }
 function arp(notes,step,type='square',vol=0.05){
   notes.forEach((n,i)=>tone(midi(n),step*1.2,type,vol,0,i*step));
 }
+// 取得・レベルアップなどの短い合図は、BGMを一瞬だけ下げて聞き取りやすくする。
+const cues=new Set(['item','gem','level','inn','fairy','unlock','roar']);
 function sfx(k){
+  if(!soundOn||!AC)return;
+  if(cues.has(k)){
+    const gain=musicGain.gain,t=AC.currentTime;
+    gain.cancelScheduledValues(t);
+    gain.setTargetAtTime(.56,t,.012);
+    gain.setTargetAtTime(1,t+.25,.14);
+  }
   switch(k){
     case 'hit':tone(330,0.06,'square',0.05,-160);break;
     case 'backstab':tone(660,0.05,'square',0.06,220);tone(990,0.08,'triangle',0.06,-180,0.04);break;
@@ -1467,35 +1860,166 @@ function sfx(k){
   }
 }
 
-const BGM={
-  field:{tempo:0.15,mel:[69,0,73,76,81,0,80,78,76,0,73,0,74,76,78,0,76,0,74,73,71,0,73,74,76,0,0,73,69,0,0,0],bass:[45,0,57,0,45,0,57,0,42,0,54,0,50,0,52,0,49,0,61,0,47,0,59,0,52,0,64,0,45,0,57,0]},
-  village:{tempo:0.19,mel:[72,0,76,79,84,0,79,0,77,76,74,0,72,0,74,76,79,0,76,72,74,0,71,0,72,0,0,0,76,74,72,0],bass:[48,0,55,0,48,0,55,0,53,0,57,0,48,0,55,0,55,0,59,0,50,0,55,0,48,0,55,0,48,0,52,0]},
-  dungeon:{tempo:0.2,mel:[57,0,0,60,59,0,56,0,57,0,0,0,0,0,52,0,53,0,0,57,56,0,52,0,50,0,0,0,52,0,0,0],bass:[33,0,33,0,33,0,32,0,33,0,33,0,28,0,28,0,29,0,29,0,28,0,28,0,26,0,26,0,28,0,28,0]},
-  sky:{tempo:0.155,mel:[76,0,79,83,88,0,86,83,84,0,81,0,79,81,83,0,81,0,79,76,74,0,76,79,83,0,86,84,83,0,0,0],bass:[52,0,59,0,52,0,59,0,48,0,55,0,50,0,57,0,45,0,52,0,47,0,54,0,52,0,59,0,55,0,59,0]},
-  castle:{tempo:0.14,mel:[62,0,65,69,68,0,65,62,64,0,67,70,69,0,0,0,62,0,65,69,74,0,72,70,69,67,65,64,62,0,0,0],bass:[38,0,50,38,38,0,50,38,40,0,52,40,45,0,57,45,38,0,50,38,34,0,46,34,33,0,45,33,38,0,50,38]},
-  boss:{tempo:0.105,mel:[64,64,67,71,70,69,67,64,67,0,71,74,76,0,74,71,69,69,72,76,75,74,72,69,71,72,74,76,79,0,76,0],bass:[40,40,52,40,40,40,52,40,43,43,55,43,40,40,52,40,45,45,57,45,45,45,57,45,47,47,59,47,47,47,59,47]},
-  ending:{tempo:0.21,mel:[72,0,76,79,84,0,83,84,86,0,84,83,79,0,0,0,77,0,81,84,83,0,79,76,74,0,76,79,76,0,0,0,72,0,76,79,84,0,86,88,89,0,88,86,84,0,79,0,81,0,83,84,86,0,83,79,84,0,0,0,0,0,0,0],bass:[48,0,55,0,52,0,55,0,50,0,57,0,55,0,59,0,53,0,60,0,52,0,55,0,50,0,55,0,48,0,55,0,48,0,55,0,52,0,55,0,53,0,60,0,52,0,55,0,53,0,57,0,55,0,59,0,48,0,55,0,48,0,0,0]},
+// 16ビット風の音色。各楽器の倍音と音量の立ち上がり、減衰、余韻、定位を別々に設定。
+// [倍音, 音量, attack, decay, sustain, release, pan]
+const timbres={
+  horn:   [[1,.62,.39,.18,.12,.07,.043,.017], .046,.026,.105,.76,.11, -.10],
+  reed:   [[1,.24,.52,.085,.18,.035,.052,.016,.019], .041,.014,.085,.73,.094,.09],
+  flute:  [[1,.22,.088,.042,.015], .034,.034,.09,.84,.14,.21],
+  bell:   [[1,.32,.05,.145,.024,.016], .032,.005,.34,.26,.56,.15],
+  harp:   [[1,.41,.15,.21,.062,.04,.031], .019,.006,.28,.075,.15,-.36],
+  pizz:   [[1,.56,.44,.23,.14,.15,.063], .014,.004,.145,.12,.088,.32],
+  bass:   [[1,.53,.31,.19,.11,.06,.041,.026], .039,.013,.18,.55,.065,0],
+  drive:  [[1,.76,.6,.3,.25,.23,.11,.085,.077,.056], .046,.008,.095,.48,.043,0],
+  strings:[[1,.61,.42,.29,.26,.16,.133,.09,.065,.044,.022], .010,.19,.32,.86,.31,-.15],
 };
-function note(n,t,dur,type,vol){
-  if(!n)return;
-  const o=AC.createOscillator(),g=AC.createGain();
-  o.type=type;o.frequency.setValueAtTime(midi(n),t);
-  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur+0.02);
-}
-function setTrack(name){if(bgmTrack===name)return;bgmTrack=name;bgmStep=0;if(AC)bgmNext=AC.currentTime+0.05}
-setInterval(()=>{
-  if(!AC||!soundOn||!bgmTrack||typeof state==='undefined'||(state!=='play'&&state!=='shop'&&state!=='bestiary'&&state!=='win'))return;
-  const tr=BGM[bgmTrack];if(!tr)return;
-  if(bgmNext<AC.currentTime)bgmNext=AC.currentTime+0.02;
-  while(bgmNext<AC.currentTime+0.25){
-    const i=bgmStep%tr.mel.length;
-    const isEnd=bgmTrack==='ending';
-    note(tr.mel[i],bgmNext,tr.tempo*(isEnd?1.15:0.9),isEnd?'triangle':'square',isEnd?0.045:0.018);
-    note(tr.bass[i],bgmNext,tr.tempo*0.95,'triangle',isEnd?0.04:0.05);
-    bgmNext+=tr.tempo;bgmStep++;
+
+// 打楽器と部屋の残響だけは最初の演奏時に一度作る。ゲーム本体の乱数は進めない。
+function makeEnsemble(ctx,output){
+  const rate=ctx.sampleRate;
+  let seed=1729;
+  function noise(){
+    seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+    return seed/2147483648-1;
   }
-},50);
+  function buffer(sec,channels,sample){
+    const b=ctx.createBuffer(channels,Math.ceil(rate*sec),rate);
+    for(let ch=0;ch<channels;ch++){
+      const data=b.getChannelData(ch);
+      let low=0;
+      for(let i=0;i<data.length;i++){
+        const r=noise();
+        low+=(r-low)*.33;
+        data[i]=sample(i/rate,r,low);
+      }
+    }
+    return b;
+  }
+  const drums={
+    drum:buffer(.43,1,(t,r,l)=>.054*Math.exp(-14*t)*Math.sin(6.283*(77*t+1.7*(1-Math.exp(-78*t))))
+        +.026*Math.exp(-31*t)*Math.sin(995*t)+.042*l*Math.exp(-75*t)),
+    snare:buffer(.31,1,(t,r,l)=>.042*Math.exp(-18*t)*(r-.6*l)+.034*Math.exp(-31*t)*Math.sin(1230*t)),
+    tick:buffer(.095,1,(t,r,l)=>.018*(r-l)*Math.exp(-49*t)),
+    shimmer:buffer(1.17,1,(t,r,l)=>.015*(r-.76*l)*Math.exp(-5.4*t)*(1-Math.exp(-170*t))),
+  };
+  const waves={};
+  for(const [id,[partials]] of Object.entries(timbres)){
+    waves[id]=ctx.createPeriodicWave(new Float32Array(partials.length+1),new Float32Array([0,...partials]));
+  }
+  // 軽く高域を丸めてから、短いステレオ残響を薄く足す。効果音はここを通さない。
+  const mix=ctx.createBiquadFilter();
+  mix.type='lowpass';mix.frequency.value=6200;mix.Q.value=-3;
+  mix.connect(output);
+  const room=ctx.createConvolver(),wet=ctx.createGain();
+  room.normalize=false;
+  room.buffer=buffer(1.18,2,(t,r,l)=>t<.024?0:l*Math.exp(-5.3*t)*.065*Math.sqrt(44100/rate));
+  wet.gain.value=.23;
+  mix.connect(room);room.connect(wet);wet.connect(output);
+
+  // 曲ごとの出力を持たせ、切り替え時は予約済みの音も一緒にフェードさせる。
+  return function openPart(){
+    const bus=ctx.createGain(),positions=new Map();
+    bus.connect(mix);
+    function channel(pan){
+      if(!pan||!ctx.createStereoPanner)return bus;
+      if(!positions.has(pan)){
+        const p=ctx.createStereoPanner();
+        p.pan.value=pan;p.connect(bus);positions.set(pan,p);
+      }
+      return positions.get(pan);
+    }
+    function play({inst,key,dur,strength},time){
+      if(drums[inst]){
+        const s=ctx.createBufferSource(),g=ctx.createGain();
+        s.buffer=drums[inst];g.gain.value=strength;
+        s.connect(g);g.connect(channel(inst==='tick' ? .29:inst==='snare'?-.18:0));
+        s.start(time);return;
+      }
+      const [,volume,attack,decay,sustain,release,pan]=timbres[inst];
+      const sustainTime=dur*(inst==='strings'?1:inst==='bass' ? .9:.94);
+      const peak=time+Math.min(attack,sustainTime*.32),off=time+sustainTime;
+      const v=volume*strength*Math.min(1.06,Math.pow(2,(70-key)/50));
+      const freq=midi(key);
+      function voice(detune,level,position){
+        const o=ctx.createOscillator(),g=ctx.createGain(),a=g.gain;
+        o.setPeriodicWave(waves[inst]);o.frequency.value=freq;
+        const wind=inst==='horn'||inst==='reed'||inst==='flute';
+        o.detune.setValueAtTime(detune-(wind?12:0),time);
+        o.detune.linearRampToValueAtTime(detune,peak);
+        if(wind||inst==='strings'){
+          // 長い音だけ、少し遅れてビブラートがかかる。
+          for(let t=time+.19,j=0;t<off;t+=.05,j++){
+            const amount=Math.min(1,(t-time-.16)*6)*(inst==='strings'?3:6);
+            o.detune.linearRampToValueAtTime(detune+amount*Math.sin(j*1.57+key),t);
+          }
+        }
+        a.setValueAtTime(0,time);a.linearRampToValueAtTime(level,peak);
+        const decayTime=Math.min(decay,off-peak);
+        const tail=level*Math.pow(sustain,decayTime/decay);
+        a.exponentialRampToValueAtTime(tail,peak+decayTime);
+        a.setValueAtTime(tail,off);
+        a.exponentialRampToValueAtTime(.00001,off+release);
+        o.connect(g);g.connect(channel(position));o.start(time);o.stop(off+release+.01);
+      }
+      // 小さな金属音を重ねると、鐘の打音とハープの弾き始めが弦から浮き出る。
+      if(inst==='bell'||inst==='harp'){
+        const bell=inst==='bell',a=ctx.createOscillator(),g=ctx.createGain();
+        a.frequency.value=freq*(bell?2.73:3.01);
+        g.gain.setValueAtTime(0,time);
+        g.gain.linearRampToValueAtTime(v*(bell ? .36:.27),time+.003);
+        const stop=time+(bell ? .56:.11);
+        g.gain.exponentialRampToValueAtTime(.00001,stop);
+        a.connect(g);g.connect(channel(pan));a.start(time);a.stop(stop);
+      }
+      if(inst==='strings'){
+        voice(-5,.69*v,-.61);voice(5,.69*v,.61);
+      }else voice(0,v,pan);
+    }
+    return {play,gain:bus.gain};
+  };
+}
+
+// 町から戻るたび、またはボスラッシュのたびに同じ冒頭だけを繰り返さない。
+const nextBar=new Map();
+function setTrack(name,restart=false){
+  if(restart)playingTrack=null;
+  bgmTrack=name;
+}
+function pumpMusic(){
+  if(!AC||AC.state!=='running')return;
+  const t=AC.currentTime;
+  const audible=soundOn&&!document.hidden&&state!=='title'&&state!=='over';
+  const name=audible?(state==='lesson'?'prologue':bgmTrack):null;
+  if(name!==playingTrack||(!name&&part)){
+    if(part){
+      if(['field','village','sky','dungeon','castle','boss'].includes(playingTrack)){
+        const {barSteps,steps}=BGM[playingTrack];
+        nextBar.set(playingTrack,Math.ceil(bgmStep/barSteps)*barSteps%steps.length);
+      }
+      part.gain.cancelScheduledValues(t);
+      part.gain.setTargetAtTime(0,t,.042);
+      part=null;
+    }
+    playingTrack=name;bgmStep=nextBar.get(name)||0;
+    if(!name)return;
+    ensemble??=makeEnsemble(AC,musicGain);
+    part=ensemble();
+    bgmNext=AC.currentTime+.032;
+    part.gain.setValueAtTime(.001,bgmNext);
+    part.gain.linearRampToValueAtTime(1,bgmNext+.095);
+  }
+  if(!part)return;
+  const score=BGM[name];
+  // 短い先読みだけを行う。休止明けに過去の音を一度に鳴らさない。
+  if(bgmNext<t)bgmNext=t+.018;
+  while(bgmNext<t+.21){
+    for(const event of score.steps[bgmStep])part.play(event,bgmNext);
+    bgmNext+=score.tempo;
+    bgmStep=(bgmStep+1)%score.steps.length;
+  }
+}
+setInterval(pumpMusic,50);
+document.addEventListener('visibilitychange',pumpMusic);
 
 </script>
 <!-- 共有状態を先に、起動処理を最後に読み込む。 -->
@@ -2288,7 +2812,7 @@ function arriveAdventure(){
 function setupAdventure(){
   IMG.angels=ANGEL_ART.map(([rows,pal])=>makeSprite(rows,pal));
   $('backTitle').onclick=showTitle;
-  $('replay').onclick=()=>{endT=0;$('endMenu').hidden=true};
+  $('replay').onclick=()=>startEnding(valhallaEnding);
 }
 
 </script>
@@ -4007,7 +4531,8 @@ function enterScreen(){
 
   // BGM 切替 (専用ボスBGM・城内安全部屋対応!)
   if(isRefuge())setTrack('village');
-  else if(enemies.some(e=>e.d.boss))setTrack('boss');
+  else if(enemies.some(e=>e.type==='dragon'))setTrack('dragon');
+  else if(enemies.some(e=>e.d.boss||e.type==='ancient_treant'))setTrack('boss');
   else if(['world','coast'].includes(G.map))setTrack('field');
   else if(G.map==='sky')setTrack('sky');
   else if(inCastle(G.map))setTrack('castle');
@@ -4305,9 +4830,9 @@ function killEnemy(e){
 
   // ボス・イベント撃破
   if(e.type==='vampire'){
-    G.flags.vampireDead=1;applyFlags();sfx('item');
+    G.flags.vampireDead=1;applyFlags();sfx('item');setTrack('dungeon');
   }else if(e.type==='ancient_treant'){
-    G.flags.treantDead=1;applyFlags();sfx('item');
+    G.flags.treantDead=1;applyFlags();sfx('item');setTrack('field');
   }else if(e.type==='wizard'){
     G.flags.wizardDead=1;applyFlags();sfx('switch');setTrack('field');
   }else if(e.type==='mad_dragon'){
@@ -5558,7 +6083,11 @@ function bindDirectionPad(){
   }
 }
 
-function toggleSound(){soundOn=!soundOn;initAudio();if(soundOn&&AC){AC.resume&&AC.resume();bgmNext=AC.currentTime+0.05}if(state==='play')msg(soundOn?'サウンド ON':'サウンド OFF','#bbb')}
+function toggleSound(){
+  switchAudio();
+  $('bSound').setAttribute('aria-pressed',String(soundOn));
+  if(state==='play')msg(soundOn?'サウンド ON':'サウンド OFF','#bbb');
+}
 
 function toggleGameMenu(){
   if(state!=='play'&&state!=='menu')return;
@@ -5575,6 +6104,7 @@ function bindInput() {
   $('staff').src=staffArt.toDataURL();
   $('flask').src=flaskArt.toDataURL();
   window.addEventListener('keydown',e=>{
+    if(state!=='title'&&e.key.toLowerCase()==='m'&&!e.repeat){toggleSound();return}
     if(state==='lesson'){lessonKey(e);return}
     if(state==='title' && e.key==='Enter' && e.target instanceof Element && e.target.closest('button,a'))return;
     const d=KEYDIR[e.key];
@@ -5595,7 +6125,6 @@ function bindInput() {
     else if(k==='b')openBestiary();
     else if(k==='k')save();
     else if(k==='l')load();
-    else if(k==='m')toggleSound();
     else if(k==='h')hint();
     else if(k==='j')openBag();
   });
@@ -6680,6 +7209,8 @@ const TITLE_LOGO_SVG=`
 </svg>`;
 
 function showTitle(){
+  nextBar.clear();
+  setTrack(null,true);
   G=P=null;state='title';clearDirections();clearMsgPop();
   document.body.classList.remove('finale');
   $('endMenu').hidden=true;
@@ -6715,7 +7246,7 @@ function startEnding(valhalla=false){
   clearMsgPop();hideOverlay();
   document.body.classList.add('finale');
   $('endMenu').hidden=true;
-  setTrack('ending');sfx('roar');
+  setTrack(valhalla?'valhalla':'ending',true);sfx('roar');
 }
 function updateEndingOverlay(){
   if(endT>=endingDuration()){endT=endingDuration();$('endMenu').hidden=false}
