@@ -1114,9 +1114,9 @@ const CHESTS=[
   {id:'ruby',       map:'world',    x:15,y:32,item:'ruby',       base:T.GRASS},
   {id:'key_mtn',    map:'world',    x:93,y:42,item:'key',        base:T.GRASS},
   {id:'frostStone', map:'world',    x:90,y:50,item:'frostStone', base:T.GRASS},
-  {id:'gem_yellow', map:'world',    x:84,y:4, item:'gem_yellow', base:T.SAND,   spawnFlag:'bridge'},
-  {id:'gem_blue',   map:'world',    x:78,y:18,item:'gem_blue',   base:T.LAKEBED,spawnFlag:'drained'},
-  {id:'gem_red',    map:'prison',   x:24,y:5, item:'gem_red',    base:T.FLOOR,  spawnFlag:'rushHydraDead'},
+  {id:'isle_barrier', map:'world',x:84,y:4,item:'barrier',base:T.SAND,spawnFlag:'bridge'},
+  {id:'river_bomb',map:'world',x:78,y:18,item:'bomb',base:T.LAKEBED,spawnFlag:'drained'},
+  {id:'prison_flute',map:'prison',x:24,y:5,item:'flute',base:T.FLOOR,spawnFlag:'rushHydraDead'},
   {id:'light_sword',map:'world',    x:97,y:4, item:'light_sword',base:T.SAND},
   // Phase 4: 水抜き後の湖底 & 東の砂浜 (クラーケン報酬)
   {id:'dragon_ring',map:'world',    x:50,y:18,item:'dragon_ring',base:T.LAKEBED,spawnFlag:'drained'},
@@ -1368,6 +1368,12 @@ function buildWorld(){
 
   outline(m,0,0,99,59,T.ROCK);
   buildSouth(m);
+  // 岩の岬から短い桟橋を渡り、要塞の島へ。
+  rect(m,92,61,92,69,T.WATER);setT(m,92,65,T.BRIDGE);
+  path(m,[[89,67],[91,67],[91,65]],T.SAND);
+  // 南の浜の西端。岩山の南面に鍾乳洞が開き、波打ち際に砂の道が残る。
+  rect(m,41,52,44,55,T.SAND);
+  rect(m,40,51,40,55,T.ROCK);rect(m,41,52,41,54,T.ROCK);rect(m,42,53,42,54,T.ROCK);
   return m;
 }
 
@@ -2459,7 +2465,7 @@ const hasAllGems=()=>GEM_IDS.every(id=>G.items[id]);
 let loadoutUntil=0;
 function showLoadout(){loadoutUntil=G.time+2500}
 
-const SAVE_VERSION=7;
+const SAVE_VERSION=8;
 function newState(){
   return{
     ver:SAVE_VERSION,edition:'VALHYDE2',map:'world',x:30,y:30,dir:'down',lv:1,exp:0,hp:30,mp:10,gold:0,
@@ -2468,7 +2474,7 @@ function newState(){
       sword:0,steel_sword:0,light_sword:0,
       iron_shield:0,shield:0,sun_amulet:0,sky_armor:0,dragon_ring:0,hero_crown:0,
       warrior_stone:0,lamp:0,cross:0,ruby:0,bracer:0,magic_ring:0,sky_key:0,tome_flash:0,
-      gem_blue:0,gem_yellow:0,gem_red:0
+      royal_crest:0,gem_blue:0,gem_yellow:0,gem_red:0
     },
     keys:0,job:'sword',rush:0,rushBest:0,
     bag:{},stock:{},spentStones:{},storedSpirits:{},selectedTool:'medicine',barrierMs:0,windMs:0,spirits:[],
@@ -3050,6 +3056,7 @@ function passage(from,x,y,to,tx,ty,dir,open,marker){
     p.tile=roomAt(to,tx,ty)==='world:2,4'?T.BRIDGE:T.WARP;
     shortcuts.push(p);
   }
+  return p;
 }
 passage('world',5,15,'world',45,32,'right',()=>G.flags.forestPath,'VILLAGE');
 passage('world',44,32,'world',5,16,'down',()=>G.flags.forestPath,'FOREST');
@@ -3075,10 +3082,13 @@ passage('coast',47,9,'world',10,19,'up',()=>G.angels.light,'FOREST');
 passage('coast',56,9,'world',71,6,'right',()=>G.angels.light,'NORTH');
 passage('castle',35,6,'prison',4,20,'up',()=>G.rush>=3);
 passage('prison',4,21,'castle',35,7,'down');
-passage('prison',9,2,'hall',10,9,'up',()=>G.rush>=7);
+passage('prison',9,2,'hall',10,9,'up',()=>rushAccess()>=7);
 passage('hall',10,10,'prison',9,3,'down');
-passage('hall',9,2,'castle',10,10,'up',()=>G.rush===RUSH.length);
-passage('hall',3,8,'castle',31,17,'left',()=>G.rush===RUSH.length);
+passage('hall',9,2,'castle',10,10,'up',()=>rushAccess()===RUSH.length);
+// 大広間の左下の扉と、西側の城壁をつなぐ。泉には同じ部屋の右下から戻れる。
+const BACK_GATE=passage('world',86,5,'hall',4,8,'right',()=>backGateOpen());
+passage('hall',3,8,'world',85,5,'left',()=>rushAccess()===RUSH.length);
+passage('hall',16,8,'castle',31,17,'left',()=>rushAccess()===RUSH.length);
 
 // 最南段も地上と同じ座標系。遺跡の橋から水車小屋、岬へ歩いて渡れる。
 function buildSouth(m){
@@ -3296,8 +3306,8 @@ function spearLine(e,aim=enemyAim(e)){
 }
 function updateCyclops(e,dt){
   if(e.freeze>0||e.stun>0)return;
-  e.axeCd-=dt;
-  if(e.phase==='follow'&&e.axeCd<=0){
+  if(!e.gatekeeper)e.axeCd-=dt;
+  if(!e.gatekeeper&&e.phase==='follow'&&e.axeCd<=0){
     const aim=enemyAim(e);
     if(Math.hypot(aim.x-e.x-.5,aim.y-e.y-.5)>=3){
       shoot(e,.14,e.d.atk,'#ffce7e',[0],'axe');
@@ -3703,6 +3713,15 @@ function drawAdventure(ox,oy){
     const u=(siren.x-ox)*TS,v=(siren.y-oy)*TS;
     if(searchTimer>0){ctx.strokeStyle='#fff494';ctx.strokeRect(u-2,v-2,36,36);millGlow(u+16,v+16,36,'#fff58b9c')}
   }
+  if(key==='world:4,0'&&backGateOpen()){
+    const x=(BACK_GATE.x-ox)*TS,y=(BACK_GATE.y-oy)*TS;
+    drawFieldLabel('BACK GATE',x+8,y-16,x);
+    millGlow(x+8,y+8,14,'#ffde7944');
+  }
+  if(G.map==='hall'&&rushAccess()===RUSH.length){
+    drawFieldLabel('BACK GATE',3*TS+8,7*TS);
+    drawFieldLabel('SPRING',16*TS+8,7*TS);
+  }
   if(inCastle(G.map))drawRushGates(ox,oy);
   if(key==='castle:0,0'){
     b(222,1,36,27,'#20172c');drawSpr(IMG.princess[0],232,10,false);
@@ -3745,7 +3764,7 @@ const BRIDGE_GUIDE='天使を4人助けると、ここから魔竜の城へ橋�
 // 天使や宝石を見つける前に目的地まで来た場合も、手がかりを残す。
 function firstVisitHint(key){
   if(key==='world:3,0'&&!G.flags.bridge)msg(BRIDGE_GUIDE,'#ffe588');
-  if(key==='castle:0,1'&&!gemCount())msg('魔竜は結界に守られている。\n宝石を3つ集めて結界を破ろう。','#7dd3fc');
+  if(key==='castle:0,1'&&G.items.royal_crest&&!gemCount())msg('宝石を3つ集めて魔竜の結界を破ろう。','#7dd3fc');
 }
 
 function gemMessage(id){
@@ -3759,11 +3778,9 @@ function gemMessage(id){
 }
 
 function missingGemHint(){
-  const hints=[];
-  if(!G.items.gem_yellow)hints.push('黄は橋を渡った魔竜の島の左上');
-  if(!G.items.gem_blue)hints.push(G.flags.drained?'青は東の川底、立て札の右':'青は城のウィザード撃破後、東の川底');
-  if(!G.items.gem_red)hints.push(G.flags.rushHydraDead?'赤は地下牢の竜の間、西門の手前':'赤は地下牢のヒュドラ撃破後、西門の手前');
-  return '宝石3つで魔竜の結界が消える。'+hints.join('。')+'。';
+  if(!G.items.royal_crest)return '橋の先、魔竜の城に王家の紋章を持つ番人がいる。';
+  const left=vaultList.filter(v=>!G.items[v.gem]).map(v=>ITEMS[v.gem].n[0]+'は'+v.name);
+  return '宝石3つで魔竜の結界が消える。残りは'+left.join('、')+'。\n始まりの草原のKINGに聞こう。';
 }
 
 function adventureHint(){
@@ -3775,7 +3792,14 @@ function adventureHint(){
 
 function routeHint(key){
   const a=G.angels,f=G.flags;
+  if(VAULTS[G.map])return vaultHint(VAULTS[G.map]);
+  const local=vaultList.find(v=>roomAt('world',v.x,v.y)===key);
+  if(local&&G.items.royal_crest&&!vaultCleared(local)){
+    if(local===VAULTS.grotto)return '波打ち際を左へ。岩山のふもとに鍾乳洞がある。';
+    return local.name+'の封印が解けた。入口を探そう。';
+  }
   if(G.map==='world'&&f.bridge&&!hasAllGems()&&(cur.sy<=1||key==='world:2,2'))return missingGemHint();
+  if(key==='world:4,0'&&backGateOpen())return '西の裏門は玉座前の大広間へ。地下の敵と再戦するなら南の正門へ。';
   if(key==='world:4,0'&&f.bridge)return '城のウィザードを倒せば地上の3体は復活しない。城を出ると地下の敵は戻る。';
   if(key==='world:4,4')return a.mill?'左下の橋を南へ渡ると岩の岬。':'水車小屋の地下で天使を救うと、左下に岩の岬への橋が架かる。';
   if(G.map==='mill'||G.map==='cellar')return millHint();
@@ -3878,31 +3902,50 @@ const RUSH=[
   {key:'prison:1,1',type:'siren',at:[30,16],hp:680,atk:43,def:18,exp:475,next:'右上の門から北へ。'},
   {key:'prison:1,0',type:'mad_dragon',at:[29,2],hp:860,atk:45,def:18,exp:675,next:'西の門から浅瀬へ。'},
   {key:'prison:0,0',type:'kraken',at:[9,4],exp:700,next:'北の階段から大広間へ。'},
-  {key:'hall:0,0',type:'cyclops',at:[9,4],hp:1100,atk:52,def:22,exp:750,next:'北の階段は玉座へ。左下の扉は泉へ。'},
+  {key:'hall:0,0',type:'cyclops',at:[9,4],hp:1100,atk:52,def:22,exp:750,next:'城の西に裏門が開いた！ 左下の扉で外へ。\n北は玉座、右下は泉へ。'},
 ];
 const GATES=[
   ['castle',1,19,17],['castle',2,29,11],['prison',4,19,16],
   ['prison',5,34,11],['prison',6,19,4],['castle',RUSH.length,9,11],
 ];
+// 最高到達記録は城を出ても残る。裏門では今回の撃破数や討伐報酬を変えずに通行だけ許可する。
+const backGateOpen=()=>G.rushBest===RUSH.length;
+const viaBackGate=()=>backGateOpen()&&!!G.flags.backEntry;
+const rushAccess=()=>viaBackGate()?RUSH.length:G.rush;
 function setRushGates(){
+  const access=rushAccess();
+  setT(MAPS.world,BACK_GATE.x,BACK_GATE.y,backGateOpen()?T.DOOR:T.WALL);
   for(const [map,step,x,y] of GATES)
-    rect(MAPS[map],x,y,x+1,y+1,G.rush>=step?T.FLOOR:T.WALL);
-  setT(MAPS.castle,35,6,G.rush>=3?T.STAIRS:T.WATER);
-  setT(MAPS.prison,9,2,G.rush>=7?T.STAIRS:T.WALL);
-  setT(MAPS.hall,9,2,G.rush>=RUSH.length?T.STAIRS:T.WALL);
-  setT(MAPS.hall,3,8,G.rush>=RUSH.length?T.DOOR:T.WALL);
+    rect(MAPS[map],x,y,x+1,y+1,access>=step?T.FLOOR:T.WALL);
+  setT(MAPS.castle,35,6,access>=3?T.STAIRS:T.WATER);
+  setT(MAPS.prison,9,2,access>=7?T.STAIRS:T.WALL);
+  setT(MAPS.hall,9,2,access>=RUSH.length?T.STAIRS:T.WALL);
+  setT(MAPS.hall,3,8,access===RUSH.length?T.DOOR:T.WALL);
+  setT(MAPS.hall,16,8,access===RUSH.length?T.STAIRS:T.FLOOR);
 }
 function drawRushGates(ox,oy){
+  const access=rushAccess();
   for(const [map,step,x,y] of GATES){
-    if(G.map!==map||G.rush>=step)continue;
+    if(G.map!==map||access>=step)continue;
     for(let j=0;j<2;j++)for(let i=0;i<2;i++){
       if(inCurrentScreen(x+i,y+j))drawMillGate((x+i-ox)*TS,(y+j-oy)*TS,16,false);
     }
   }
-  if((screenKey()==='prison:0,0'&&G.rush<7)||(G.map==='hall'&&G.rush<RUSH.length))drawMillGate(144,32,16,false);
-  if(screenKey()==='castle:1,0'&&G.rush<3)drawMillGate(240,96,16,false);
+  if((screenKey()==='prison:0,0'&&access<7)||(G.map==='hall'&&access<RUSH.length))drawMillGate(144,32,16,false);
+  if(screenKey()==='castle:1,0'&&access<3)drawMillGate(240,96,16,false);
 }
+// 初回の門番はラッシュの人数に含めない。紋章獲得直後のロードでも門はまだ閉じている。
+const atCrestTrial=()=>!G.rush&&(!G.items.royal_crest||G.flags.crestVisit);
 function enterRushRoom(key){
+  if(viaBackGate())return;
+  if(key===RUSH[0].key&&atCrestTrial()){
+    if(G.flags.crestVisit)return;
+    rememberFight();
+    const x=P.x>=9&&P.x<=10&&P.y>=15&&P.y<=16?13:9;
+    const guard=addEnemy('cyclops',x,15,{...ET.cyclops,hp:300,atk:34,def:12,exp:120});
+    guard.gatekeeper=true;guard.phase='follow';guard.timer=500;
+    return;
+  }
   const room=RUSH[G.rush];
   if(room?.key!==key)return;
   rememberFight();
@@ -3939,13 +3982,14 @@ function finishRushRoom(e){
   msg(rushClearHint(room),'#ffe090');
 }
 function rushClearHint(room){
-  if(room.type==='wizard'&&!G.items.gem_blue)return '東の階段で地下へ。水が引いた東の川底に青い宝石。';
-  if(room.type==='mad_dragon'&&!G.items.gem_red)return '西門の手前に赤い宝石。門の先は浅瀬。';
   if(room.type==='cyclops'&&!hasAllGems())return room.next+'\n魔竜の結界を破るには宝石があと'+(3-gemCount())+'つ。';
   return room.next;
 }
 function rushHint(key){
+  if(key===RUSH[0].key&&atCrestTrial())return G.flags.crestVisit?
+    '南口から城を出よう。始まりの草原のKINGが紋章を知っている。':'サイクロプスの槍をかわし、横から攻めよう。';
   if(key==='castle:0,0')return hasAllGems()?'結界が消えた。炎をよけて背後へ。':missingGemHint();
+  if(viaBackGate())return G.map==='hall'?'北の階段から玉座へ。左下の扉は裏門、右下は泉へ。':'大広間の北の階段か、城の入口の広間から北へ。';
   if(G.rush===RUSH.length&&(G.map==='castle'||G.map==='hall')&&!hasAllGems())return missingGemHint();
   if(G.rush===RUSH.length&&G.map==='castle')return '入口の広間から北の玉座へ。';
   const room=RUSH.find(r=>r.key===key);
@@ -4538,7 +4582,7 @@ const spellIcons=Object.fromEntries(SPELLS.map(({id})=>[id,spellArt[id].toDataUR
     rockDemon:'溶岩を宿す岩の悪魔。二つの岩をまとめて投げる。',
     garuda:'樹上を飛び、翼から風の刃を放つ。',
     merman:'三叉槍を掲げると水弾が飛んでくる。横によけて懐へ。',
-    lizard:'岬に棲む剣士。離れると投げ矢を放つ。',
+    lizard:'岬の東にメカ要塞を築いた剣士。離れるとレイガンで緑の光弾を撃つ。',
     golem:'石つぶてを投げる石巨人。火は無効、氷で動きを止められる。',
     darkeye:'目を開くと光弾を撃つ。閉じている間は物理無効。',
     sky_knight:'翼で風の刃を二つ飛ばす。近づいて横から攻める。'
@@ -4573,7 +4617,7 @@ const volleys={
   rockDemon:{src:'stone',speed:.085,color:'#ff8443',delay:2300,spread:[-.16,.16]},
   garuda:{src:'gust',speed:.111,color:'#bafaff',delay:2450},
   merman:{src:'wave',speed:.083,color:'#a9f5ff',delay:2250},
-  lizard:{src:'arrow',speed:.132,color:'#ffd68d',delay:2100},
+  lizard:{src:'ray',speed:.132,color:'#47ff98',delay:2100},
   skeleton:{src:'arrow',speed:.12,color:'#fff1d1',delay:2900},
   gold_armor:{src:'sun',speed:.087,color:'#ffd44d',delay:3100},
   knight:{src:'dark',speed:.098,color:'#e479ff',delay:2650}
@@ -4698,7 +4742,7 @@ function migrateTreasures(g){
 function readSlot(raw){
   try{
     const {G:g,P:p}=JSON.parse(raw);
-    if(g.edition!=='VALHYDE2'||![1,2,3,4,5,6,SAVE_VERSION].includes(g.ver)||!g.angels||!g.mill||!g.flags?.chests||
+    if(g.edition!=='VALHYDE2'||![1,2,3,4,5,6,7,SAVE_VERSION].includes(g.ver)||!g.angels||!g.mill||!g.flags?.chests||
        !g.items||!g.visited||!g.bestiary||!g.flags.burned||
        !['sword','scout','mage'].includes(g.job)||
        !Number.isInteger(g.lv)||g.lv<1||g.lv>(g.ver===1?15:MAXLV)||!(g.hp>0)||
@@ -4765,6 +4809,17 @@ function readSlot(raw){
     }
     if(!Number.isInteger(g.rush)||g.rush<0||g.rush>RUSH.length||!Number.isInteger(g.rushBest)||g.rushBest<g.rush||g.rushBest>RUSH.length)return null;
     if(g.ver<7)migrateTreasures(g);
+    if(g.ver<8){
+      // 旧版で城の再戦を突破済みなら進行を巻き戻さない。取得済みの宝石も保持する。
+      g.items.royal_crest=Number(!!(g.rushBest||g.flags.drained));
+      if(g.map==='world'){
+        if(p.x===92&&p.y>=61&&p.y<=69)p.y=65;
+        if((p.x===40&&p.y>=51&&p.y<=55)||(p.x===41&&p.y>=52&&p.y<=54)||(p.x===42&&p.y>=53&&p.y<=54)){
+          p.x=41;p.y=55;
+        }else if(vaultList.some(v=>p.x===v.x&&p.y===v.y))p.y++;
+      }
+    }
+    if(VAULTS[g.map]&&!g.items.royal_crest)return null;
     g.job='sword';delete g.dash;
     // 旧版でビームを選んでいた場合、光の精霊を選んでおく。
     if(g.spell==='beam'){
@@ -4834,6 +4889,7 @@ function buildMaps(){
     mill:buildMill(),cellar:buildCellar(),coast:buildCoast(),
     lighthouse:buildLighthouse(),prison:buildPrison(),hall:buildHall(),
   };
+  for(const map of Object.keys(VAULTS))MAPS[map]=buildVault(map);
   applyFlags();
 }
 
@@ -4876,6 +4932,7 @@ function applyFlags(){
   }
   for(const dt of DEAD_TREES)setT(MAPS[dt.map],dt.x,dt.y,G.flags.burned[dt.id]?dt.base:T.DEAD_TREE);
   applyAdventureFlags();
+  setVaultDoors();
   if(G.flags.bridge)for(const [x,y] of BRIDGE_TILES)setT(MAPS.world,x,y,T.BRIDGE);
   setT(MAPS.world,50,6,G.flags.towerOpen?T.DOOR:T.TOWER_DOOR);
 }
@@ -4883,7 +4940,7 @@ function applyFlags(){
 const isDarkMap=()=>G.map==='wisp_cave'||G.map==='tunnel';
 
 function isSolidBlock(t){
-  return t===T.WALL||t===T.TREE||t===T.BEE_TREE||t===T.DEAD_TREE||t===T.ROCK||t===T.HOUSE||t===T.ROOF||t===T.FACE_ROCK||(t===T.MIRROR_A&&!G.flags.labyrinthFlip)||(t===T.MIRROR_B&&G.flags.labyrinthFlip);
+  return (t===T.GRAVE&&G.map==='crypt')||t===T.WALL||t===T.TREE||t===T.BEE_TREE||t===T.DEAD_TREE||t===T.ROCK||t===T.HOUSE||t===T.ROOF||t===T.FACE_ROCK||(t===T.MIRROR_A&&!G.flags.labyrinthFlip)||(t===T.MIRROR_B&&G.flags.labyrinthFlip);
 }
 
 // ================= 画面・マップ遷移 =================
@@ -4925,13 +4982,14 @@ function enterScreen(){
   if(G.map==='mill')return enterMillRoom(key);
   enterAdventureRoom(key);
   enterRushRoom(key);
+  enterVaultRoom(key);
 
   if(key==='church:1,0'&&!G.flags.vampireDead)addEnemy('vampire',30,5);
   if(key==='world:0,4'&&!G.flags.treantDead)addEnemy('ancient_treant',9,53);
   if(key==='world:2,4'&&!G.flags.wizardDead)addEnemy('wizard',50,52);
   if(key==='sky:1,0'&&!G.flags.madDragonDead)addEnemy('mad_dragon',29,2);
   if(key==='world:4,1'&&G.flags.drained&&!G.flags.krakenDead)addEnemy('kraken',88,17);
-  if(key==='castle:0,0'&&G.rush===RUSH.length){
+  if(key==='castle:0,0'&&rushAccess()===RUSH.length){
     rememberFight();
     const atThrone=P.x>=9&&P.x<=10&&P.y>=2&&P.y<=3;
     const dragon=addEnemy('dragon',atThrone?12:9,2);
@@ -4943,7 +5001,7 @@ function enterScreen(){
 
   const reach=floodScreen(m,P.x,P.y,cur.sx,cur.sy);
   const leader=enemies.find(e=>BOSS_ESCORTS[e.type]);
-  if(leader)spawnEscorts(leader,reach);
+  if(leader&&!leader.gatekeeper)spawnEscorts(leader,reach);
   else for(const [type,n] of (SPAWN[key]||[]))for(let i=0;i<n;i++)spawnRandom(type,reach);
 
   // BGM 切替 (専用ボスBGM・城内安全部屋対応!)
@@ -4961,6 +5019,7 @@ function enterScreen(){
 
 function warp(map,x,y,dir){
   if(inCastle(G.map)&&!inCastle(map)){
+    delete G.flags.crestVisit;delete G.flags.backEntry;
     G.rush=G.flags.drained?3:0;G.flags.cyclopsDead=0;
     setRushGates();
   }
@@ -5065,6 +5124,11 @@ function tryMove(dx,dy){
   const e=enemyAt(nx,ny);
   if(e){if(P.atkCd<=0){playerAttack(e);P.atkCd=G.items.warrior_stone?145:240}return}
   const t=getT(m,nx,ny);
+  const seal=vaultDoorAt(nx,ny);
+  if(seal&&!G.items.royal_crest){
+    if(P.atkCd<=0){P.atkCd=500;sfx('tink');msg(seal.name+'の入口だ。王家の紋章で封じられている。','#ffe39c')}
+    return;
+  }
   if(t===T.LOCKED_CHEST){if(P.atkCd<=0)openChest(nx,ny);return}
   if(t===T.SWITCH_OFF||t===T.SWITCH_ON){if(P.atkCd<=0)bumpSwitch(nx,ny);return}
   if(t===T.SPRING){
@@ -5125,7 +5189,9 @@ function onArrive(){
   const portal=PORTALS.find(pt=>pt.from===G.map&&pt.x===P.x&&pt.y===P.y);
   if(portal){
     if(portal.open && !portal.open())return;
+    if(portal===BACK_GATE){G.flags.backEntry=1;setRushGates()}
     warp(portal.to,portal.tx,portal.ty,portal.dir);
+    if(portal===BACK_GATE)msg('サイクロプスは気づいていない。北の階段から玉座へ。','#a7f3d0');
     if(portal.msgDark&&!G.items.lamp)msg('暗い… 廃教会にランプがある。','#9ad0ff');
     return;
   }
@@ -5209,6 +5275,13 @@ function killEnemy(e){
   if(e.escortOf)return;
   // 遺跡の古のトレントは擬態のため通常敵の行動を使う。
   if(e.d.boss||e.type==='ancient_treant')blessParty();
+  if(e.gatekeeper){
+    G.items.royal_crest=1;G.flags.crestVisit=1;retrySave=null;
+    projs=[];zones=[];bombs=[];applyFlags();buildMinimap();setTrack('castle');sfx('gem');
+    msg('王家の紋章を手に入れた！ 3つの封印が解けた。\n南口から外へ。始まりの草原のKINGに会おう。','#ffe28c');
+    return;
+  }
+  if(VAULTS[G.map]?.boss===e.type)return finishVault(VAULTS[G.map]);
   if(e.d.charger)return finishMillEnemy(e);
   if(e.type==='siren'){
     retrySave=null;
@@ -5311,11 +5384,9 @@ function openChest(x,y){
       msg('戦乙女の書！ バルキリー習得。'+spell.d,spell.col);
     }else msg('戦乙女の書！ LV'+spell.lv+'でバルキリーを習得。',spell.col);
   }
-  const isBarrierGem=GEM_IDS.includes(c.item);
-  const rare=isBarrierGem||c.item==='sky_key'||c.item==='sky_armor'||c.item==='dragon_ring'||c.item==='hero_crown';
+  const rare=c.item==='sky_key'||c.item==='sky_armor'||c.item==='dragon_ring'||c.item==='hero_crown';
   puff(x*TS+8,y*TS+8,rare?'#38bdf8':'#ffe066');
   sfx(rare?'gem':'item');
-  if(isBarrierGem)return msg(gemMessage(c.item),'#7dd3fc');
   if(c.item==='tome_flash')return;
   if(c.item==='light_sword'){
     selectTool('lightSpirit');
@@ -5775,6 +5846,7 @@ function updateProjectiles(dt) {
   const axes=projs.filter(p=>p.src==='axe');
   for(const p of projs){
     p.life-=dt;
+    if(p.tracking>0)guideMissile(p,dt);
     if(p.kind==='valkyrie'&&p.life>0)aimValkyrie(p);
     const steps=Math.max(1,Math.ceil(Math.hypot(p.vx*dt,p.vy*dt)/6));
     const sdt=dt/steps;
@@ -5822,7 +5894,7 @@ function updateProjectiles(dt) {
         }
       }else{
         if(spiritIntercept(p)){p.life=0;break}
-        if(Math.hypot(p.x-(ppx+8),p.y-(ppy+8))<(p.src==='axe'?14:9)){hurt(incoming(p.dmg,p.src),p.src,p.attacker);p.life=0;break}
+        if(Math.hypot(p.x-(ppx+8),p.y-(ppy+8))<(p.src==='axe'?14:p.src==='scythe'?12:9)){hurt(incoming(p.dmg,p.src),p.src,p.attacker);p.life=0;break}
       }
     }
   }
@@ -6146,6 +6218,12 @@ function freeTiles(type,reach,minDist){
   return out;
 }
 function spawnRandom(type,reach){
+  const post=type==='lizard'&&PANEL_POSTS[screenKey()]?.find(([x,y])=>!nearPanel(x,y)&&!enemyAt(x,y));
+  if(post){
+    const e=addEnemy(type,...post);
+    e.operating=true;e.dir='right';
+    return e;
+  }
   const c=freeTiles(type,reach,4);
   if(c.length){const[x,y]=c[Math.random()*c.length|0];return addEnemy(type,x,y)}
   return null;
@@ -6367,6 +6445,7 @@ function shoot(e,speed,dmg,col,spreadAngles,src,sound=true){
   const {px,py}=enemyAim(e);
   e.dir=vecToDir(px-ex,py-ey);
   const a=Math.atan2(py-ey,px-ex);
+  if(src==='ray')e.ray={angle:a,at:G.time};
   const angs=spreadAngles?spreadAngles.map(off=>a+off):[a];
   for(const an of angs)projs.push({team:'enemy',src,attacker:e.owner||e,x:ex,y:ey,vx:Math.cos(an)*speed,vy:Math.sin(an)*speed,dmg,col,life:4200,r:e.size>1?4:3});
   if(sound)sfx('shoot');
@@ -6557,9 +6636,14 @@ function updateEnemies(dt) {
     if(e.stun>0)e.stun-=dt;
     if(e.freeze>0)e.freeze-=dt;
     if(e.moving){e.t+=dt/e.mms;if(e.t>=1){e.t=1;e.moving=false}}
+    if(e.operating&&atControlPanel(e))continue;
     if(e.d.charger){updateCharger(e,dt);continue}
     if(e.type==='siren'){updateSiren(e,dt);continue}
     if(e.type==='cyclops'){updateCyclops(e,dt);continue}
+    if(vaultAI[e.type]){
+      if(e.stun<=0&&e.freeze<=0)vaultAI[e.type](e,dt);
+      continue;
+    }
     specialAI(e,dt);
     e.timer-=dt;
     const spd=e.enraged?e.d.spd*0.68:e.d.spd;
@@ -6933,11 +7017,12 @@ function hud(){
     const cn={'castle:0,1':'魔竜の城・入口の広間','castle:1,1':'魔竜の城・聖なる泉','castle:1,0':'魔竜の城・水門の間','castle:0,0':'魔竜の城・玉座の間'};
     locTxt=cn[screenKey()]||'魔竜の城';
   }else if(screenKey()==='world:2,1'&&G.flags.drained)locTxt='中央の湖(干上がった湖底)';
-  const progress=inCastle(G.map)?'　撃破 '+G.rush+'/'+RUSH.length:'';
+  const progress=viaBackGate()?'　裏門から潜入':inCastle(G.map)&&!atCrestTrial()?'　撃破 '+G.rush+'/'+RUSH.length:'';
   setTxt('loc',(ROOMS[screenKey()]||locTxt)+progress);
   const swordK=G.items.light_sword?'light_sword':G.items.steel_sword?'steel_sword':'sword';
   const shK=G.items.shield?'shield':'iron_shield';
   const showKeys=[swordK,shK,'sky_armor','sun_amulet','dragon_ring','hero_crown','warrior_stone','lamp','cross','ruby','bracer','magic_ring','sky_key','tome_flash'];
+  if(G.items.royal_crest)showKeys.push('royal_crest');
   setHTML('items',
     showKeys.map(k=>`<span class="chip ${G.items[k]?'on':''}" title="${ITEMS[k].d}">${ITEMS[k].n}</span>`).join('')+
     (G.keys?'<span class="chip on">鍵×'+G.keys+'</span>':'')+
@@ -6961,7 +7046,8 @@ function buildMinimap(){
     if(G.flags.drained&&k==='world:4,1')d.title='東の砂浜 (クラーケン)';
     if(ROOMS[k])d.title=ROOMS[k];
     if((k===MILL_ROOM.boss&&!G.mill.drained)||(k==='lighthouse:4,0'&&!G.flags.sirenDead)||
-      RUSH[G.rush]?.key===k||(G.rush===RUSH.length&&k==='castle:0,0'))d.classList.add('d');
+      vaultList.some(v=>v.last===k&&!vaultCleared(v))||
+      (RUSH[rushAccess()]?.key===k&&!G.flags.crestVisit)||(rushAccess()===RUSH.length&&k==='castle:0,0'))d.classList.add('d');
     const angel=ANGELS.find(a=>roomAt(a.map,a.x,a.y)===k||(k===MILL_ROOM.entry&&a.id==='mill'));
     if(angel)d.classList.add(G.angels[angel.id]?'rescued':'wing');
     el.appendChild(d);
@@ -7105,6 +7191,7 @@ function render(){
   if(G.map==='mill'||screenKey()===MILL_ROOM.river)drawMillScene(ox,oy);
   drawBoundaryObstacles(m,ox,oy,frame);
   drawAdventure(ox,oy);
+  drawVaultDetails(ox,oy);
   drawSearchHints(ox, oy);
   drawAngelsAndNPCs(ox, oy);
   drawZones(ox,oy);
@@ -7164,6 +7251,7 @@ function drawLoadout(ox,oy){
 }
 
 function drawTerrain(m, ox, oy, frame) {
+  if(VAULTS[G.map])return drawVaultTerrain(m,ox,oy,frame);
   for(let ly=0;ly<SH;ly++)for(let lx=0;lx<SW;lx++){
     const x=ox+lx,y=oy+ly,t=getT(m,x,y);
     if(t===T.WARP){
@@ -7312,7 +7400,9 @@ function drawCharacters(ox, oy, frame) {
     if(e.d.blink&&e.closed)ctx.globalAlpha=0.55;
     else if(e.d.ghost)ctx.globalAlpha=0.84;
     const sprite=e.flash>0?im.w[fi]:im.f[fi];
-    if(e.type==='cyclops')drawCyclops(e,sprite,Math.round(ex),Math.round(ey),bob);
+    if(e.operating)drawPanelLizard(ex,ey);
+    else if(e.ray&&G.time-e.ray.at<320&&e.flash<=0)drawRayGun(ex,ey,e.ray);
+    else if(e.type==='cyclops')drawCyclops(e,sprite,Math.round(ex),Math.round(ey),bob);
     else drawSpr(sprite,ex,ey-bob,e.face<0);
     ctx.globalAlpha=1;
 
@@ -7414,6 +7504,7 @@ function drawEffects(ox, oy) {
 function drawProjectiles(ox, oy) {
   for(const p of projs){
     const x=p.x-ox*TS,y=p.y-oy*TS;
+    if(drawVaultShot(p,x,y))continue;
     if(p.src==='axe'){
       ctx.save();
       ctx.translate(Math.round(x),Math.round(y));ctx.rotate(Math.floor(now/45)*Math.PI/4);
@@ -8017,12 +8108,18 @@ const LESSONS={
     {lines:['ここのスライム4匹を倒せば24G。','東の村で「旅人の剣」が買えるぞい。','おさらいは、わしにぶつかるのじゃ。','では、幸運を祈るぞい！']},
   ]},
 };
+const crestStory=[
+  {lines:['その紋章、よく取り戻してくれた！','魔竜を守る結界は、3つの宝石で','打ち消すことができるのじゃ。']},
+  {lines:['西の墓場にある共同墓地には死神。','南の浜の西、波打ち際の鍾乳洞に闇の女神。','水車小屋の東の島にあるメカ要塞には','マザーコンピュータがおる。']},
+  {lines:['この3者が宝石を1つずつ隠し持つ。','紋章で封印は解けた。','どこから探すかはおぬしに任せよう。']},
+];
 let lesson=null;
+const lessonPages=()=>lesson.crest?crestStory:LESSONS[lesson.speaker].pages;
 
 function openLesson(speaker,intro=false){
   clearDirections();clearMsgPop();
   state='lesson';
-  lesson={speaker,intro,page:0,elapsed:0};
+  lesson={speaker,intro,crest:!intro&&speaker==='king'&&!!G.items.royal_crest,page:0,elapsed:0};
   document.body.classList.add('learning');
   $('lesson').hidden=false;
   $('frame').focus({preventScroll:true});
@@ -8039,12 +8136,12 @@ function closeLesson(){
 }
 
 function currentLessonPage(){
-  return LESSONS[lesson.speaker].pages[lesson.page];
+  return lessonPages()[lesson.page];
 }
 
 function showLessonPage(){
   const {speaker,page,intro}=lesson;
-  const {name,pages}=LESSONS[speaker],part=pages[page];
+  const {name}=LESSONS[speaker],pages=lessonPages(),part=pages[page];
   const last=page===pages.length-1;
   lesson.elapsed=0;
   $('lessonName').textContent=name;
@@ -8064,7 +8161,7 @@ function turnLesson(step){
     if(!intro||speaker!=='master')return;
     lesson.speaker='king';
     lesson.page=LESSONS.king.pages.length-1;
-  }else if(page+step>=LESSONS[speaker].pages.length){
+  }else if(page+step>=lessonPages().length){
     if(!intro||speaker!=='king')return closeLesson();
     lesson.speaker='master';
     lesson.page=0;
@@ -8214,6 +8311,806 @@ function drawLesson(){
     for(let i=0;i<3;i++)b(x+4+4*i,44-(Math.floor(now/245)%4===i?1:0),2,2,'#2e2630');
   }
   ctx.restore();
+}
+
+</script>
+<script>
+// 王家の紋章で開く三つの入口。各地の奥の部屋には別の守り手がいる。
+const VAULTS={
+  crypt:{name:'共同墓地',x:9,y:27,gem:'gem_yellow',boss:'reaper',
+    rooms:['参道','納骨堂','石棺の間','祭壇'],at:[29,17],
+    groups:[['mummy','spider','snake','zombie'],['spider','mummy','skeleton','snake'],['snake','snake','spider','mummy','ghost']]},
+  grotto:{name:'鍾乳洞',x:41,y:54,gem:'gem_blue',boss:'goddess',
+    rooms:['潮だまり','水晶の道','地底湖','女神の泉'],at:[9,3],
+    groups:[
+      ['slug','mudman','merman','bat','bat'],
+      ['crystal','mudman','slug','wisp','skeleton'],
+      ['mudman','crystal','slug','merman','bat','skeleton'],
+    ]},
+  fortress:{name:'メカ要塞',x:95,y:63,gem:'gem_red',boss:'mother',
+    rooms:['格納庫','動力室','防衛区画','中央制御室'],at:[29,14],
+    groups:[
+      ['robot','drone','turret','robot'],
+      ['robot','turret','drone','darkeye','lizard'],
+      ['turret','robot','drone','turret','lizard','lizard'],
+    ]},
+};
+// 制御盤の左に立つ操作員を先に配置し、巡回兵とは別に数える。
+const PANEL_POSTS={
+  'fortress:0,1':[[2,16],[7,18],[13,16]],
+  'fortress:0,0':[[2,3],[7,7],[12,4]],
+  'fortress:1,0':[[27,4],[31,7],[34,3]],
+};
+ITEMS.royal_crest={n:'王家の紋章',d:'共同墓地・鍾乳洞・メカ要塞の封印を解く'};
+const vaultList=Object.values(VAULTS);
+const vaultDoorAt=(x,y)=>G.map==='world'&&vaultList.find(v=>x===v.x&&y===v.y);
+const vaultCleared=v=>!!G.flags[v.boss+'Dead'];
+for(const [map,v] of Object.entries(VAULTS)){
+  MAP_TITLE[map]=v.name;
+  passage('world',v.x,v.y,map,10,21,'up',()=>!!G.items.royal_crest);
+  passage(map,10,22,'world',v.x,v.y+1,'down');
+  const rooms=map==='grotto'?[[0,1],[1,1],[1,0],[0,0]]:[[0,1],[0,0],[1,0],[1,1]];
+  rooms.forEach(([sx,sy],i)=>{
+    const key=roomAt(map,sx*SW,sy*SH);
+    ROOMS[key]=v.name+'・'+v.rooms[i];
+    SPAWN[key]=(v.groups[i]||[]).map(type=>[type,1]);
+    if(PANEL_POSTS[key])SPAWN[key].unshift(['lizard',PANEL_POSTS[key].length]);
+    if(i===3)v.last=key;
+  });
+}
+
+function buildVault(map){
+  const m=makeMap(40,24,T.WALL);
+  for(let y=0;y<24;y+=12)for(let x=0;x<40;x+=20)rect(m,x+1,y+1,x+18,y+10,T.FLOOR);
+  const block=(x,y,w=1,h=1,t=T.WALL)=>rect(m,x,y,x+w-1,y+h-1,t);
+  const gaps=(x,y,w,h)=>block(x,y,w,h,T.FLOOR);
+  if(map==='crypt'){
+    // 墓標の列を抜けて北へ。納骨堂の両端を回り、東の石棺の間へ。
+    gaps(9,11,2,2);gaps(19,4,2,2);gaps(33,11,2,2);
+    for(const x of [3,6,13,16])for(const y of [14,17,20])block(x,y,2,1,T.GRAVE);
+    for(const x of [4,9,14]){
+      block(x,2,2,2);block(x,7,2,2);
+    }
+    block(7,5,6,1,T.GRAVE);
+    for(const x of [23,27,31,35]){
+      block(x,2,2,3,T.GRAVE);block(x,7,2,2,T.GRAVE);
+    }
+    for(const x of [23,36])for(const y of [14,20])block(x,y,1,2);
+  }else if(map==='grotto'){
+    // 潮だまりの間を東へ進み、地底湖の北岸を西へ。
+    gaps(19,19,2,2);gaps(35,11,2,2);gaps(19,7,2,2);
+    for(const [x,y,w,h] of [[1,13,5,4],[3,17,3,2],[12,13,3,6],[13,21,4,2],[7,16,2,2],
+        [22,13,3,4],[26,19,3,4],[30,13,3,4],[35,18,4,3],[24,4,10,4],[26,3,4,1],[33,7,3,2],
+        [1,1,3,3],[16,1,3,3],[1,9,3,2],[16,9,3,2]])block(x,y,w,h,T.WATER);
+    for(const [x,y] of [[4,15],[8,19],[12,17],[16,15],[23,16],[27,18],[30,15],[36,19],
+      [23,3],[35,3],[26,9],[31,6],[5,2],[14,2]])block(x,y);
+  }else{
+    // 隔壁と列状の配管を抜ける。最深部の左右は砲門用の壁。
+    gaps(4,11,2,2);gaps(19,7,2,2);gaps(27,11,2,2);
+    for(const x of [3,14]){block(x,15,3,2);block(x,19,3,2)}
+    block(8,14,4,2);block(8,18,4);
+    for(const x of [3,8,13]){block(x,3,3,2);block(x,7,3,1)}
+    block(22,3,4,2);block(24,7,2,4);block(28,1,2,6);
+    block(32,5,2,5);block(35,2,2,2);
+    for(const x of [24,34])block(x,18,2,1);
+  }
+  setT(m,10,22,T.STAIRS);
+  return m;
+}
+
+function setVaultDoors(){
+  for(const [map,v] of Object.entries(VAULTS)){
+    const [open,closed]=map==='grotto'?[T.CAVE,T.ROCK]:[T.DOOR,T.WALL];
+    setT(MAPS.world,v.x,v.y,G.items.royal_crest?open:closed);
+    // ボス撃破で入口との間の壁を取り去る。旧版の宝石の有無とは独立。
+    const t=vaultCleared(v)?T.FLOOR:T.WALL;
+    if(map==='grotto')rect(MAPS[map],9,11,10,12,t);
+    else rect(MAPS[map],19,16,20,17,t);
+  }
+}
+
+const nearPanel=(x,y)=>Math.hypot(P.x-x,P.y-y)<=4;
+function atControlPanel(e){
+  if(e.hp<e.d.hp||e.stun>0||e.freeze>0||nearPanel(e.x,e.y)){
+    e.operating=false;
+    return false;
+  }
+  return true;
+}
+
+function enterVaultRoom(key){
+  const v=VAULTS[G.map];
+  if(!v||key!==v.last||vaultCleared(v))return;
+  const [x,y]=v.at;
+  // 戦闘中に保存した場合でも、本体の下に剣士を閉じ込めない。
+  if(P.x>=x&&P.x<x+2&&P.y>=y&&P.y<y+2)resetPlayer(x,y+2,'up');
+  rememberFight();
+  const e=addEnemy(v.boss,x,y);
+  e.cd=950;e.cycle=0;e.timer=1450;
+}
+function finishVault(v){
+  G.flags[v.boss+'Dead']=1;
+  const had=G.items[v.gem];
+  G.items[v.gem]=1;
+  retrySave=null;projs=[];zones=[];bombs=[];
+  applyFlags();buildMinimap();sfx('gem');setTrack('dungeon');
+  const exit=(G.map==='grotto'?'南':'西')+'の壁が開いた。入口へ戻れる。';
+  msg(had?exit:gemMessage(v.gem)+'\n'+exit,'#b1f0ff');
+}
+function vaultHint(v){
+  if(screenKey()===v.last){
+    if(vaultCleared(v))return (G.map==='grotto'?'南':'西')+'へ抜けて入口の階段へ。';
+    return ENEMY_NOTES[v.boss];
+  }
+  if(vaultCleared(v))return '入口の階段から外へ戻れる。';
+  return ['石棺の向こうに死神が潜んでいる。','水晶の道の先に、女神の泉がある。','リザードマンが築いた要塞だ。中央制御室の脳を狙おう。'][vaultList.indexOf(v)];
+}
+
+// 城に着いた頃の剣士を想定。従来の敵にかかる補正は適用しない。
+function vaultEnemy(id,n,hp,atk,def,spd,chase,exp,note,extra={}){
+  ET[id]={n,hp,atk,def,spd,chase,exp,lv:18,gold:extra.boss?0:32,spr:id,...extra};
+  ENEMY_NOTES[id]=note;
+}
+vaultEnemy('mummy','ミイラ',99,42,14,740,.83,32,'墓の間をゆっくり追う。包帯の隙を突いて背後へ。');
+vaultEnemy('spider','毒蜘蛛',52,39,9,385,.54,26,'扇状に毒液を飛ばす。石棺を盾にしよう。');
+vaultEnemy('snake','蛇',58,40,10,305,.83,28,'素早く間を詰めてくる。首をもたげたら横へ。');
+vaultEnemy('crystal','クリスタルマン',106,44,19,670,.56,42,'硬い水晶の体から3本の結晶を飛ばす。');
+vaultEnemy('mudman','泥人間',92,42,11,650,.85,33,'水辺で泥の塊を投げる。氷に弱い。',{weakIce:1});
+vaultEnemy('slug','大なめくじ',83,40,9,860,.75,32,'緑色の粘液を吐く。近づいて側面から攻めよう。');
+vaultEnemy('robot','ロボット',117,46,18,610,.72,46,'装甲の厚い歩行兵器。雷に弱い。',{weakLightning:1});
+vaultEnemy('drone','ドローン',56,40,8,330,.36,33,'高速で飛び回り、青いビーム弾を連射する。');
+vaultEnemy('turret','自動砲台',91,44,15,1000,0,39,'その場から動かず、狙いを定めて砲撃する。',{immobile:1});
+const vaultBoss={size:2,boss:1,immobile:1,immuneTurn:1};
+vaultEnemy('reaper','死神',775,49,17,1000,0,280,'瞬間移動の直後、鎌を投げる前に攻めよう。',vaultBoss);
+vaultEnemy('goddess','闇の女神',914,51,18,1000,0,320,'触手を横にかわし、粘液の隙間を抜けよう。',vaultBoss);
+vaultEnemy('mother','マザーコンピュータ',1150,52,22,1000,0,360,'天井や壁からの砲撃を抜けて、奥の脳を攻撃しよう。',{...vaultBoss,weakLightning:1});
+Object.assign(bossLabels,{reaper:'REAPER',goddess:'DARK GODDESS',mother:'MOTHER COMPUTER'});
+Object.assign(BOSS_ESCORTS,{reaper:'mummy',goddess:'slug',mother:'drone'});
+Object.assign(volleys,{
+  spider:{src:'venom',speed:.09,color:'#ce7cff',delay:2420,spread:[-.23,.23]},
+  crystal:{src:'shard',speed:.115,color:'#7deaff',delay:2480,spread:[-.35,0,.35]},
+  mudman:{src:'mud',speed:.078,color:'#d4864a',delay:2210},
+  slug:{src:'slime',speed:.074,color:'#adea4c',delay:2320},
+  robot:{src:'beam',speed:.125,color:'#ff7453',delay:2220},
+  drone:{src:'beam',speed:.131,color:'#55eaff',delay:1790,spread:[-.12,.12]},
+  turret:{src:'beam',speed:.15,color:'#ff6152',delay:1470,spread:[-.2,0,.2]},
+});
+
+// 斧の魔法打ち消しとは別の、回転する鎌。転移先は2×2マス全体を確認。
+function updateReaper(e,dt){
+  e.timer-=dt;
+  if(e.timer<=0){
+    const spots=freeTiles(e.type,null,5).filter(([x,y])=>{
+      if(x%SW<2||x%SW>16||y%SH<2||y%SH>8||Math.hypot(e.x-x,e.y-y)<5)return false;
+      for(let j=y;j<y+2;j++)for(let i=x;i<x+2;i++){
+        if(!enemyCan(e.d,getT(MAPS[G.map],i,j))||enemyAt(i,j,true))return false;
+      }
+      return true;
+    });
+    if(spots.length){
+      puff((e.x+1)*TS,(e.y+1)*TS,'#bc85ff');
+      [e.x,e.y]=spots[Math.floor(Math.random()*spots.length)];e.fx=e.x;e.fy=e.y;
+      puff((e.x+1)*TS,(e.y+1)*TS,'#a2ffee');sfx('warp');
+    }
+    e.timer=e.hp<e.d.hp/2?1780:2210;e.cd=430;
+  }
+  e.cd-=dt;
+  if(e.cd<=0){
+    shoot(e,.122,e.d.atk,'#afffef',e.cycle++%2?[-.27,.27]:[0],'scythe');
+    e.cd=930;
+  }
+}
+
+// 伸びる触手の中心線を描画と接触判定で共有。狙いは伸ばし始めに固定する。
+function tendrilPoints(e){
+  const a=e.tendril;
+  const len=Math.min(1,a.age/440,(900-a.age)/335);
+  const points=[];
+  for(let i=0;i<=20;i++){
+    const f=i/20*len,wave=Math.sin(f*7-a.age/170)*Math.sin(f*Math.PI)*10;
+    points.push([a.x+a.dx*f+a.nx*wave,a.y+a.dy*f+a.ny*wave]);
+  }
+  return points;
+}
+function updateGoddess(e,dt){
+  e.cd-=dt;
+  if(e.cd<=0){
+    const side=e.cycle++%2?1:-1;
+    const x=(e.x+1)*TS+side*11,y=(e.y+1)*TS+6;
+    const {px,py}=enemyAim(e),angle=Math.atan2(py-y,px-x);
+    const dx=Math.cos(angle),dy=Math.sin(angle);
+    e.tendril={x,y,dx:dx*118,dy:dy*118,nx:-dy,ny:dx,age:0,hit:new Set()};
+    e.cd=1710;sfx('turn');
+  }
+  e.timer-=dt;
+  if(e.timer<=0){
+    shoot(e,.078,e.d.atk-3,'#c2f455',e.hp<e.d.hp/2?[-.8,-.4,0,.4,.8]:[-.47,0,.47],'slime');
+    e.timer=1710;
+  }
+  const a=e.tendril;if(!a)return;
+  a.age+=dt;
+  if(a.age>=900){e.tendril=null;return}
+  const points=tendrilPoints(e);
+  const hit=(who,x,y)=>{
+    if(a.hit.has(who)||!points.some(([u,v])=>Math.hypot(x-u,y-v)<10))return false;
+    a.hit.add(who);return true;
+  };
+  const [x,y]=playerPix();
+  if(hit(P,x+8,y+8))enemyHit(e);
+  for(const s of [...G.spirits])if(hit(s,s.x,s.y))hurtSpirit(s,e.d.atk,e);
+}
+
+// 制御室。砲門は地形ではなく本体の攻撃なので、撃破時に一斉停止する。
+const MOTHER_PORTS=[[1,3],[18,8],[5,10],[14,1],[18,3],[1,8],[14,10],[5,1]];
+function updateMother(e,dt){
+  e.cd-=dt;
+  if(e.cd>0)return;
+  const i=e.cycle++%MOTHER_PORTS.length;
+  const missile=i%3===2;
+  for(const port of [i,(i+4)%MOTHER_PORTS.length]){
+    const [x,y]=MOTHER_PORTS[port];
+    const gun={x:x+20,y:y+12,fx:x+20,fy:y+12,size:1,t:1,owner:e};
+    shoot(gun,missile?.075:.141,e.d.atk-(missile?0:5),missile?'#ffc156':'#ff5565',[0],missile?'missile':'beam',port===i);
+    if(missile)projs.at(-1).tracking=760;
+  }
+  e.cd=e.hp<e.d.hp/2?660:895;
+}
+function guideMissile(p,dt){
+  // 追尾は最初の一瞬だけ。旋回速度に上限を設け、横へ避けられるようにする。
+  const {px,py}=enemyAim({x:p.x/TS,y:p.y/TS,fx:p.x/TS,fy:p.y/TS,t:1,size:0});
+  const a=Math.atan2(p.vy,p.vx),d=Math.atan2(py-p.y,px-p.x)-a;
+  const turn=Math.min(dt,p.tracking)*.003;
+  const next=a+clamp(Math.atan2(Math.sin(d),Math.cos(d)),-turn,turn);
+  p.vx=.075*Math.cos(next);p.vy=.075*Math.sin(next);p.tracking-=dt;
+}
+const vaultAI={reaper:updateReaper,goddess:updateGoddess,mother:updateMother};
+
+</script>
+<script>
+// 16×16 の通常敵と32×32の守り手。図鑑、通常時、被弾時で同じ原画を使う。
+{
+  const pal={o:'#100f20',w:'#fffbe6',y:'#ffc947',h:'#fff59c',r:'#f44348',a:'#ff9460',
+    v:'#7134a5',p:'#eb75ec',m:'#ffbbe4',b:'#304582',c:'#39ccec',i:'#acffff',
+    k:'#343045',g:'#89dc50',l:'#d8ff82',d:'#166969',s:'#9294b6',f:'#d8d9fc',
+    t:'#ad6243',u:'#673842',n:'#e6b97c',z:'#303466'};
+  function monster(id,rows,colors={},alt){
+    const pic=rows.trim().split(/\s+/);
+    SPR[id]=pic;ET[id].pal={...pal,...colors};
+    if(alt)SPR[id+'2']=alt(pic);
+  }
+  const step=pic=>[...pic.slice(0,12),...pic.slice(12).map(row=>row.slice(1)+'.')];
+  monster('mummy',`
+.....oooooo.....
+....onwwwwno....
+...ontnnnnwno...
+...owwwwwntno...
+...otoooooono...
+...onoryorono...
+...onnnnwwnno...
+..ooowwwnnno.oo.
+.owwootttnooowno
+.onnoonnnwwwotno
+.otoowwwnnttooo.
+..o.onttnwwno.o.
+....owwnonnno...
+....otnooowno...
+...onwno.onwno..
+...ooooo.ooooo..`,{},step);
+  monster('spider',`
+................
+...oo......oo...
+..ovo.oooo.ovo..
+.ovo.ovppvo.ovo.
+.ov.oopvvpoo.vo.
+.oovovorrovooo..
+..oovvovvovvoo..
+.ovooovvovvoovo.
+ovkovooppoovokvo
+okovoirrrriovoko
+o.ovoorrrroovo.o
+..okooowwoooko..
+.okoo.g..g.ooko.
+.oo...g..g...oo.
+......l.........
+................`,{},pic=>pic.map((s,j)=>j>9?s.split('').reverse().join(''):s.replace(/p/g,'m')));
+  monster('snake',`
+......ooooo.....
+.....ogllggo....
+....oggooylgo...
+....olfroglgo...
+....ogooroggo...
+....odwwodggo...
+..rrr.ohydgo....
+.....oghygdo..o.
+.....olhydo..ogo
+..ooooghyo..ogdo
+.ogllgggdoooggo.
+oggoooddggllgdo.
+ogdooogggoooggo.
+.ogllgggggdddo..
+..ooooooooooo...
+................`,{},pic=>pic.map((s,j)=>j===6?s.replace(/r/g,'.'):j<7?s.slice(1)+'.':s));
+  monster('crystal',`
+.......o........
+...o..oio...o...
+..oio.oico.oio..
+..ocooicbooico..
+..obbcicccbbbo..
+.oicbboooobcio..
+oiccboiwwiobcico
+ocbbocbbcbobcbbo
+.obooicicibooobo
+oico.ocicbo.oico
+ocbo.obbboo.ocbo
+obo.occbcbbo.obo
+.o..oibooico..o.
+...oico..occo...
+..oicbo..obcco..
+..ooooo..ooooo..`,{},step);
+  monster('mudman',`
+................
+......ooo.......
+....ootnnoo.....
+...otnnnntto....
+...onttttnto....
+..otoyootyoto...
+..ottooutttuo...
+.otnuoooooutto..
+.onutuntntouuo..
+otutoonttuoonuo.
+otooottuttuootto
+ouo.onttutuooouo
+.o.otttuuttuoo.o
+..ontuuottuuuo..
+.ottuoo.ottuuoo.
+.ooooo...oooooo.`,{},step);
+  monster('slug',`
+................
+................
+..oo...oo.......
+.owyo.owyo......
+..ogo.ogo.......
+..odgogdo.......
+..ogllggooo.....
+.ogllgddglgoo...
+.olgggddggllgo..
+.ogooogdgddggoo.
+.odwwdgddgdgggoo
+.oggggddddddggdo
+ogllglglglggggdo
+.ogddgdgdgdgddo.
+..oooooooooooo..
+................`,{d:'#316442'},pic=>pic.map((s,j)=>j<6?s.slice(1)+'.':j===13?s.replace(/d/g,'g'):s));
+  monster('robot',`
+.....oooooo.....
+....ofssskko....
+....okooooso....
+.oo.oorwwroo.oo.
+ofsooskkkssoosfo
+ossooffffssookso
+okkorrokyoorokko
+.ooossohhossooo.
+ofsokkkkkkkokfso
+okkokoffffookkko
+oooo.osssso.oooo
+....okkoosko....
+...osso..osso...
+...okko..okko...
+..ossko..okssko.
+..ooooo..oooooo.`,{},step);
+  monster('drone',`
+................
+................
+..ooo......ooo..
+ooiiooooooooiioo
+..oko..oo..oko..
+..osoooffoooso..
+..oosfffffssoo..
+..coookkkkoocc..
+..i.obriirob.i..
+....osorross....
+.....okkkko.....
+......ocoo......
+.......i........
+................
+................
+................`,{},pic=>pic.map((s,j)=>j===3?'..oco......oco..':j===12?'................':s));
+  monster('turret',`
+................
+.....oooooo.....
+....osffffso....
+...ofsssssko....
+..oskkooookko...
+..okoorwwrooo...
+..oskoorrrokso..
+..okkoofsoooko..
+..oaoofsskoaoo..
+..ooookkkkoooo..
+.ossoooooooosso.
+.okkokkkkokkoko.
+ofoaaooaaooaaoso
+osakooskkookakko
+okkoookkkkoookko
+oooooooooooooooo`,{},pic=>pic.map(s=>s.replaceAll('r','a')));
+
+  // 半身の原画を左右につなぎ、動く部分だけ描き替える。
+  function guardian(id,half,colors,change){
+    const rows=half.trim().split(/\s+/).map(r=>r+[...r].reverse().join(''));
+    monster(id,rows.join(' '),colors,pic=>pic.map(change));
+  }
+  guardian('reaper',`
+.............ooo
+...........oovvv
+..........ovpvzz
+.........ovvzzkk
+........ovvzkkko
+.......ovvzkooff
+......ovvzkofwww
+......ovzkofwwfs
+.....ovzzkofsooo
+.....ovzkkofoorr
+.....ovzkkofooar
+....ovvzkkoofsoo
+....ovzzkkkofwso
+...ovvzkko.owffw
+..oovzzkkoo.ofos
+.oyyovzkkkko.ooo
+oyhayozzzkkkooss
+.oyyovvzzzyokkyy
+.ooovvvzkkyyoyyh
+.ovvzzzkkzkoyhcc
+.ovzzooozzkoyhcc
+.ozkoowoozkkooyy
+.okoowfoozzkkkoo
+.o.ofoo.ozvzkkoz
+...oo..ozvvzkkzo
+......ovvvzzkkoz
+.....ovvvzzkkkoz
+....ovvozzkkkooz
+..oovo.ozzkko.oz
+.ozo..ozzkko..oz
+.o...ozkoo....ok
+....oo........o.`,{k:'#201d39',z:'#3a265c',v:'#7753ae',p:'#ce90ff'},(s,j)=>j>25?s.slice(1)+'.':j===10?s.replaceAll('r','y'):s);
+  guardian('goddess',`
+...o..........oy
+...oy........oyh
+...ohyo....ooyry
+....oyho.ooyhyry
+....oyyhoyyhhypm
+.....oyyooyyyypm
+.....ocyycyyyhyh
+....occdyyciccyy
+...occdddciddiii
+...ocddkdcidkkdc
+..ocddkddoommmom
+..ocddkdoymrrmwm
+..oddkkdohmoommm
+...odkdkoommnnmm
+.o..odddoyommmnr
+opo..odocyooymoo
+ovpoooyyhyvkomyy
+.opvvyhhyvkoyypm
+..ovvyyykkovyrpp
+..oooykvppvvoyrr
+.omoookvppvvooyy
+.ommo.ovvkkvvyhh
+..ommo.okkkyyypy
+...ooo.ovvvyhppv
+......ovppvvykvv
+.....ovvpvvkkovk
+....ovvvvooyyovv
+..oovvvoookvyoov
+.ovvvo.ovvvko.ov
+.ovo..ovvvo...ov
+.o...ovoo.....ok
+....oo........o.`,{m:'#ede4ff',n:'#b582cb',r:'#ea3879',c:'#71e7ec',d:'#15578c',k:'#302054'},(s,j)=>j>=25?s.replace(/p/g,'m'):j===5?s.replace(/p/g,'w'):s);
+  guardian('mother',`
+.oooo...oooo....
+.osso..oksso.ooo
+.okko..okikoofss
+..oko.osskofkkkc
+.ookoofkkoccccoo
+ossooskoccoooorr
+oksooookcoorpmmm
+okoookocorpmmrrm
+.ossokocormprpmr
+..oookocorpmrpmm
+.oooookorpmmrprr
+osssokcorprrmrrm
+okkkokcormmrpmmp
+okccokcorpmpmrpr
+okoooscorprpmmmm
+.okookcorprmrrrp
+.oksokcorprmmmpm
+.ooooskcorrrprpr
+.oyooskoocormrpm
+.oyokssooccorrrr
+.oroofsskooccccc
+.oookkoosssokkkk
+.okssoosokkossss
+..ooooksooookkko
+...okoookssssooc
+...oicosokkkkooi
+...okcosooyyoooc
+...oicokoorrkkko
+....oko.ooooooso
+....ooo......oso
+.............oko
+..............oo`,{r:'#ae224f',p:'#f44e79',m:'#ffabb2',c:'#2c95c3',s:'#627493'},(s,j)=>j>=7&&j<=17?s.replaceAll('m','w'):s.replaceAll('i','c'));
+}
+
+// 16ドットタイル。壁と足場を色の明るさだけに頼らず、輪郭と影で区別する。
+const vaultTiles=new Map();
+function vaultTile(map,t,seed){
+  const key=map+':'+t+':'+seed;
+  if(vaultTiles.has(key))return vaultTiles.get(key);
+  const c=mkCanvas(TS,TS),g=c.getContext('2d');
+  const b=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
+  const dark='#0c0d1e',bone='#e8d3ae';
+  if(map==='crypt'){
+    b(0,0,16,16,'#241c30');
+    if(t===T.WALL){
+      for(let i=0;i<3;i++){
+        b(0,i*5,16,4,'#514257');b(0,i*5,16,1,'#887086');b(i%2?3:11,i*5,1,4,dark);
+      }
+      if(seed===0){
+        b(2,2,12,12,dark);b(4,3,8,6,'#716070');b(5,4,6,4,bone);
+        b(6,8,4,3,'#a08b82');b(5,6,2,2,dark);b(9,6,2,2,dark);b(7,8,2,1,dark);
+        b(3,12,10,1,bone);
+      }
+    }else{
+      b(0,0,15,15,['#392b3e','#34283b','#36283e','#302638'][seed]);
+      for(let i=0;i<3;i++)b((seed*3+i*5)%13,3+(seed+i*3)%11,2,1,'#504052');
+      if(t===T.GRAVE){
+        b(1,4,14,12,dark);b(3,2,10,13,dark);b(4,2,8,11,'#816e7f');
+        b(3,5,10,8,'#6b5b70');b(4,2,8,1,'#d3c1ab');b(3,5,1,8,'#c0b8af');
+        b(7,4,2,8,'#292037');b(5,6,6,2,'#292037');b(2,13,12,2,'#9c8590');b(2,14,12,1,'#594959');
+      }
+    }
+  }else if(map==='grotto'){
+    if(t===T.WALL){
+      b(0,0,16,16,'#10233b');
+      for(let i=0;i<4;i++){
+        const x=i*4,h=6+((i+seed*2)*5+seed)%10;
+        b(x,0,4,h-3,'#276081');b(x,0,1,h-4,'#113555');
+        b(x+1,1,2,h-2,'#4e92a6');b(x+1,3,1,h-3,'#9ee0e0');b(x+2,h-3,1,2,'#74bbcf');
+      }
+      b(0,0,16,1,'#376e93');
+    }else if(t===T.WATER){
+      b(0,0,16,16,'#081e41');
+      b(seed*3,3,6,1,'#1661a1');b(11-seed*3,10,5,1,'#1685ad');b(4+seed,13,3,1,'#084a80');
+    }else{
+      b(0,0,16,16,['#274658','#284455','#204051','#254353'][seed]);
+      b(2+seed,10,6,2,'#203745');b(1+seed,9,4,1,'#416479');
+      b(11-seed,2,3,1,'#49697e');b(10-seed,3,6,1,'#1a394c');
+    }
+  }else{
+    const wall=t===T.WALL;
+    b(0,0,16,16,wall?'#0a0d1e':'#20263b');
+    b(1,1,14,14,wall?'#4f567a':'#323b54');
+    if(wall){
+      b(1,1,14,2,'#9aa2bb');b(2,4,12,9,'#141929');b(1,14,14,2,'#15152b');
+      for(let i=0;i<3;i++){
+        b(3,5+i*3,10,1,seed===0?'#49a9d2':'#69789d');
+        b(4,6+i*3,9,1,'#343b58');
+      }
+      b(1,4,1,6,'#8297b8');b(13,2,2,2,seed%2?'#ff7b5c':'#8bfeff');
+    }else{
+      b(1,1,14,1,'#4a5672');b(14,2,1,13,'#2a3345');
+      for(const j of [3,12])for(const i of [3,12])b(i,j,1,1,'#171e38');
+      if(seed===2){b(1,7,8,2,'#212c45');b(8,4,1,4,'#212c45');b(8,4,4,1,'#536281')}
+    }
+  }
+  if(t===T.STAIRS){
+    b(0,0,16,16,dark);
+    for(let j=0;j<4;j++)b(2+j,13-j*3,12-j*2,2,'#c1cedd');
+    b(7,1,2,5,'#fff782');b(5,3,6,1,'#fff782');b(6,4,4,1,'#fff782');
+  }
+  vaultTiles.set(key,c);
+  return c;
+}
+function drawVaultTerrain(m,ox,oy,frame){
+  const b=millPixel;
+  for(let j=0;j<SH;j++)for(let i=0;i<SW;i++){
+    const x=ox+i,y=oy+j,px=i*TS,py=j*TS,t=getT(m,x,y),seed=tileHash(x,y)%4;
+    ctx.drawImage(vaultTile(G.map,t,seed),px,py);
+    if(t===T.WATER){
+      b(px+2+(frame+seed)%2*4,py+6,4,1,'#52d0e2');
+      if(getT(m,x,y-1)===T.FLOOR)b(px,py,16,2,'#497b90');
+    }
+    if(t!==T.FLOOR)continue;
+    if(getT(m,x,y-1)===T.WALL)b(px,py,16,4,'#06081a59');
+    if(getT(m,x-1,y)===T.WALL)b(px,py,3,16,'#06081a42');
+    if(G.map==='fortress'&&i===10){
+      b(px+7,py,1,16,'#236284');b(px+10,py,1,16,'#236284');
+      b(px+7,py+Math.floor(now/75)%16,4,2,'#5aaecb');
+    }
+  }
+  if(G.map==='crypt'){
+    for(const x of [19,291])for(const y of [24,150]){
+      b(x,y,8,14,'#241530');b(x+1,y+3,6,8,'#b0784d');b(x+2,y,4,8,'#fff8b2');
+      b(x+2,y-5,3,5,'#ff6822');b(x+3,y-6-frame,2,5,'#ffc438');millGlow(x+3,y,23,'#ff953790');
+    }
+  }
+  if(G.map==='grotto'){
+    for(const x of [1,18,49,226,283,306]){
+      const h=10+Math.floor(x/3)%12;
+      b(x,0,5,h-5,'#16324e');b(x+1,0,3,h-1,'#356784');b(x+1,4,1,h,'#7fc8d4');
+      b(x+1,h+7+Math.floor((now+x*23)/80)%22,1,2,'#a8fffe');
+    }
+  }
+}
+function drawVaultGate(v,x,y){
+  const b=millPixel,open=G.items.royal_crest;
+  if(v===VAULTS.grotto){
+    // 岩山に直接開いた穴。奥の青い光と鍾乳石を波打ち際からも見分けられる。
+    b(x-1,y+6,18,10,'#392f35');b(x+1,y+3,14,11,'#635244');
+    b(x+3,y+1,10,5,'#968272');b(x+4,y+3,8,11,'#0a1126');b(x+2,y+6,12,10,'#05091b');
+    for(const [i,h] of [[1,5],[4,4],[8,2],[11,5],[14,4]]){
+      b(x+i,y+4,2,h,'#72b4c9');b(x+i,y+5,1,h,'#e2f5ef');
+    }
+    if(open){
+      b(x+4,y+14,8,1,'#287cad');b(x+6,y+12,5,1,'#6ee6ff');
+      millGlow(x+8,y+11,10,'#4ce4ff94');
+    }else{
+      for(let i=3;i<15;i+=3)b(x+i,y+6,1,10,'#937993');
+      b(x+3,y+9,10,4,'#582f2b');b(x+4,y+10,8,2,'#ffbd54');
+      for(const i of [4,7,10])b(x+i,y+8,2,3,'#ffe385');
+      millGlow(x+8,y+10,11,'#f7963880');
+    }
+    return;
+  }
+  const base=v===VAULTS.crypt?'#756478':'#535f86';
+  const trim=open?'#7ef9ee':'#ffbc62';
+  b(x-3,y-4,22,20,'#171329');b(x-1,y-7,18,3,base);
+  for(let j=0;j<4;j++)b(x+2+j,y-8-j,12-2*j,1,base);
+  b(x-2,y-4,20,3,base);
+  for(const dx of [-2,14]){
+    b(x+dx,y,4,15,base);b(x+dx+1,y+1,1,12,'#bbbbcc');b(x+dx-1,y+13,6,2,base);
+  }
+  if(open){
+    b(x+3,y,10,16,'#050512');b(x+3,y+13,10,2,'#9495aa');b(x+4,y+10,8,2,base);
+    b(x+5,y+7,6,1,'#569eaf');
+  }else for(let j=0;j<3;j++)b(x+4+j*3,y,2,15,'#625373');
+  if(v===VAULTS.fortress&&open){drawLizardMark(x+8,y-6);return}
+  const cy=y+(open?-6:5);
+  millGlow(x+8,cy,13,open?'#4affdf99':'#fa712f8c');
+  b(x+4,cy-1,9,4,'#482641');b(x+5,cy,7,2,trim);
+  for(let j=0;j<3;j++)b(x+5+j*3,cy-2-(j%2),1,3,trim);
+  b(x+8,cy,1,1,'#fdf5e1');
+}
+function drawVaultDetails(ox,oy){
+  const b=millPixel;
+  if(G.map==='world'){
+    for(const v of vaultList)if(inCurrentScreen(v.x,v.y))drawVaultGate(v,(v.x-ox)*TS,(v.y-oy)*TS);
+    return;
+  }
+  const v=VAULTS[G.map];
+  for(const [x,y] of PANEL_POSTS[screenKey()]||[]){
+    drawControlPanel((x+1-ox)*TS,(y-oy)*TS,enemyAt(x,y)?.operating);
+  }
+  if(!v||v.last!==screenKey())return;
+  const e=enemies.find(a=>a.type===v.boss);
+  if(v.boss==='mother'){
+    for(const x of [80,240])drawLizardMark(x,102);
+    for(const sign of [-1,1])for(let k=0;k<3;k++){
+      const x=160+sign*(18+8*k);
+      b(x-3,14,6,38,'#10122a');b(x-1,14,3,37,'#78799c');
+      b(Math.min(160,x),43+k*4,Math.abs(x-160),4,'#141936');
+      if(e)b(x-1,16+Math.floor(now/55+k*6)%24,3,4,'#52efff');
+    }
+    MOTHER_PORTS.forEach(([u,w],i)=>{
+      const x=u*TS,y=w*TS;
+      b(x+1,y+1,14,14,'#13172a');b(x+2,y+3,12,10,'#727c99');b(x+4,y+4,8,8,'#242539');
+      const on=e&&e.cycle%4===i%4;
+      b(x+6,y+6,4,4,on?'#ffeb83':e?'#dd334e':'#485366');
+      if(on)millGlow(x+8,y+8,10,'#fa556f98');
+    });
+  }
+  if(!e)return;
+  const x=(e.x-ox+1)*TS,y=(e.y-oy+1)*TS;
+  if(e.type==='reaper'){
+    millGlow(x,y,30,'#904aff63');
+    ctx.save();ctx.translate(x-15,y);ctx.rotate(-.19);
+    b(-1,-10,3,27,'#332039');b(0,-11,1,26,'#b89371');
+    b(-3,-11,7,3,'#c39b57');b(0,-11,2,2,'#89fbdc');
+    for(let i=0;i<13;i++){
+      const v=Math.floor((i-4)**2*.105);
+      b(i,-15+v,1,5,'#122137');b(i,-14+v,1,3,'#75bec6');b(i,-12+v,1,1,'#ebffff');
+    }
+    ctx.restore();
+  }
+  if(e.type==='goddess'){
+    for(const sign of [-1,1])for(let j=0;j<2;j++)for(let i=19;i>=0;i--){
+      const x1=x+sign*(5+i*1.13+4*Math.sin(now/355+i/3+j)),y1=y+7+Math.sin(i/4+now/380+j)*5+i*(j?.55:-.91);
+      b(x1-2,y1-2,5,5,'#200d3d');b(x1-1,y1-1,3,3,'#9044bd');b(x1,y1,1,1,'#ffa8da');
+    }
+    if(e.tendril)tendrilPoints(e).forEach(([a,c],i)=>{
+      const px=a-ox*TS,py=c-oy*TS,s=i<8?5:4;
+      b(px-s,py-s,2*s,2*s,'#481736');b(px-s+1,py-s+1,2*s-2,2*s-2,'#de4180');
+      b(px-2,py-2,3,2,'#ffcfed');
+    });
+  }
+}
+function drawVaultShot(p,x,y){
+  if(!['scythe','missile','beam','ray','shard','venom','mud','slime'].includes(p.src))return false;
+  const b=millPixel;
+  ctx.save();ctx.translate(Math.round(x),Math.round(y));
+  ctx.rotate(p.src==='scythe'?Math.floor(now/38)*Math.PI/4:Math.atan2(p.vy,p.vx));
+  if(p.src==='scythe'){
+    b(-9,-1,17,3,'#240d31');b(-8,0,16,1,'#d59e61');
+    for(let i=-3;i<=9;i++){
+      const dx=6-Math.floor((i-1)**2*.13);
+      b(dx-2,i,5,1,'#1c2549');b(dx-1,i,3,1,'#70eeda');b(dx-1,i,1,1,'#fff');
+    }
+  }else if(p.src==='missile'){
+    b(-10,-1,7,3,'#fa6627');b(-8,0,4,1,'#fff489');b(-5,-4,3,9,'#ff3e54');
+    b(-4,-3,8,7,'#2b1526');b(-4,-2,9,5,'#8994ac');b(-4,-2,7,2,'#fff');
+    b(2,-2,3,5,'#ff3c4c');b(5,-1,2,3,'#ff9480');
+  }else if(p.src==='ray'){
+    millGlow(0,0,10,'#36ff89aa');
+    b(-11,-1,10,2,'#14b777');b(-6,-2,9,5,p.col);b(3,-1,2,3,p.col);
+    b(-4,-1,7,3,'#f4fff7');b(-9,0,6,1,'#bdffcf');
+  }else if(p.src==='beam'){
+    b(-9,-2,14,5,'#151632');b(-8,-1,13,3,p.col);b(-5,0,9,1,'#fff');
+    millGlow(2,0,7,p.col+'88');
+  }else if(p.src==='shard'){
+    for(let i=-3;i<=3;i++){const w=7-2*Math.abs(i);b(-w,i,2*w,1,i<0?'#fff':p.col)}
+  }else{
+    b(-5,-3,10,7,'#2e1d39');b(-3,-5,6,10,'#2e1d39');b(-4,-2,8,5,p.col);b(-2,-4,4,8,p.col);
+    b(0,-2,2,2,'#fff');b(-9,-1,2,2,p.col);
+  }
+  ctx.restore();return true;
+}
+
+// 岬のリザードマンと同じ赤いとさか、緑の鱗、金の牙を外壁と制御盤にも刻む。
+const lizardMark=makeSprite([
+  '...r..r......','..orroro.....','.oggggggo....','olllggoowo...',
+  'olwggooollllo','ogggggooooooo','.oddgggyyyo..','..ooooooo....',
+],ET.lizard.pal);
+function drawLizardMark(x,y){ctx.drawImage(lizardMark,x-6,y-4)}
+// 操作中は剣をしまい、右手だけ別に動かす。
+const engineerSprite=makeSprite(SPR.lizard.map((row,i)=>
+  i>=6&&i<=11?row.slice(0,i===6?13:10).padEnd(16,'.'):row),ET.lizard.pal);
+// 発射した向きに銃を構える。光弾が銃口を離れる瞬間だけ発光する。
+function drawRayGun(x,y,ray){
+  const b=millPixel,left=Math.cos(ray.angle)<0;
+  drawSpr(engineerSprite,x,y,left);
+  ctx.save();
+  ctx.translate(Math.round(x)+8,Math.round(y)+8);
+  ctx.rotate(ray.angle);
+  if(left)ctx.scale(1,-1);
+  b(2,-2,9,5,'#101527');b(3,-1,7,3,'#64748b');b(3,-1,6,1,'#e1edff');
+  b(3,1,3,4,'#16202e');b(2,2,3,2,'#81c949');b(6,0,3,1,'#47ff98');
+  b(9,-2,2,5,'#a0b8d4');b(11,-1,2,3,'#47ff98');
+  if(G.time-ray.at<125){
+    millGlow(13,0,9,'#46ff99de');b(11,0,5,1,'#fff');b(13,-2,1,5,'#edfff9');
+  }
+  ctx.restore();
+}
+// 各制御盤の位置で操作のタイミングをずらし、手とランプは同じ位相で動かす。
+const panelPhase=(x,y)=>Math.floor((G.time+7*x+3*y)/180)%6;
+function drawPanelLizard(x,y){
+  // 右向きで上下のスイッチを交互に押す。押した瞬間だけ手が盤面に届く。
+  const b=millPixel,p=panelPhase(x+TS,y),down=p>=3,press=p%3===1;
+  ctx.drawImage(engineerSprite,x,y);
+  const armX=x+11,u=x+(press?16:13),v=y+(down?10:7);
+  const {o,l,g,y:gold,w}=ET.lizard.pal;
+  b(x+9,y+7,4,4,o);b(x+10,y+7,2,3,g);
+  b(armX,v-1,u-armX+2,3,o);b(armX,v,u-armX,1,l);
+  b(u-2,v-1,1,3,gold);b(u-1,v-1,3,3,g);b(u,v-1,1,2,l);b(u+1,v,1,1,w);
+}
+function drawControlPanel(x,y,active){
+  const b=millPixel,p=panelPhase(x,y);
+  b(x,y,32,16,'#0b1227');b(x+1,y,30,1,'#a4b1d3');
+  b(x+1,y+2,5,12,'#3a4664');b(x+7,y+2,24,10,'#20476d');b(x+8,y+3,22,8,'#0c203e');
+  drawLizardMark(x+18,y+7);
+  for(let j=0;j<2;j++){
+    const on=active&&p===1+j*3;
+    b(x+1,y+6+j*3,4,2,on?'#fff4b6':j?'#f26e4a':'#2dc4ff');
+    if(on)millGlow(x+2,y+7+j*3,6,'#fff497aa');
+  }
+  for(let i=0;i<6;i++)b(x+7+4*i,y+13,3,2,active&&i<=p?'#51fecd':'#485678');
 }
 
 </script>
