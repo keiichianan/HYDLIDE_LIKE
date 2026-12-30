@@ -690,7 +690,7 @@ const ET={
   sky_knight:{n:'スカイナイト',hp:94,atk:25,def:11,exp:95,gold:135,lv:11,spd:430,chase:.72,spr:'sky_knight',pal:{o:'#0f172a',w:'#f8fafc',c:'#bae6fd',b:'#38bdf8',B:'#0369a1',y:'#facc15',k:'#1e293b'}},
   vampire:{n:'ヴァンパイア',hp:180,atk:23,def:8,exp:70,gold:200,lv:7,spd:440,chase:.8,spr:'vampire',pal:{o:'#0b0912',k:'#27273b',d:'#141422',s:'#e5e7eb',S:'#9ca3af',r:'#dc2626',R:'#7f1d1d',w:'#ffffff',y:'#facc15'},boss:1},
   wizard:{n:'ウィザード',hp:216,atk:25,def:10,exp:95,gold:260,lv:9,spd:560,chase:.45,spr:'wizard',pal:{o:'#140a24',p:'#7c3aed',l:'#c4b5fd',d:'#4c1d95',y:'#fde047',c:'#38bdf8',w:'#ffffff',k:'#090514',b:'#92400e'},boss:1},
-  mad_dragon:{n:'ヒュドラ',hp:440,atk:28,def:10,exp:385,gold:500,lv:12,spd:780,chase:.4,spr:'mad_body',pal:{o:'#0a1f10',g:'#16a34a',l:'#4ade80',d:'#14532d',G:'#15803d',m:'#052e16',y:'#fde047',Y:'#ca8a04',w:'#fef9c3'},boss:1,size:2,multiHead:1,immuneTurn:1,immuneFire:1},
+  mad_dragon:{n:'ヒュドラ',hp:684,atk:28,def:10,exp:385,gold:500,lv:12,spd:780,chase:.4,spr:'mad_body',pal:{o:'#0a1f10',g:'#16a34a',l:'#4ade80',d:'#14532d',G:'#15803d',m:'#052e16',y:'#fde047',Y:'#ca8a04',w:'#fef9c3'},boss:1,size:2,multiHead:1,immuneTurn:1,immuneFire:1},
   kraken:{n:'海魔クラーケン',hp:760,atk:43,def:16,exp:325,gold:800,lv:13,spd:540,chase:.68,spr:'kraken',pal:{o:'#120a24',d:'#312e81',p:'#4f46e5',l:'#818cf8',c:'#38bdf8',y:'#facc15',r:'#ef4444',k:'#09090b',w:'#f8fafc'},boss:1,size:2,immuneTurn:1,weakLightning:1},
   dragon:{n:'魔竜ガルド',hp:2750,atk:76,def:34,exp:0,gold:0,lv:14,spd:500,chase:.72,spr:'dragon',pal:{o:'#1a0606',r:'#dc2626',l:'#f87171',d:'#7f1d1d',m:'#450a0a',M:'#991b1b',y:'#facc15',Y:'#ca8a04',w:'#fef3c7',g:'#d6d3d1',f:'#fb923c'},boss:1,size:2,immuneTurn:1,immuneFire:1},
 };
@@ -2714,7 +2714,7 @@ function updateCharger(e,dt){
 }
 
 {
-  ET.boar = {n:'イノシシ',hp:38,atk:16,def:4,exp:0,gold:0,lv:8,spd:320,charger:true,spr:'boar'};
+  ET.boar = {n:'イノシシ',hp:38,atk:16,def:4,exp:40,gold:0,lv:8,spd:320,charger:true,spr:'boar'};
   ET.minotaur = {n:'ミノタウロス',hp:270,atk:34,def:12,exp:95,gold:0,lv:8,spd:350,charger:true,spr:'minotaur',size:2,boss:1,immuneTurn:1};
   ENEMY_NOTES.boar = '前脚で地面をかいたら突進してくる。';
   ENEMY_NOTES.minotaur = '柱に当たると長くひるむ。後半は壁で一度だけ跳ね返る。';
@@ -3901,7 +3901,7 @@ const RUSH=[
   {key:'castle:1,0',type:'wizard',at:[30,4],hp:792,atk:47,def:19,exp:213,next:'東の階段で地下へ。地上では湖と東の川の水が引いた。'},
   {key:'prison:0,1',type:'minotaur',at:[10,15],hp:720,atk:43,def:17,exp:225,next:'東の門へ。'},
   {key:'prison:1,1',type:'siren',at:[30,16],hp:680,atk:43,def:18,exp:237,next:'右上の門から北へ。'},
-  {key:'prison:1,0',type:'mad_dragon',at:[29,2],hp:860,atk:45,def:18,exp:338,next:'西の門から浅瀬へ。'},
+  {key:'prison:1,0',type:'mad_dragon',at:[29,2],hp:1100,atk:45,def:18,exp:338,next:'西の門から浅瀬へ。'},
   {key:'prison:0,0',type:'kraken',at:[9,4],exp:350,next:'北の階段から大広間へ。'},
   {key:'hall:0,0',type:'cyclops',at:[9,4],hp:1100,atk:52,def:22,exp:375,next:'城の西に裏門が開いた！ 左下の扉で外へ。\n北は玉座、右下は泉へ。'},
 ];
@@ -4568,7 +4568,7 @@ const spellIcons=Object.fromEntries(SPELLS.map(({id})=>[id,spellArt[id].toDataUR
     '.orgccggggo..y..','..ogoyogoyo..b..','.oyggogggdo.obo.','..oocwwwdoooggo.',
     '..ogocccgoggobo.','.ocgoyyyogo..b..','.ogoccrcco...b..',
     '...odgggdo...b..','.oogdggdo....b..','ogcggdgo....obo.','oodddoo......o..','o.ooo...........'];
-  ET.merman={n:'マーマン',hp:48,atk:20,def:7,lv:9,spd:490,chase:.34,exp:0,gold:0,spr:'merman',
+  ET.merman={n:'マーマン',hp:48,atk:20,def:7,lv:9,spd:490,chase:.34,exp:52,gold:0,spr:'merman',
     pal:{o:'#0c1732',y:'#ffde5c',b:'#b86e32',r:'#ff6043',c:'#8dffef',g:'#0caca2',d:'#1b528a',w:'#ffffff'}};
   SPR.lizard=[
     '.....r..r.......','....orrooro.....','...ogggggggo....','..olllggoowgo...',
