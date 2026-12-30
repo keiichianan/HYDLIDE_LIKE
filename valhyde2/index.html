@@ -69,6 +69,11 @@
   .ov-story{display:none;font-size:12px;line-height:1.6;margin:10px 0 0;max-width:460px;color:#ddd}
   .ov-btns{display:flex;gap:8px;margin-top:12px}
   .ov-btn{padding:7px 16px;font-size:13px}
+  .retreat{padding:14px 10px;border:2px solid #ca9e51;background:#101a30;border-radius:7px}
+  .retreat strong,.retreat b{color:#ffe094}
+  .retreat .ov-btns{justify-content:center;gap:14px}
+  .retreat button{min-height:44px}
+  .retreat button:focus{outline:2px solid #ffe094;outline-offset:2px;background:#354364}
   .ov-hint{font-size:12px;color:#aaa;margin-top:10px}
   .ov-over{color:#ff5252;font-size:30px;font-weight:700;letter-spacing:.1em}
   .ov-win{color:#ffd54a;font-size:24px;font-weight:700;letter-spacing:.1em;text-shadow:3px 3px 0 #7a3b00}
@@ -580,7 +585,7 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
       <li>火と氷の召喚石は宝箱に各1個。精霊は魔法が届く敵のうち、残りHPが最も多い敵を狙います。FIREは4、ICEは5、エネルギー弾は4MP。クラーケンを倒して精霊の冠を取ると精霊の消費MPが0になります。</li>
       <li>召喚中に同じ道具を選び「戻す」とHPを保って石や剣に戻ります。精霊の最大HPは主人公の最大HPの50％。火の精霊は火球を無効化します。宿や城の聖なる泉、ボス撃破で休眠中の精霊も全回復します。</li>
       <li>トルネードは主人公の周りを旋回し、渦に触れた敵の飛び道具を吹き飛ばします。</li>
-      <li>「魔法切替」（V）で選んだ魔法を「魔法を撃つ」（C）で発動。ライトニングはLV16で覚え、壁や岩を貫通します。バルキリーはLV20以上で、灯台のセイレーンを倒した後の宝箱にある戦乙女の書が必要です。</li>
+      <li>「魔法切替」（V）で選んだ魔法を「魔法を撃つ」（C）で発動。ライトニングはLV16で覚え、消費MPは5。壁や岩を貫通します。バルキリーはLV20以上で、灯台のセイレーンを倒した後の宝箱にある戦乙女の書が必要です。</li>
       <li>「ヒント」（H）で迷宮の本物の宝箱が光ります。城への橋が架かったら、村や北の平原で未入手の宝石の場所を確認できます。</li>
       <li>レベルアップではHP・MPは回復しません。野外で立ち止まるとHPが自然回復します。村の長老に触れるとヒントが聞けます。</li>
       <li>メニューの「BGM」でファミコン風とスーファミ風を選べます。次回も同じ端末で設定を引き継ぎます。</li>
@@ -656,7 +661,7 @@ const SPELLS=[
   {id:'fire',n:'FIRE',lv:3,mp:4,col:'#fb923c',d:'前方へ火球。枯れ木を燃やす'},
   {id:'ice',n:'ICE',lv:6,mp:5,col:'#7dd3fc',d:'氷の弾で敵を凍結'},
   {id:'turn',n:'TURN',lv:12,mp:4,col:'#67e8f9',d:'周囲の敵をひるませる'},
-  {id:'lightning',n:'LIGHTNING',lv:16,mp:6,col:'#fef08a',d:'岩や木、壁を貫いて直線上の敵すべてに雷を落とす'},
+  {id:'lightning',n:'LIGHTNING',lv:16,mp:5,col:'#fef08a',d:'岩や木、壁を貫いて直線上の敵すべてに雷を落とす'},
   {id:'valkyrie',n:'VALKYRIE',lv:20,mp:5,req:'tome_flash',col:'#b3f4ff',d:'残りHPが一番多い敵を追い、最初に触れた敵を剣で斬る'},
   {id:'seal',n:'SEAL',lv:21,mp:7,col:'#a1eaff',d:'前方に5秒間、聖印を刻む。光が脈打つたびに敵を攻撃'},
   {id:'tornado',n:'TORNADO',lv:26,mp:5,col:'#9bfff5',d:'4秒間、周囲を回る竜巻で攻撃し、触れた敵弾を吹き飛ばす'},
@@ -3898,7 +3903,7 @@ const rushStat=value=>Math.round(value*1.5);
 const RUSH=[
   {key:'castle:0,1',type:'vampire',at:[9,15],hp:612,atk:42,def:17,exp:187,next:'東の門から泉へ。'},
   {key:'castle:1,1',type:'ancient_treant',at:[31,15],hp:696,atk:46,def:18,exp:200,next:'泉に触れて北の門へ。'},
-  {key:'castle:1,0',type:'wizard',at:[30,4],hp:792,atk:47,def:19,exp:213,next:'東の階段で地下へ。地上では湖と東の川の水が引いた。'},
+  {key:'castle:1,0',type:'wizard',at:[30,4],hp:792,atk:47,def:19,exp:213,next:'湖と東の川の水が引いた。東の階段で地下へ。'},
   {key:'prison:0,1',type:'minotaur',at:[10,15],hp:720,atk:43,def:17,exp:225,next:'東の門へ。'},
   {key:'prison:1,1',type:'siren',at:[30,16],hp:680,atk:43,def:18,exp:237,next:'右上の門から北へ。'},
   {key:'prison:1,0',type:'mad_dragon',at:[29,2],hp:1100,atk:45,def:18,exp:338,next:'西の門から浅瀬へ。'},
@@ -3911,6 +3916,7 @@ const GATES=[
 ];
 // 最高到達記録は城を出ても残る。裏門では今回の撃破数や討伐報酬を変えずに通行だけ許可する。
 const backGateOpen=()=>G.rushBest===RUSH.length;
+const RUSH_WARNING='城を出ると、倒した地下のボスが復活する。';
 const viaBackGate=()=>backGateOpen()&&!!G.flags.backEntry;
 const rushAccess=()=>viaBackGate()?RUSH.length:G.rush;
 function setRushGates(){
@@ -3983,6 +3989,7 @@ function finishRushRoom(e){
   msg(rushClearHint(room),'#ffe090');
 }
 function rushClearHint(room){
+  if(room.type==='wizard'&&!backGateOpen())return room.next+'\n'+RUSH_WARNING;
   if(room.type==='cyclops'&&!hasAllGems())return room.next+'\n魔竜の結界を破るには宝石があと'+(3-gemCount())+'つ。';
   return room.next;
 }
@@ -5015,7 +5022,9 @@ function enterScreen(){
   else setTrack('dungeon');
 
   buildMinimap();
-  if(firstVisit)firstVisitHint(key);
+  if(key==='castle:0,1'&&G.rush>3&&!backGateOpen()){
+    msg(RUSH_WARNING+'\n回復するだけなら、東の泉へ。','#ffe090');
+  }else if(firstVisit)firstVisitHint(key);
 }
 
 function warp(map,x,y,dir){
@@ -5164,9 +5173,17 @@ function tryMove(dx,dy){
     return;
   }
   if(!isPassable(t))return;
+  // 南口の境界を越えると enterScreen が戦闘を破棄するため、座標を動かす前に止める。
+  if(screenKey()==='castle:0,0'&&!inCurrentScreen(nx,ny)){
+    const dragon=enemies.find(e=>e.type==='dragon'&&e.hp>0);
+    if(dragon)return confirmRetreat(dragon.hp,()=>beginStep(nx,ny));
+  }
+  beginStep(nx,ny);
+}
+
+function beginStep(nx,ny){
   P.fx=P.x;P.fy=P.y;P.x=nx;P.y=ny;P.t=0;P.moving=true;P.lastAct=now;P.anim^=1;
-  const sx=Math.floor(nx/SW),sy=Math.floor(ny/SH);
-  if(sx!==cur.sx||sy!==cur.sy){P.fx=nx;P.fy=ny;P.t=1;P.moving=false;enterScreen();onArrive()}
+  if(!inCurrentScreen(nx,ny)){P.fx=nx;P.fy=ny;P.t=1;P.moving=false;enterScreen();onArrive()}
 }
 
 function onArrive(){
@@ -6749,6 +6766,18 @@ function bindInput() {
     if(state!=='title'&&e.key.toLowerCase()==='m'&&!e.repeat){toggleSound();return}
     if(state==='menu'&&e.target.closest?.('#musicMode')&&e.key!=='Escape')return;
     if(state==='lesson'){lessonKey(e);return}
+    if(state==='retreat'){
+      if(!KEYDIR[e.key]&&!['Escape','Tab','Enter',' '].includes(e.key))return;
+      e.preventDefault();
+      if(e.repeat)return;
+      const leaving=document.activeElement===$('retreat');
+      if(e.key==='Escape')$('stay').click();
+      else if(e.key==='ArrowLeft')$('stay').focus();
+      else if(e.key==='ArrowRight')$('retreat').focus();
+      else if(e.key==='Tab')$(leaving?'stay':'retreat').focus();
+      else if(e.key==='Enter'||e.key===' ')$(leaving?'retreat':'stay').click();
+      return;
+    }
     if(state==='title' && (e.key==='Enter'||e.key===' ') && e.target.closest?.('button,a'))return;
     const d=KEYDIR[e.key];
     if(d||e.key===' '){e.preventDefault()}
@@ -6830,6 +6859,29 @@ const ov=$('overlay');
 function hideOverlay(){ov.classList.remove('title-mode','ending-mode');ov.style.display='none';$('frame').focus({preventScroll:true})}
 function showOverlay(html,isTitle=false){ov.classList.remove('ending-mode');ov.classList.toggle('title-mode',isTitle);ov.innerHTML=html;ov.style.display='flex'}
 const btnCls='gbtn ov-btn';
+
+function confirmRetreat(hp,leave){
+  clearDirections();clearMsgPop();
+  state='retreat';
+  showOverlay(`<div class="retreat" role="alertdialog" aria-modal="true" aria-labelledby="retreatTitle" aria-describedby="retreatNote">
+    <strong id="retreatTitle">魔竜戦から撤退しますか？</strong>
+    <div id="retreatNote" class="ov-text">魔竜の残りHP　<b>${hp}</b><br>撤退すると、魔竜のHPは全回復します。</div>
+    <div class="ov-btns">
+      <button class="${btnCls}" id="stay">戦闘を続ける</button>
+      <button class="${btnCls}" id="retreat">撤退する</button>
+    </div>
+  </div>`);
+  function resume(withdraw){
+    if(state!=='retreat')return;
+    clearDirections();
+    hideOverlay();
+    state='play';
+    if(withdraw)leave();
+  }
+  $('stay').onclick=()=>resume(false);
+  $('retreat').onclick=()=>resume(true);
+  $('stay').focus({preventScroll:true});
+}
 
 // フィールド内にだけ表示。主人公が上下を移動しても残り時間はリセットしない。
 let popLines=[],popTimer=0,popLastAt=-Infinity;
@@ -8114,13 +8166,25 @@ const crestStory=[
   {lines:['西の墓場にある共同墓地には死神。','南の浜の西、波打ち際の鍾乳洞に闇の女神。','水車小屋の東の島にあるメカ要塞には','マザーコンピュータがおる。']},
   {lines:['この3者が宝石を1つずつ隠し持つ。','紋章で封印は解けた。','どこから探すかはおぬしに任せよう。']},
 ];
+function kingAdvice(){
+  const lines=[];
+  if(!G.items.dragon_ring)lines.push(
+    G.flags.drained?'村の北の湖は干上がったそうじゃな。':'城の水門を開けば、村の北の湖が干上がる。',
+    '竜の護り石が湖底に眠ると伝わっておる。');
+  if(!G.items.hero_crown)lines.push(
+    G.flags.krakenDead?'東の砂浜に、精霊の冠が残っておるぞ。':'東の砂浜のクラーケンが守るのは精霊の冠。',
+    'かぶれば精霊の魔法にMPは要らぬぞ。');
+  if(!lines.length)return crestStory;
+  return G.flags.drained?[{lines},...crestStory]:[...crestStory,{lines}];
+}
 let lesson=null;
-const lessonPages=()=>lesson.crest?crestStory:LESSONS[lesson.speaker].pages;
+const lessonPages=()=>lesson.advice||LESSONS[lesson.speaker].pages;
 
 function openLesson(speaker,intro=false){
   clearDirections();clearMsgPop();
   state='lesson';
-  lesson={speaker,intro,crest:!intro&&speaker==='king'&&!!G.items.royal_crest,page:0,elapsed:0};
+  const advice=!intro&&speaker==='king'&&G.items.royal_crest?kingAdvice():null;
+  lesson={speaker,intro,advice,page:0,elapsed:0};
   document.body.classList.add('learning');
   $('lesson').hidden=false;
   $('frame').focus({preventScroll:true});
