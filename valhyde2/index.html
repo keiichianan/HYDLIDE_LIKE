@@ -581,7 +581,6 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
       <li>切替後の2.5秒間、主人公の頭上に魔法（左・青線）と道具（右・金線）が出ます。右手のボタンは上段が魔法、下段が道具。左で切り替え、右で使います。「メニュー」を開くと戦闘が止まります。</li>
       <li>道具切替（Z・Space）で持っている道具を順送り。持ち物（J）からも選べます。「道具を使う」（X）を1回押すとすぐに使えます。</li>
       <li>薬はHPを1/3回復し、HPが0のときも自動使用。魔法の薬はMPを全回復。爆弾は前方に投げて周囲の敵を攻撃。各3個まで。爆弾、バリアの石、風の笛は宝箱で見つけると村の店に並びます。</li>
-      <li>フラッシュは画面内の敵全員に100ダメージを与え、敵弾も消します。時の砂はその画面で5秒間、敵と敵弾の移動速度を半減します。どちらもボスに有効。各1個までで、宝箱で見つけると村の店に並びます。</li>
       <li>闇の召喚石で呼べる闇の精霊は、剣士や精霊（自身を含む）が敵弾で傷つくと、撃った敵の影から現れて闇の刃で3回斬ります。3発の合計威力はバルキリー1回分。複数の敵に同時に反撃できます（敵ごとに毎秒1回、MP不要）。反撃中は闇の精霊だけが無敵になります。精霊の太鼓を使うと縦列と円陣を切り替えられます。</li>
       <li>光の剣から光の精霊を召喚できます。縦列では精霊は呼んだ順に、剣士が通った道を追います。折り返すと重なり、止まるとその位置で待ちます。</li>
       <li>火と氷の召喚石は宝箱に各1個。火・氷・光の精霊は魔法が届く敵のうち、残りHPが最も多い敵を狙います。FIREは4、ICEは5、エネルギー弾は4MP。クラーケンを倒して精霊の冠を取ると精霊の消費MPが0になります。</li>
@@ -1114,11 +1113,9 @@ const CHESTS=[
   {id:'bomb',map:'world',x:35,y:17,item:'bomb',base:T.GRASS},
   {id:'barrier',map:'world',x:17,y:54,item:'barrier',base:T.SAND},
   {id:'flute',map:'world',x:95,y:66,item:'flute',base:T.SAND},
-  // 紋章で入れるダンジョンの寄り道。ボス撃破を出現条件にしない。
-  {id:'timeSand',map:'crypt',   x:2, y:2, item:'timeSand',base:T.FLOOR},
+  // 鍾乳洞の寄り道。ボス撃破を出現条件にしない。
   {id:'darkStone',map:'grotto', x:26,y:14,item:'darkStone',base:T.FLOOR},
   {id:'drum',map:'grotto',      x:22,y:2, item:'drum',base:T.FLOOR},
-  {id:'flash',map:'fortress',   x:37,y:9, item:'flash',base:T.FLOOR},
   // フィールド宝箱
   {id:'cross',      map:'world',    x:15,y:14,item:'cross',      base:T.GRASS},
   {id:'bracer',     map:'world',    x:25,y:2, item:'bracer',     base:T.GRASS},
@@ -2489,7 +2486,7 @@ function newState(){
       royal_crest:0,gem_blue:0,gem_yellow:0,gem_red:0
     },
     keys:0,job:'sword',rush:0,rushBest:0,
-    bag:{},stock:{},spentStones:{},storedSpirits:{},selectedTool:'medicine',barrierMs:0,windMs:0,sandMs:0,circle:false,spirits:[],
+    bag:{},stock:{},spentStones:{},storedSpirits:{},selectedTool:'medicine',barrierMs:0,windMs:0,circle:false,spirits:[],
     angels:{},mill:{gate:false,boar:false,drained:false},
     flags:{
       chests:{},burned:{},revealed:{},
@@ -3285,9 +3282,9 @@ function scatterSiren(e){
   e.timer=e.hp<=e.d.hp/2?3000:3900;
   e.cd=1050;
 }
-function updateSiren(e,dt,moveDt=dt){
+function updateSiren(e,dt){
   if(e.stun>0||e.freeze>0)return;
-  e.timer-=moveDt;e.cd-=dt;
+  e.timer-=dt;e.cd-=dt;
   if(e.timer<=0){scatterSiren(e);return}
   e.echoes=e.echoes.filter(([x,y])=>{
     if(P.x<x||P.x>x+1||P.y<y||P.y>y+1)return true;
@@ -3316,7 +3313,7 @@ function spearLine(e,aim=enemyAim(e)){
   }
   return line;
 }
-function updateCyclops(e,dt,moveDt=dt){
+function updateCyclops(e,dt){
   if(e.freeze>0||e.stun>0)return;
   if(!e.gatekeeper)e.axeCd-=dt;
   if(!e.gatekeeper&&e.phase==='follow'&&e.axeCd<=0){
@@ -3328,7 +3325,7 @@ function updateCyclops(e,dt,moveDt=dt){
     }
   }
   if(e.moving)return;
-  e.timer-=e.phase==='follow'?moveDt:dt;
+  e.timer-=dt;
   if(e.timer>0)return;
   if(e.phase==='follow'){
     const aim=enemyAim(e),dx=aim.x-e.x-.5,dy=aim.y-e.y-.5;
@@ -4018,8 +4015,8 @@ function rushHint(key){
 
 </script>
 <script>
-// 道具と販売条件。召喚石は各1個だけ。消耗品は指定がなければ各3個。
-const TOOL_LIMIT=3,SAND_MS=5000;
+// 道具と販売条件。召喚石と太鼓は各1個、消耗品は各3個。
+const TOOL_LIMIT=3;
 // エネルギー弾は精霊専用。主人公の魔法切替には追加しない。
 const energyShot={id:'energy',n:'エネルギー弾',mp:4,col:'#fff2a2'};
 const shadowBlade={id:'shadowBlade',n:'闇の刃',mp:0,col:'#d89bff'};
@@ -4042,13 +4039,11 @@ const TOOLS={
   bomb:{n:'爆弾',d:'前方に投げて半径約2マスの敵を攻撃',price:85},
   barrier:{n:'バリアの石',d:'30秒間、防御力が10上がる',price:170},
   flute:{n:'風の笛',d:'敵の弾を吹き消し、3秒間は新たな弾も防ぐ',price:130},
-  flash:{n:'フラッシュ',d:'画面内の敵全員に100ダメージ。敵弾もすべて消す。ボスにも有効',price:300,max:1},
-  timeSand:{n:'時の砂',d:'この画面の敵と敵弾の移動速度を5秒間半減。ボスにも有効。重ねがけ不可',price:250,max:1},
 };
 const toolIds=Object.keys(TOOLS);
 const spiritIds=toolIds.filter(id=>TOOLS[id].element);
 const stoneIds=spiritIds.filter(id=>!TOOLS[id].gear);
-const toolLimit=id=>TOOLS[id].element||TOOLS[id].permanent?1:TOOLS[id].max??TOOL_LIMIT;
+const toolLimit=id=>TOOLS[id].element||TOOLS[id].permanent?1:TOOL_LIMIT;
 for(const id of toolIds){
   ITEMS[id]=TOOLS[id];
   if(TOOLS[id].price)SHOP_ITEMS.push({id,price:TOOLS[id].price,max:toolLimit(id)});
@@ -4097,7 +4092,6 @@ function unusable(id){
   if(id==='medicine'&&G.hp>=maxHP())return 'HPは満タンです。';
   if(id==='ether'&&G.mp>=maxMP())return 'MPは満タンです。';
   if(id==='barrier'&&G.barrierMs>0)return 'バリアが残っています。';
-  if(id==='timeSand'&&G.sandMs>0)return 'まだ時の砂の効果が残っています。';
   if(id==='flute'&&G.windMs>0)return 'まだ風が吹いています。';
 }
 function useTool(){
@@ -4116,25 +4110,11 @@ function useTool(){
     G.windMs=3000;clearHostileShots();sfx('turn');
   }
   if(id==='bomb')throwBomb();
-  if(id==='flash')useFlash();
-  if(id==='timeSand'){
-    G.sandMs=SAND_MS;G.sandRoom=screenKey();sfx('turn');
-    msg('時の砂　5秒間、敵と敵弾の動きが半分に。','#ffe394');
-  }
   if(id==='drum'){
     G.circle=!G.circle;
     positionSpirits();sfx('switch');
     msg('精霊の太鼓　'+(G.circle?'円陣':'縦列'),'#ffdb8c');
   }
-}
-function useFlash(){
-  sfx('flash');flashFx=300;
-  for(const e of enemies.slice()){
-    if(e.hp>0)damageEnemy(e,100,'#fff89e',false,false,'flash');
-    if(state!=='play')break;
-  }
-  // 激怒した瞬間に放たれた弾も消す。
-  clearHostileShots();
 }
 function clearHostileShots(){
   for(const p of projs)if(p.team==='enemy')puff(p.x,p.y,'#bdfff2');
@@ -4170,10 +4150,7 @@ function explode(b){
   }
 }
 
-// 効果が途中で切れるフレームも、残り時間だけ速度を半減する。
-const enemyMotion=dt=>dt-Math.min(dt,G.sandMs)/2;
 function updateTools(dt){
-  G.sandMs=Math.max(0,G.sandMs-dt);
   G.barrierMs=Math.max(0,G.barrierMs-dt);
   if(G.windMs>0){clearHostileShots();G.windMs=Math.max(0,G.windMs-dt)}
   updateShadowStrikes(dt);
@@ -4442,21 +4419,11 @@ const spiritArt={
 
 // 12ドットの道具アイコンを店、持ち物、選択欄で共用する。
 const toolArt={
-  flash:makeSprite([
-    '.....y......','.w...y...w..','..y..w..y...','...g.w.g....',
-    '....ywy.....','yywwwwwwwyy.','....ywy.....','...g.w.g....',
-    '..y..w..y...','.w...y...w..','.....y......','............'
-  ],{y:'#ffda48',w:'#fffef0',g:'#ff8b22'}),
   drum:makeSprite([
     'w..........w','.g........g.','..g.llll.g..','.gwwwwwwwwg.',
     'glllyyyylllg','gwrggggggrwg','gadwddddwdag','gardwddwdrag',
     'gadwdrrdwdag','gwrrrrrrrrwg','.ggyyyyyygg.','...gggggg...'
   ],{g:'#e59930',l:'#ffdc82',w:'#fff4c7',r:'#af263f',d:'#702749',a:'#f45745',y:'#ffbf56'}),
-  timeSand:makeSprite([
-    '.gggggggggg.','.ywwyyyyyyy.','..b......b..','..bwygggyb..',
-    '...bwyggb...','....byyb....','....by.b....','...bw.y.b...',
-    '..bw..g..b..','..byyggyyb..','.ywwyyyyyyy.','.gggggggggg.'
-  ],{g:'#d77a2d',y:'#ffdd68',b:'#93e4ff',w:'#ffffff'}),
   bomb:makeSprite([
     '.........y..','.......oywy.','.....oo..y..','...wwww.....',
     '..wbbbsw....','.wwaabbsw...','.wabbbsso...','.wbbbssoo...',
@@ -4957,15 +4924,22 @@ function readSlot(raw){
     if(!Number.isInteger(g.exp)||g.exp<0)return null;
     if(g.ver===1)migrateFirstSave(g,p);
     else if(g.ver===2)migrateSplitLevels(g);
-    // 旧版で選択した道具の廃止後も、魔法の選択や他の所持品を保ったまま再開する。
-    if(['teleport','beam'].includes(g.selectedTool)){
-      g.selectedTool=g.items.light_sword?'lightSpirit':
-        toolIds.find(id=>g.bag[id]>0&&!g.spentStones?.[id])||'medicine';
+    if(!g.bag||!g.stock||!Array.isArray(g.spirits))return null;
+    // 廃止した道具を選択中・使用中の記録も、他の持ち物や進行を保って再開する。
+    const retired=['teleport','flash','timeSand'];
+    for(const id of retired){
+      delete g.bag[id];
+      delete g.stock[id];
+      delete g.flags.chests[id];
+      delete g.flags.revealed?.[id];
     }
-    delete g.bag.teleport;
-    delete g.stock.teleport;
-    delete g.flags.chests.teleport;
-    delete g.flags.revealed?.teleport;
+    delete g.sandMs;
+    delete g.sandRoom;
+    if(retired.includes(g.selectedTool)||g.selectedTool==='beam'){
+      g.selectedTool=g.items.light_sword&&!g.spentStones?.lightSpirit?'lightSpirit':
+        toolIds.find(id=>!g.spentStones?.[id]&&(g.bag[id]>0||
+          (TOOLS[id].element&&g.spirits.some(s=>s.kind===TOOLS[id].element))))||'medicine';
+    }
     // 北の草原の蜂の木で薬を受け取っていれば、移動先の宝箱も開封済み。
     if(g.flags.beeClaimed?.bt2)g.flags.chests.start_medicine=1;
     delete g.flags.beeClaimed;
@@ -4973,13 +4947,10 @@ function readSlot(raw){
     if(g.spell==='bomb')g.spell='fire';
     if(g.spell==='poison')g.spell='seal';
     if(g.exp>=needExp(g.lv))return null;
-    if(!Object.hasOwn(SPAWN,roomAt(g.map,p.x,p.y))||!g.bag||!g.stock||
-       !Array.isArray(g.spirits)||!Object.hasOwn(TOOLS,g.selectedTool))return null;
+    if(!Object.hasOwn(SPAWN,roomAt(g.map,p.x,p.y))||!Object.hasOwn(TOOLS,g.selectedTool))return null;
     // 以前のセーブには休眠中の石と体当たりの待ち時間がない。
     g.spentStones??={};
     g.circle=!!(g.bag.drum&&g.circle);
-    g.sandMs??=0;
-    if(!Number.isFinite(g.sandMs)||g.sandMs<0||g.sandMs>SAND_MS)return null;
     for(const id of toolIds){
       const gear=TOOLS[id].gear;
       const n=gear?Number(!!g.items[gear]):g.bag[id]??0;
@@ -5180,7 +5151,6 @@ function inCurrentScreen(x,y){
 function enterScreen(){
   cur={sx:Math.floor(P.x/SW),sy:Math.floor(P.y/SH)};
   const key=screenKey();
-  if(G.sandRoom!==key)G.sandMs=0;
   const firstVisit=!G.visited[key];
   G.visited[key]=1;
   enemies=[];projs=[];pickups=[];fx=[];fade=1;
@@ -5734,7 +5704,6 @@ function die(){
 }
 
 function applyBossModifiers(e,dmg,isRanged,kind){
-  if(kind==='flash')return {dmg,tag:null};
   if(e.type==='dragon'){
     if(!hasAllGems())return{dmg:Math.max(1,Math.round(dmg*0.1)),tag:'BARRIER'};
     if(isRanged)dmg=Math.max(1,Math.round(dmg*0.55));
@@ -5807,17 +5776,6 @@ function damageEnemy(e,dmg,col='#ffffff',isMagic=false,isRanged=false,kind=null)
   }
   if(e.heads){
     const[px,py]=playerPix();
-    // 固定ダメージはヒュドラ全体で100。首が折れたら残りを次の首に通す。
-    if(kind==='flash'){
-      while(dmg>0&&e.hp>0){
-        const head=nearestLivingHead(e,px+8,py+8);
-        if(!head)break;
-        const amount=Math.min(head.hp,dmg);
-        if(damageMadHead(e,head,amount,col))return true;
-        dmg-=amount;
-      }
-      return false;
-    }
     const h=nearestLivingHead(e,px+8,py+8);
     if(h){
       const mult=kind==='ice'?1.2:0.5;
@@ -5825,12 +5783,12 @@ function damageEnemy(e,dmg,col='#ffffff',isMagic=false,isRanged=false,kind=null)
     }
     return false;
   }
-  if(e.type==='vampire'&&!G.items.cross&&kind!=='energy'&&kind!=='flash'){
+  if(e.type==='vampire'&&!G.items.cross&&kind!=='energy'){
     floatText(wx,wy,'NO','#bbb');sfx('tink');
     if(!G.flags.toldCross){msg('攻撃が効かない! 十字架が必要だ…','#ff8a8a');G.flags.toldCross=1}
     return false;
   }
-  if(kind!=='flash'&&!isMagic&&e.d.blink&&e.closed){
+  if(!isMagic&&e.d.blink&&e.closed){
     floatText(wx,wy,'GUARD','#c4b5fd');sfx('tink');return false;
   }
   if(e.disguised){e.disguised=false;msg('木が突然動き出した! トレントだ!','#4ade80')}
@@ -6091,17 +6049,16 @@ function deflectMagic(p,axes){
   return false;
 }
 
-function updateProjectiles(dt,moveDt=enemyMotion(dt)) {
+function updateProjectiles(dt) {
   const m=MAPS[G.map],[ppx,ppy]=playerPix(),bx=cur.sx*VW,by=cur.sy*VH;
   const wind=zones.find(z=>z.wind);
   const axes=projs.filter(p=>p.src==='axe');
   for(const p of projs.slice()){
-    const flight=p.team==='enemy'?moveDt:dt;
     p.life-=dt;
-    if(p.tracking>0)guideMissile(p,flight);
+    if(p.tracking>0)guideMissile(p,dt);
     if(p.kind==='valkyrie'&&p.life>0)aimValkyrie(p);
-    const steps=Math.max(1,Math.ceil(Math.hypot(p.vx*flight,p.vy*flight)/6));
-    const sdt=flight/steps;
+    const steps=Math.max(1,Math.ceil(Math.hypot(p.vx*dt,p.vy*dt)/6));
+    const sdt=dt/steps;
     for(let st=0;st<steps&&p.life>0;st++){
       if(wind&&p.team==='enemy'&&tornadoHitsShot(wind,p,sdt,st,steps)){p.life=0;break}
       p.x+=p.vx*sdt;p.y+=p.vy*sdt;
@@ -6773,10 +6730,10 @@ function dragonFireRing(e){
   }
 }
 
-function specialAI(e,dt,moveDt=dt){
+function specialAI(e,dt){
   if(e.stun>0||e.freeze>0)return;
   rangedAttack(e,dt);
-  if(e.heads){updateMadDragon(e,moveDt);return}
+  if(e.heads){updateMadDragon(e,dt);return}
   if(e.d.flee){
     if(e.escapeGrace>0)e.escapeGrace-=dt;
     if(e.fleeState==='pause'){
@@ -6883,23 +6840,23 @@ function krakenInkRing(e){
   shoot(e,.104,e.d.atk,'#443171',Array.from({length:8},(_,i)=>i*Math.PI/4),'ink');
 }
 
-function updateEnemies(dt,moveDt=enemyMotion(dt)) {
+function updateEnemies(dt) {
   for(const e of enemies.slice()){
     if(e.guardCd!=null&&e.hp>0)updateDragonGuards(e,dt);
     if(e.flash>0)e.flash-=dt;
     if(e.stun>0)e.stun-=dt;
     if(e.freeze>0)e.freeze-=dt;
-    if(e.moving){e.t+=moveDt/e.mms;if(e.t>=1){e.t=1;e.moving=false}}
+    if(e.moving){e.t+=dt/e.mms;if(e.t>=1){e.t=1;e.moving=false}}
     if(e.operating&&atControlPanel(e))continue;
-    if(e.d.charger){updateCharger(e,moveDt);continue}
-    if(e.type==='siren'){updateSiren(e,dt,moveDt);continue}
-    if(e.type==='cyclops'){updateCyclops(e,dt,moveDt);continue}
+    if(e.d.charger){updateCharger(e,dt);continue}
+    if(e.type==='siren'){updateSiren(e,dt);continue}
+    if(e.type==='cyclops'){updateCyclops(e,dt);continue}
     if(vaultAI[e.type]){
-      if(e.stun<=0&&e.freeze<=0)vaultAI[e.type](e,dt,moveDt);
+      if(e.stun<=0&&e.freeze<=0)vaultAI[e.type](e,dt);
       continue;
     }
-    specialAI(e,dt,moveDt);
-    e.timer-=moveDt;
+    specialAI(e,dt);
+    e.timer-=dt;
     const spd=e.enraged?e.d.spd*0.68:e.d.spd;
     if(e.timer<=0&&!e.moving&&state==='play'){e.timer=e.d.flee?spd*(0.85+Math.random()*0.25):spd*(0.7+Math.random()*0.6);enemyAct(e)}
   }
@@ -7297,8 +7254,7 @@ function hud(){
   setTxt('useText',active?'戻す':'使う');
   const barrier=G.barrierMs?'バリア '+Math.ceil(G.barrierMs/1000)+'秒':'';
   const wind=G.windMs?'風 '+Math.ceil(G.windMs/1000)+'秒':'';
-  const sand=G.sandMs?'砂 '+Math.ceil(G.sandMs/1000)+'秒':'';
-  setTxt('buff',[sand,barrier,wind].filter(Boolean).join(' '));
+  setTxt('buff',[barrier,wind].filter(Boolean).join(' '));
   const sp=currentSpell(),sEl=$('spell');
   setLoadoutIcon($('spellIcon'),sp?.id,spellIcons);
   if(sp){setTxt('spell',`${sp.n}(${sp.mp})`);sEl.style.color=sp.col}else{setTxt('spell','魔法なし');sEl.style.color='#a2b6ce'}
@@ -8785,8 +8741,8 @@ Object.assign(volleys,{
 });
 
 // 斧の魔法打ち消しとは別の、回転する鎌。転移先は2×2マス全体を確認。
-function updateReaper(e,dt,moveDt=dt){
-  e.timer-=moveDt;
+function updateReaper(e,dt){
+  e.timer-=dt;
   if(e.timer<=0){
     const spots=freeTiles(e.type,null,5).filter(([x,y])=>{
       if(x%SW<2||x%SW>16||y%SH<2||y%SH>8||Math.hypot(e.x-x,e.y-y)<5)return false;
@@ -9444,14 +9400,13 @@ function update(dt) {
   // 画面移動で敵が入れ替わるため、移動を敵の行動より先に処理する。
   updatePlayer(dt);
   if(state!=='play')return;
-  const moveDt=enemyMotion(dt);
-  updateEnemies(dt,moveDt);
+  updateEnemies(dt);
   if(state!=='play')return;
   updateTools(dt);
   if(state!=='play')return;
   updateZones(dt);
   if(state!=='play')return;
-  updateProjectiles(dt,moveDt);
+  updateProjectiles(dt);
   if(state==='play')updateRecovery(dt);
 }
 
