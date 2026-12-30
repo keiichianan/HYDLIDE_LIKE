@@ -581,7 +581,7 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
       <li>切替後の2.5秒間、主人公の頭上に魔法（左・青線）と道具（右・金線）が出ます。右手のボタンは上段が魔法、下段が道具。左で切り替え、右で使います。「メニュー」を開くと戦闘が止まります。</li>
       <li>道具切替（Z・Space）で持っている道具を順送り。持ち物（J）からも選べます。「道具を使う」（X）を1回押すとすぐに使えます。</li>
       <li>薬はHPを1/3回復し、HPが0のときも自動使用。魔法の薬はMPを全回復。爆弾は前方に投げて周囲の敵を攻撃。各3個まで。爆弾、バリアの石、風の笛は宝箱で見つけると村の店に並びます。</li>
-      <li>闇の召喚石で呼べる闇の精霊は、剣士や精霊（自身を含む）が敵弾で傷つくと、撃った敵の影から現れて闇の刃で3回斬ります。3発の合計威力はバルキリー1回分。複数の敵に同時に反撃できます（敵ごとに毎秒1回、MP不要）。反撃中は闇の精霊だけが無敵になります。精霊の太鼓を使うと縦列と円陣を切り替えられます。</li>
+      <li>闇の召喚石で呼べる闇の精霊は、剣士や精霊（自身を含む）が敵弾で傷つくと、撃った敵の影から現れて闇の刃で3回斬ります。3発の合計威力は光の精霊のエネルギー弾1発分。複数の敵に同時に反撃できます（敵ごとに毎秒1回、MP不要）。反撃中は闇の精霊だけが無敵になります。精霊の太鼓を使うと縦列と円陣を切り替えられます。</li>
       <li>光の剣から光の精霊を召喚できます。縦列では精霊は呼んだ順に、剣士が通った道を追います。折り返すと重なり、止まるとその位置で待ちます。</li>
       <li>火と氷の召喚石は宝箱に各1個。火・氷・光の精霊は魔法が届く敵のうち、残りHPが最も多い敵を狙います。FIREは4、ICEは5、エネルギー弾は4MP。クラーケンを倒して精霊の冠を取ると精霊の消費MPが0になります。</li>
       <li>召喚中に同じ道具を選び「戻す」とHPを保って石や剣に戻ります。精霊の最大HPは主人公の最大HPの50％。火の精霊は火球を無効化します。宿や城の聖なる泉、ボス撃破で休眠中の精霊も全回復します。</li>
@@ -4034,7 +4034,7 @@ const TOOLS={
   flameStone:{n:'火の精霊',element:'fire',get d(){return spiritDescription(this.element)}},
   frostStone:{n:'氷の精霊',element:'ice',get d(){return spiritDescription(this.element)}},
   lightSpirit:{n:'光の精霊',element:'light',gear:'light_sword',get d(){return spiritDescription(this.element)}},
-  darkStone:{n:'闇の精霊',element:'dark',d:'闇の召喚石。剣士か精霊が敵弾で傷つくと、撃った敵の影から闇の刃で3連撃。3発の合計威力はバルキリー1回分。反撃中は無敵。敵ごとに毎秒1回、MP不要。再使用で石に戻る'},
+  darkStone:{n:'闇の精霊',element:'dark',d:'闇の召喚石。剣士か精霊が敵弾で傷つくと、撃った敵の影から闇の刃で3連撃。3発の合計威力は光の精霊のエネルギー弾1発分。反撃中は無敵。敵ごとに毎秒1回、MP不要。再使用で石に戻る'},
   drum:{n:'精霊の太鼓',permanent:true,d:'何度でも使える。精霊の隊列を縦列と回転する円陣で切り替える'},
   bomb:{n:'爆弾',d:'前方に投げて半径約2マスの敵を攻撃',price:85},
   barrier:{n:'バリアの石',d:'30秒間、防御力が10上がる',price:170},
@@ -4245,6 +4245,11 @@ function spiritIntercept(p){
   return false;
 }
 
+function spiritShotPower(kind){
+  const base=10+grade()*2;
+  return {dmg:kind==='light'?Math.round(base*.9):base,armorPierce:kind==='ice' ? .75 : .5};
+}
+
 // 反撃は発射した敵ごとに独立。影に潜った間は隊列の席だけを保ち、当たり判定を外す。
 const shadowStrikes=new Map();
 const SHADOW_HITS=[180,360,540],SHADOW_END=800;
@@ -4253,8 +4258,9 @@ function darkCounter({attacker:e,head}){
   const s=activeSpirit('darkStone');
   if(!s||state!=='play'||!e||e.hp<=0||!enemies.includes(e)||G.time<(e.shadowReadyAt||0))return;
   if(e.heads&&!(head?.hp>0))head=nearestLivingHead(e,s.x,s.y);
-  const raw=projectileDamage(valkyriePower(),e,!!head);
-  const hit=head?{dmg:raw}:applyBossModifiers(e,raw,true,'valkyrie');
+  // 光の精霊のエネルギー弾1発分を、防御と結界の計算後に3分割する。
+  const raw=projectileDamage(spiritShotPower('light'),e,!!head);
+  const hit=head?{dmg:raw}:applyBossModifiers(e,raw,true,energyShot.id);
   if(!shadowStrikes.size)puff(s.x,s.y,shadowBlade.col);
   shadowStrikes.set(e,{head,elapsed:0,hits:0,total:hit.dmg,tag:hit.tag});
   e.shadowReadyAt=G.time+1000;
@@ -4398,10 +4404,9 @@ function updateSpirit(s,dt){
 }
 
 function shootSpirit(s,a){
-  const spell=spiritSpell(s.kind),speed=.16,base=10+grade()*2;
+  const spell=spiritSpell(s.kind),speed=.16;
   projs.push({team:'player',kind:spell.id,x:s.x,y:s.y,vx:speed*Math.cos(a),vy:speed*Math.sin(a),
-    dmg:spell.id==='energy'?Math.round(base*.9):base,armorPierce:s.kind==='ice' ? .75 : .5,
-    col:spell.col,life:Math.ceil(Math.hypot(VW,VH)/speed),r:3});
+    ...spiritShotPower(s.kind),col:spell.col,life:Math.ceil(Math.hypot(VW,VH)/speed),r:3});
   sfx('shoot');
 }
 
@@ -5887,7 +5892,7 @@ const unlockedSpells=()=>SPELLS.filter(s=>G.lv>=s.lv&&(!s.req||G.items[s.req]));
 const currentSpell=()=>{const u=unlockedSpells();if(!u.length)return null;return u.find(s=>s.id===G.spell)||u[0]};
 const valkyriePower=()=>({dmg:11+grade()*2,armorPierce:.75});
 
-// 闇の刃も、バルキリーが同じ敵・首に命中した場合の威力から計算する。
+// 飛び道具と闇の刃に共通の防御・乱数補正。
 function projectileDamage(p,e,head=false){
   const def=Math.round(e.d.def*(head ? .75 : 1)*(1-(p.armorPierce||0)));
   return Math.max(head?2:1,Math.round(p.dmg*(.9+Math.random()*.2)-def));
