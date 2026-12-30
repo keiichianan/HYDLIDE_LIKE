@@ -582,7 +582,7 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
       <li>道具切替（Z・Space）で持っている道具を順送り。持ち物（J）からも選べます。「道具を使う」（X）を1回押すとすぐに使えます。</li>
       <li>薬はHPを1/3回復し、HPが0のときも自動使用。魔法の薬はMPを全回復。爆弾は前方に投げて周囲の敵を攻撃。各3個まで。爆弾、バリアの石、風の笛は宝箱で見つけると村の店に並びます。</li>
       <li>フラッシュは画面内の敵全員に100ダメージを与え、敵弾も消します。時の砂はその画面で5秒間、敵と敵弾の移動速度を半減します。どちらもボスに有効。各1個までで、宝箱で見つけると村の店に並びます。</li>
-      <li>闇の召喚石で呼べる闇の精霊は、剣士や精霊（自身を含む）が敵弾で傷つくと、撃った敵に紫のエネルギー弾で反撃します。1秒に1回まで、MPは不要です。精霊の太鼓を使うと縦列と円陣を切り替えられます。</li>
+      <li>闇の召喚石で呼べる闇の精霊は、剣士や精霊（自身を含む）が敵弾で傷つくと、撃った敵の影から現れて闇の刃で3回斬ります。合計威力はバルキリーの1.5倍。複数の敵に同時に反撃できます（敵ごとに毎秒1回、MP不要）。反撃中は闇の精霊だけが無敵になります。精霊の太鼓を使うと縦列と円陣を切り替えられます。</li>
       <li>光の剣から光の精霊を召喚できます。縦列では精霊は呼んだ順に、剣士が通った道を追います。折り返すと重なり、止まるとその位置で待ちます。</li>
       <li>火と氷の召喚石は宝箱に各1個。火・氷・光の精霊は魔法が届く敵のうち、残りHPが最も多い敵を狙います。FIREは4、ICEは5、エネルギー弾は4MP。クラーケンを倒して精霊の冠を取ると精霊の消費MPが0になります。</li>
       <li>召喚中に同じ道具を選び「戻す」とHPを保って石や剣に戻ります。精霊の最大HPは主人公の最大HPの50％。火の精霊は火球を無効化します。宿や城の聖なる泉、ボス撃破で休眠中の精霊も全回復します。</li>
@@ -4022,8 +4022,8 @@ function rushHint(key){
 const TOOL_LIMIT=3,SAND_MS=5000;
 // エネルギー弾は精霊専用。主人公の魔法切替には追加しない。
 const energyShot={id:'energy',n:'エネルギー弾',mp:4,col:'#fff2a2'};
-const darkEnergyShot={id:'energy',n:'闇のエネルギー弾',mp:0,col:'#c084fc'};
-const spiritSpell=kind=>kind==='light'?energyShot:kind==='dark'?darkEnergyShot:SPELLS.find(sp=>sp.id===kind);
+const shadowBlade={id:'shadowBlade',n:'闇の刃',mp:0,col:'#d89bff'};
+const spiritSpell=kind=>kind==='light'?energyShot:kind==='dark'?shadowBlade:SPELLS.find(sp=>sp.id===kind);
 const spiritCost=kind=>G.items.hero_crown?0:spiritSpell(kind).mp;
 const spiritHome=kind=>kind==='light'?'光の剣':'石';
 const spiritDescription=kind=>{
@@ -4037,7 +4037,7 @@ const TOOLS={
   flameStone:{n:'火の精霊',element:'fire',get d(){return spiritDescription(this.element)}},
   frostStone:{n:'氷の精霊',element:'ice',get d(){return spiritDescription(this.element)}},
   lightSpirit:{n:'光の精霊',element:'light',gear:'light_sword',get d(){return spiritDescription(this.element)}},
-  darkStone:{n:'闇の精霊',element:'dark',d:'闇の召喚石。剣士か精霊が敵弾で傷つくと、撃った敵に闇のエネルギー弾で反撃。1秒に1回、MP不要。再使用で石に戻る'},
+  darkStone:{n:'闇の精霊',element:'dark',d:'闇の召喚石。剣士か精霊が敵弾で傷つくと、撃った敵の影から闇の刃で3連撃。合計威力はバルキリーの1.5倍。反撃中は無敵。敵ごとに毎秒1回、MP不要。再使用で石に戻る'},
   drum:{n:'精霊の太鼓',permanent:true,d:'何度でも使える。精霊の隊列を縦列と回転する円陣で切り替える'},
   bomb:{n:'爆弾',d:'前方に投げて半径約2マスの敵を攻撃',price:85},
   barrier:{n:'バリアの石',d:'30秒間、防御力が10上がる',price:170},
@@ -4176,6 +4176,8 @@ function updateTools(dt){
   G.sandMs=Math.max(0,G.sandMs-dt);
   G.barrierMs=Math.max(0,G.barrierMs-dt);
   if(G.windMs>0){clearHostileShots();G.windMs=Math.max(0,G.windMs-dt)}
+  updateShadowStrikes(dt);
+  if(state!=='play')return;
   for(const s of [...G.spirits]){
     updateSpirit(s,dt);
     if(state!=='play')return;
@@ -4213,6 +4215,7 @@ function summonSpirit(id){
 
 function recallSpirit(s){
   const id=spiritIds.find(k=>TOOLS[k].element===s.kind);
+  if(s.kind==='dark')shadowStrikes.clear();
   G.spirits=G.spirits.filter(a=>a!==s);
   positionSpirits();
   if(!TOOLS[id].gear)G.bag[id]=1;
@@ -4241,7 +4244,7 @@ function restSpirits(){
 }
 
 function hurtSpirit(s,dmg,attacker){
-  if(s.hp<=0||s.inv>0)return;
+  if(s.hp<=0||s.inv>0||inShadow(s))return;
   s.hp=Math.max(0,s.hp-Math.max(1,Math.round(dmg*.65)));s.inv=650;
   puff(s.x,s.y,s.kind==='fire'?'#ffb677':'#c9f9ff');
   if(!s.hp)recallSpirit(s);
@@ -4251,29 +4254,71 @@ function hurtSpirit(s,dmg,attacker){
 
 function spiritIntercept(p){
   for(const s of G.spirits){
+    if(inShadow(s))continue;
     if(Math.hypot(p.x-s.x,p.y-s.y)<8){
       // ウィザードの雷は即時判定。ここに届く wizard_spell は火球だけ。
       if(s.kind==='fire'&&['dragon_fire','wizard_spell','fire_enemy'].includes(p.src)){
         puff(s.x,s.y,'#ffd47a');
         return true;
       }
-      if(hurtSpirit(s,p.dmg,p.attacker))darkCounter(p.attacker);
+      if(hurtSpirit(s,p.dmg,p.attacker))darkCounter(p);
       return true;
     }
   }
   return false;
 }
 
-// 体当たりや即時判定の雷では発動しない。被弾した弾の属性は引き継がない。
-function darkCounter(target){
+// 反撃は発射した敵ごとに独立。影に潜った間は隊列の席だけを保ち、当たり判定を外す。
+const shadowStrikes=new Map();
+const SHADOW_HITS=[180,360,540],SHADOW_END=800;
+const inShadow=s=>s.kind==='dark'&&shadowStrikes.size>0;
+function darkCounter({attacker:e,head}){
   const s=activeSpirit('darkStone');
-  if(!s||s.cd>0||state!=='play'||!target||target.hp<=0||!enemies.includes(target))return;
-  const head=target.heads&&nearestLivingHead(target,s.x,s.y);
-  const x=head?head.hx:(lerp(target.fx,target.x,target.t)+target.size/2)*TS;
-  const y=head?head.hy:(lerp(target.fy,target.y,target.t)+target.size/2)*TS;
-  shootSpirit(s,Math.atan2(y-s.y,x-s.x),target);
-  s.cd=1000;
-  puff(s.x,s.y,darkEnergyShot.col);
+  if(!s||state!=='play'||!e||e.hp<=0||!enemies.includes(e)||G.time<(e.shadowReadyAt||0))return;
+  if(e.heads&&!(head?.hp>0))head=nearestLivingHead(e,s.x,s.y);
+  const raw=projectileDamage(valkyriePower(),e,!!head);
+  const hit=head?{dmg:raw}:applyBossModifiers(e,raw,true,'valkyrie');
+  if(!shadowStrikes.size)puff(s.x,s.y,shadowBlade.col);
+  shadowStrikes.set(e,{head,elapsed:0,hits:0,total:Math.round(hit.dmg*1.5),tag:hit.tag});
+  e.shadowReadyAt=G.time+1000;
+}
+
+function shadowPosition(e,a){
+  if(a.head)return [a.head.hx,a.head.hy,8];
+  return [(lerp(e.fx,e.x,e.t)+e.size/2)*TS,(lerp(e.fy,e.y,e.t)+e.size/2)*TS,e.size*TS/2];
+}
+
+function updateShadowStrikes(dt){
+  for(const [e,a] of shadowStrikes){
+    a.elapsed+=dt;
+    while(a.hits<3&&a.elapsed>=SHADOW_HITS[a.hits]&&e.hp>0&&enemies.includes(e)){
+      const i=a.hits++;
+      // 端数を各段に振り分け、3回の合計を必ず一致させる。
+      let dmg=Math.round(a.total*(i+1)/3)-Math.round(a.total*i/3);
+      if(a.head?.hp<=0)a.head=nearestLivingHead(e,a.head.hx,a.head.hy);
+      const [x,y]=shadowPosition(e,a);
+      const center=a.head?x:(e.x+e.size/2)*TS;
+      const edge=cur.sx*VW;
+      const textOffset=clamp(center,edge+22,edge+VW-22)-center+(i-1)*14;
+      fx.push({k:'shadowSlash',x,y,i,life:160,max:160});
+      sfx(i===2?'backstab':'hit');
+      if(a.head){
+        // ブレスを吐いた首を狙い、途中で折れたら残りの威力を次の首に通す。
+        while(dmg>0&&a.head&&e.hp>0){
+          const dealt=Math.min(dmg,a.head.hp);
+          damageMadHead(e,a.head,dealt,shadowBlade.col,textOffset);
+          dmg-=dealt;
+          if(a.head.hp<=0)a.head=nearestLivingHead(e,a.head.hx,a.head.hy);
+        }
+      }else{
+        // 結界の表示は1度だけ、3つのダメージ表示の上に出す。
+        if(i===0&&a.tag)floatText(x,e.y*TS-11,a.tag,'#a78bfa');
+        applyEnemyDamage(e,{dmg},shadowBlade.col,shadowBlade.id,textOffset);
+      }
+      if(state!=='play'){shadowStrikes.clear();return}
+    }
+    if(a.elapsed>=SHADOW_END||e.hp<=0||!enemies.includes(e))shadowStrikes.delete(e);
+  }
 }
 
 function spiritPathClear(s,x,y){
@@ -4295,7 +4340,7 @@ function enemyAim(e){
   let target={x:P.x,y:P.y,px:px+8,py:py+8};
   for(const s of G.spirits){
     const d=Math.hypot(ex-s.x,ey-s.y);
-    if(s.hp<=0||d>=best)continue;
+    if(s.hp<=0||inShadow(s)||d>=best)continue;
     best=d;
     target={x:Math.floor(s.x/TS),y:Math.floor(s.y/TS),px:s.x,py:s.y};
   }
@@ -4375,10 +4420,9 @@ function updateSpirit(s,dt){
   s.cd=s.kind==='ice'?1500:1200;
 }
 
-// 光と闇は同じ弾速・基礎威力・防御貫通率。闇の反撃だけは発射元を狙う。
-function shootSpirit(s,a,counterTarget){
+function shootSpirit(s,a){
   const spell=spiritSpell(s.kind),speed=.16,base=10+grade()*2;
-  projs.push({team:'player',kind:spell.id,counterTarget,x:s.x,y:s.y,vx:speed*Math.cos(a),vy:speed*Math.sin(a),
+  projs.push({team:'player',kind:spell.id,x:s.x,y:s.y,vx:speed*Math.cos(a),vy:speed*Math.sin(a),
     dmg:spell.id==='energy'?Math.round(base*.9):base,armorPierce:s.kind==='ice' ? .75 : .5,
     col:spell.col,life:Math.ceil(Math.hypot(VW,VH)/speed),r:3});
   sfx('shoot');
@@ -4463,6 +4507,7 @@ function drawSpirits(ox,oy){
   const px=ox*TS,py=oy*TS;
   for(let i=G.spirits.length-1;i>=0;i--){
     const s=G.spirits[i];
+    if(inShadow(s))continue;
     const strike=s.meleeCd>720&&Number.isFinite(s.strikeAngle);
     const lunge=strike?Math.sin((900-s.meleeCd)/180*Math.PI)*6:0;
     const dx=Math.cos(s.strikeAngle||0),dy=Math.sin(s.strikeAngle||0);
@@ -4483,6 +4528,73 @@ function drawSpirits(ox,oy){
     millPixel(x-6,y+6,Math.ceil(12*s.hp/s.max),1,light?'#fff09e':s.kind==='dark'?'#d097ff':s.kind==='fire'?'#ffb745':'#85edff');
   }
 }
+
+// 足元の影を横に広げ、そこから精霊が顔を出す。敵が移動しても刃を追従させる。
+function drawShadowStrikes(ox,oy){
+  for(const [e,a] of shadowStrikes){
+    const [wx,wy,r]=shadowPosition(e,a);
+    const x=Math.round(wx-ox*TS),y=Math.round(wy-oy*TS),t=a.elapsed;
+    const rise=clamp((t-25)/135,0,1)*clamp((SHADOW_END-t)/130,0,1);
+    const foot=Math.min(VH-3,y+r-1);
+    const swing=SHADOW_HITS.findIndex(at=>t<at+80);
+    const f=swing<0?0:clamp((t-SHADOW_HITS[swing]+80)/160,0,1);
+    const reach=Math.sin(f*Math.PI);
+    ctx.save();
+    ctx.translate(x,foot);
+    if(x<30)ctx.scale(-1,1);
+    const w=Math.round((r+12)*Math.min(1,t/90,(SHADOW_END-t)/100));
+    millPixel(-w,-1,w+4,3,'#12081f');
+    millPixel(2-w,2,w,1,'#b45eff');
+    millPixel(1-w,0,Math.ceil(w*.7),1,'#57289d');
+    const sx=Math.round(-(r+5)*rise+reach*4),sy=-Math.round((foot-y+7)*rise);
+    const h=clamp(-sy,0,12);
+    if(h){
+      millGlow(sx,sy+5,15,'#a047ffcf');
+      for(let i=0;i<3;i++){
+        const v=(t/240+i/3)%1;
+        millPixel(sx-6+i*5,-v*h,1,2,i===1?'#f4c7ff':'#b66bff');
+      }
+      ctx.drawImage(spiritArt.dark,0,0,12,h,sx-6,sy,12,h);
+      if(h===12&&swing>=0){
+        // 紫の縁と黒い芯を持つ湾刀。振り下ろし、切り返し、横なぎ。
+        const angle=swing===1?1.1-2.25*f:-1.25+f*(swing===2?2.4:2.1);
+        const len=r+6;
+        for(let i=0;i<=len;i++){
+          const d=angle-.36*i/len;
+          const bx=sx+4+i*Math.cos(d),by=sy+7+i*Math.sin(d);
+          millPixel(bx-1,by-1,3,3,'#b96bff');
+          millPixel(bx,by,2,2,'#180b34');
+          millPixel(bx,by-1,1,1,'#fae6ff');
+        }
+      }
+    }
+    ctx.restore();
+  }
+}
+
+function drawShadowSlash(x,y,i,t){
+  ctx.save();
+  ctx.translate(Math.round(x),Math.round(y));
+  if(x<30)ctx.scale(-1,1);
+  ctx.globalAlpha=clamp((1-t)*1.6,0,1);
+  const r=i===2?16:11;
+  millGlow(0,0,r+6,'#ab41ffcf');
+  for(let j=-r;j<=Math.min(r,Math.round((t*6-1)*r));j++){
+    const curve=1-(j/r)**2;
+    const dy=i===2?4*curve:(i===0?j:-j);
+    const h=1+Math.round(2*curve);
+    millPixel(j,dy-h,1,h*2+1,'#7b27cb');
+    millPixel(j,dy-h,1,1,'#f3bfff');
+    millPixel(j,dy-h+1,1,2*h-1,'#1b092d');
+    millPixel(j,dy+h-1,1,1,'#ffebff');
+  }
+  for(let j=0;j<5;j++){
+    const angle=j*1.26+i,dist=4+t*r;
+    millPixel(Math.cos(angle)*dist,Math.sin(angle)*dist,2,2,j%2?'#eb9aff':'#fff');
+  }
+  ctx.restore();
+}
+
 function drawTools(ox,oy){
   const px=ox*TS,py=oy*TS;
   ctx.save();
@@ -5072,6 +5184,7 @@ function enterScreen(){
   const firstVisit=!G.visited[key];
   G.visited[key]=1;
   enemies=[];projs=[];pickups=[];fx=[];fade=1;
+  shadowStrikes.clear();
   const m=MAPS[G.map];
 
   retrySave=null;bombs=[];inkMs=0;
@@ -5508,7 +5621,7 @@ function openChest(x,y){
     msg('精霊の冠！ 火・氷・光の精霊がMPを使わずに魔法を放ちます。','#ffe066');
     return;
   }
-  if(c.item==='darkStone')return msg('闇の召喚石！ 敵弾で傷つくと、闇の精霊が紫のエネルギー弾で反撃する。','#dabaff');
+  if(c.item==='darkStone')return msg('闇の召喚石！ 敵弾で傷つくと、敵の影から闇の精霊が現れ、闇の刃で3連撃！','#dabaff');
   if(c.item==='drum')return msg('精霊の太鼓！ 使うたびに縦列と円陣が切り替わる。','#ffe066');
   if(TOOLS[c.item]?.element){
     msg(ITEMS[c.item].n+'！ もう一度使うと精霊が石に戻る。','#ffe066');
@@ -5637,10 +5750,10 @@ function applyBossModifiers(e,dmg,isRanged,kind){
 }
 
 // ヒュドラ個別頭ダメージ
-function damageMadHead(e,h,dmg,col='#ffffff'){
+function damageMadHead(e,h,dmg,col='#ffffff',textOffset=0){
   if(e.hp<=0||h.hp<=0)return false;
   h.hp=Math.max(0,h.hp-dmg);h.flash=140;e.flash=70;
-  floatText(h.hx,h.hy-8,dmg,col);
+  floatText(h.hx+textOffset,h.hy-8,dmg,col);
   e.hp=e.heads.reduce((s,x)=>s+Math.max(0,x.hp),0);
   if(h.hp<=0){
     const alive=e.heads.filter(x=>x.hp>0).length;
@@ -5721,7 +5834,12 @@ function damageEnemy(e,dmg,col='#ffffff',isMagic=false,isRanged=false,kind=null)
     floatText(wx,wy,'GUARD','#c4b5fd');sfx('tink');return false;
   }
   if(e.disguised){e.disguised=false;msg('木が突然動き出した! トレントだ!','#4ade80')}
-  const mod=applyBossModifiers(e,dmg,isRanged,kind);
+  return applyEnemyDamage(e,applyBossModifiers(e,dmg,isRanged,kind),col,kind);
+}
+
+// 防御・結界を反映済みのダメージ。闇の刃では3分割した後に再び軽減しない。
+function applyEnemyDamage(e,mod,col,kind,textOffset=0){
+  const wx=(e.x+e.size/2)*TS+textOffset,wy=e.y*TS;
   // この魔竜の戦闘中に実際に削った分だけ。結界で軽減された分や超過分は除く。
   if(e.type==='dragon'&&kind==='valkyrie')
     e.valkyrieDamage=(e.valkyrieDamage||0)+Math.min(e.hp,mod.dmg);
@@ -5809,6 +5927,13 @@ function enemyHit(e){
 
 const unlockedSpells=()=>SPELLS.filter(s=>G.lv>=s.lv&&(!s.req||G.items[s.req]));
 const currentSpell=()=>{const u=unlockedSpells();if(!u.length)return null;return u.find(s=>s.id===G.spell)||u[0]};
+const valkyriePower=()=>({dmg:11+grade()*2,armorPierce:.75});
+
+// 闇の刃も、バルキリーが同じ敵・首に命中した場合の威力から計算する。
+function projectileDamage(p,e,head=false){
+  const def=Math.round(e.d.def*(head ? .75 : 1)*(1-(p.armorPierce||0)));
+  return Math.max(head?2:1,Math.round(p.dmg*(.9+Math.random()*.2)-def));
+}
 
 // 探索は「ヒント」に統合。魔法の選択とMPを変えず、その画面だけを照らす。
 function revealSecrets(){
@@ -5860,7 +5985,7 @@ function castSpell(){
     sfx('ice');puff(ppx+8,ppy+8,sp.col);
     const spd=.115;
     const p={team:'player',kind:sp.id,x:ppx+8,y:ppy+8,vx:dx*spd,vy:dy*spd,spd,
-      dmg:11+grade()*2,armorPierce:.75,pierceWall:1,col:sp.col,life:5200,r:6};
+      ...valkyriePower(),pierceWall:1,col:sp.col,life:5200,r:6};
     aimValkyrie(p);
     projs.push(p);
   }else if(sp.id==='lightning'){
@@ -5970,10 +6095,8 @@ function updateProjectiles(dt,moveDt=enemyMotion(dt)) {
   const m=MAPS[G.map],[ppx,ppy]=playerPix(),bx=cur.sx*VW,by=cur.sy*VH;
   const wind=zones.find(z=>z.wind);
   const axes=projs.filter(p=>p.src==='axe');
-  // このフレームの被弾で生まれた反撃弾は次のフレームから動かす。
   for(const p of projs.slice()){
     const flight=p.team==='enemy'?moveDt:dt;
-    if(p.counterTarget&&(p.counterTarget.hp<=0||!enemies.includes(p.counterTarget))){p.life=0;continue}
     p.life-=dt;
     if(p.tracking>0)guideMissile(p,flight);
     if(p.kind==='valkyrie'&&p.life>0)aimValkyrie(p);
@@ -5993,7 +6116,7 @@ function updateProjectiles(dt,moveDt=enemyMotion(dt)) {
       if(axes.length&&deflectMagic(p,axes))break;
       if(p.team==='player'){
         let hitDone=false;
-        for(const e of p.counterTarget?[p.counterTarget]:enemies.slice()){
+        for(const e of enemies.slice()){
           if(e.hp<=0||e.burrowed)continue;
           if(e.heads){
             for(const h of e.heads){
@@ -6002,8 +6125,7 @@ function updateProjectiles(dt,moveDt=enemyMotion(dt)) {
                 if(e.d.immuneFire&&(p.kind==='fire'||p.kind==='flame')){
                   floatText(h.hx,h.hy-8,'NO FIRE','#fb923c');sfx('tink');puff(p.x,p.y,'#fb923c');p.life=0;hitDone=true;break;
                 }
-                const effDef=Math.round(e.d.def*0.75*(1-(p.armorPierce||0)));
-                let dmg=Math.max(2,Math.round(p.dmg*(0.9+Math.random()*0.2)-effDef));
+                let dmg=projectileDamage(p,e,true);
                 if(p.kind==='ice')dmg=Math.round(dmg*1.2);
                 damageMadHead(e,h,dmg,p.kind==='ice'?'#7dd3fc':p.col);
                 sfx('hit');impact(p,h.hx,h.hy);hitDone=true;break;
@@ -6014,8 +6136,7 @@ function updateProjectiles(dt,moveDt=enemyMotion(dt)) {
           const ex=(lerp(e.fx,e.x,e.t)+e.size/2)*TS,ey=(lerp(e.fy,e.y,e.t)+e.size/2)*TS;
           if(Math.hypot(p.x-ex,p.y-ey)<(e.size*8+4)){
             const isMag=p.kind==='fire'||p.kind==='ice'||p.kind==='valkyrie'||p.kind==='energy';
-            const effDef=Math.round(e.d.def*(1-(p.armorPierce||0)));
-            const dmg=Math.max(1,Math.round(p.dmg*(0.9+Math.random()*0.2)-effDef));
+            const dmg=projectileDamage(p,e);
             damageEnemy(e,dmg,p.col,isMag,true,p.kind);
             if(p.kind==='energy'||(!e.d.immuneMagic&&!(e.d.immuneFire&&(p.kind==='fire'||p.kind==='flame'))))sfx('hit');
             impact(p,ex,ey);break;
@@ -6024,7 +6145,7 @@ function updateProjectiles(dt,moveDt=enemyMotion(dt)) {
       }else{
         if(spiritIntercept(p)){p.life=0;break}
         if(Math.hypot(p.x-(ppx+8),p.y-(ppy+8))<(p.src==='axe'?14:p.src==='scythe'?12:9)){
-          if(hurt(incoming(p.dmg,p.src),p.src,p.attacker))darkCounter(p.attacker);
+          if(hurt(incoming(p.dmg,p.src),p.src,p.attacker))darkCounter(p);
           p.life=0;break;
         }
       }
@@ -6435,6 +6556,7 @@ function tryEnemyMove(e,mx,my,moveOnly=false){
     enemyHit(e);return true;
   }
   if(!e.burrowed)for(const ally of G.spirits){
+    if(inShadow(ally))continue;
     const x=Math.floor(ally.x/TS),y=Math.floor(ally.y/TS);
     if(x>=nx&&x<nx+s&&y>=ny&&y<ny+s){
       if(moveOnly)return false;
@@ -6619,7 +6741,7 @@ function updateMadDragon(e,dt){
         const a=Math.atan2(py-h.hy,px-h.hx);
         const spreads=alive===1?[-0.24,0,0.24]:[0];
         for(const off of spreads){
-          projs.push({team:'enemy',src:'breath',attacker:e,x:h.hx,y:h.hy,vx:Math.cos(a+off)*0.095,vy:Math.sin(a+off)*0.095,dmg:e.rush?rushStat(24):24,col:'#4ade80',life:3600,r:3.5});
+          projs.push({team:'enemy',src:'breath',attacker:e,head:h,x:h.hx,y:h.hy,vx:Math.cos(a+off)*0.095,vy:Math.sin(a+off)*0.095,dmg:e.rush?rushStat(24):24,col:'#4ade80',life:3600,r:3.5});
         }
         sfx('shoot');
       }
@@ -7368,6 +7490,7 @@ function render(){
   drawZones(ox,oy);
   drawCharacters(ox, oy, frame);
   drawTools(ox,oy);
+  drawShadowStrikes(ox,oy);
   // 橋への矢印 (北の平原 [3,0])
   if(G.flags.bridge&&screenKey()==='world:3,0'&&Math.floor(now/400)%2){
     const ax=19*TS,ay=6*TS;ctx.fillStyle='#ffe066';
@@ -7644,6 +7767,8 @@ function drawEffects(ox, oy) {
       }
     }else if(f.k==='slash'){
       drawValkyrieSlash(x,y,1-k,f.flip);
+    }else if(f.k==='shadowSlash'){
+      drawShadowSlash(x,y,f.i,1-k);
     }else if(f.k==='angel'){
       drawDepartingAngel(x,y,1-k,f.i);
     }else if(f.k==='txt'){
@@ -7700,12 +7825,10 @@ function drawProjectiles(ox, oy) {
       millPixel(x-3,y-2,6,4,'#ff641a');millPixel(x-2,y-3,4,6,'#ff641a');
       millPixel(x-2,y-2,4,4,'#ffdb45');millPixel(x-1,y-1,2,2,'#fff9cb');
     }else if(p.kind==='energy'){
-      const dark=!!p.counterTarget;
-      millGlow(x,y,10,dark?'#a334ffdf':'#fff3aebf');
-      for(let i=1;i<=3;i++)millPixel(x-p.vx*i*16-1,y-p.vy*i*16-1,2,2,dark?'#d48aff':'#fff7a7');
-      millPixel(x-3,y-2,7,5,dark?'#7e22ce':'#f9cb51');millPixel(x-2,y-3,5,7,dark?p.col:'#ffed85');
-      const core=dark?'#f7e7ff':'#fff';
-      millPixel(x-2,y-1,5,3,core);millPixel(x-1,y-2,3,5,core);
+      millGlow(x,y,10,'#fff3aebf');
+      for(let i=1;i<=3;i++)millPixel(x-p.vx*i*16-1,y-p.vy*i*16-1,2,2,'#fff7a7');
+      millPixel(x-3,y-2,7,5,'#f9cb51');millPixel(x-2,y-3,5,7,'#ffed85');
+      millPixel(x-2,y-1,5,3,'#fff');millPixel(x-1,y-2,3,5,'#fff');
     }else if(p.kind==='valkyrie'){
       drawValkyrie(p,x,y);
     }else{
