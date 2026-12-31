@@ -2682,6 +2682,58 @@ function aimCharge(e,dir,delay){
   e.timer = delay;
 }
 
+// 構える前だけ横に回り込む。予告済みの方向と気絶時間は変えない。
+function repositionBull(e){
+  const target=enemyAim(e);
+  const dx=target.x-e.x-.5,dy=target.y-e.y-.5;
+  const horizontal=Math.abs(dx)>Math.abs(dy);
+  const aligned=Math.min(Math.abs(dx),Math.abs(dy))<1;
+  const move=([x,y])=>{
+    if(chargeBlock(e,e.x+x,e.y+y)!==null||!tryEnemyMove(e,x,y,true))return false;
+    e.timer=55;
+    return true;
+  };
+  if(e.shiftLeft>0){
+    e.shiftLeft--;
+    if(move(e.shiftDir))return true;
+    e.shiftLeft=0;
+  }
+  if(!e.commit&&(e.rangedHits>=2||Math.random()<.32)){
+    const side=Math.random()<.5?1:-1;
+    for(const sign of [side,-side]){
+      const dir=horizontal?[0,sign]:[sign,0];
+      if(!move(dir))continue;
+      e.shiftDir=dir;e.shiftLeft=1+Math.floor(Math.random()*2);
+      e.rangedHits=0;e.commit=true;
+      return true;
+    }
+  }
+  e.commit=false;
+  // 2×2マスの体が通り、突進できる位置までの最短経路を探す。
+  const step=horizontal?[Math.sign(dx),0]:[0,Math.sign(dy)];
+  if(aligned&&chargeBlock(e,e.x+step[0],e.y+step[1])===null)return false;
+  const queue=[[e.x,e.y,null]],seen=new Set([e.x+','+e.y]);
+  const dirs=Math.random()<.5?DIRS:DIRS.slice().reverse();
+  for(let i=0;i<queue.length;i++){
+    const [x,y,first]=queue[i];
+    if(first&&Math.min(Math.abs(target.x-x-.5),Math.abs(target.y-y-.5))<1){
+      const vx=target.x-x-.5,vy=target.y-y-.5;
+      const [sx,sy]=DIRV[vecToDir(vx,vy)];
+      let clear=true;
+      for(let k=1;k<Math.max(Math.abs(vx),Math.abs(vy));k++){
+        if(chargeBlock(e,x+k*sx,y+k*sy)!==null){clear=false;break}
+      }
+      if(clear&&move(first))return true;
+    }
+    for(const dir of dirs){
+      const a=x+dir[0],b=y+dir[1],key=a+','+b;
+      if(seen.has(key))continue;
+      seen.add(key);
+      if(chargeBlock(e,a,b)===null)queue.push([a,b,first||dir]);
+    }
+  }
+  return false;
+}
 function updateCharger(e,dt){
   if(e.moving || e.stun>0 || e.freeze>0 || state!=='play')return;
   e.timer -= dt;
@@ -2689,7 +2741,7 @@ function updateCharger(e,dt){
   const boss = e.d.boss;
   if(e.charge==='track'){
     // 予告済みの突進や、柱に衝突した後の隙は維持する。
-    if(boss&&varyBossMove(e)){e.timer=55;return}
+    if(boss&&repositionBull(e)){e.timer=55;return}
     const aim=enemyAim(e);
     const dx = aim.x-e.x-(e.size-1)/2, dy = aim.y-e.y-(e.size-1)/2;
     const dir = vecToDir(dx,dy);
@@ -2731,13 +2783,13 @@ function updateCharger(e,dt){
   }
   e.pillarHit=block===T.ROCK;
   e.stun = e.pillarHit ? 1970 : 1330;
-  if(boss&&e.pillarHit)floatText((e.x+1)*TS,e.y*TS,'OPEN','#fde047');
+  if(boss&&e.pillarHit)floatText((e.x+1)*TS,e.y*TS,'STUN','#fde047');
   e.charge = 'track';
 }
 
 {
   ET.boar = {n:'イノシシ',hp:38,atk:16,def:4,exp:40,gold:0,lv:8,spd:320,charger:true,spr:'boar'};
-  ET.minotaur = {n:'ミノタウロス',hp:270,atk:34,def:12,exp:95,gold:0,lv:8,spd:350,charger:true,spr:'minotaur',size:2,boss:1,immuneTurn:1};
+  ET.minotaur = {n:'ミノタウロス',hp:270,atk:34,def:22,swordDef:28,counterDef:12,exp:95,gold:0,lv:8,spd:350,charger:true,spr:'minotaur',size:2,boss:1,immuneTurn:1};
   ENEMY_NOTES.boar = '前脚で地面をかいたら突進してくる。';
   ENEMY_NOTES.minotaur = '突進中は正面が硬い。柱にぶつけてひるんだ隙に斬ろう。';
   DEAD_TREES.push(MILL_TREE);
@@ -3987,6 +4039,7 @@ function enterRushRoom(key){
   const [x,y]=at;
   const s=d.size||1;
   const overlaps=P.x>=x&&P.x<x+s&&P.y>=y&&P.y<y+s;
+  if(type==='minotaur')Object.assign(d,{walkStairs:true,swordDef:64,counterDef:d.def,def:40});
   const spawnX=overlaps?(type==='minotaur'?x-2:x+3):x;
   const e=addEnemy(type,spawnX,y,d);
   e.rush=true;
@@ -5846,6 +5899,7 @@ function applyEnemyDamage(e,mod,col,kind,textOffset=0){
   // この魔竜の戦闘中に実際に削った分だけ。結界で軽減された分や超過分は除く。
   if(e.type==='dragon'&&kind==='valkyrie')
     e.valkyrieDamage=(e.valkyrieDamage||0)+Math.min(e.hp,mod.dmg);
+  if(e.type==='minotaur'&&mod.dmg>0)e.rangedHits=(e.rangedHits||0)+1;
   e.hp-=mod.dmg;e.flash=120;
   let tagTxt=mod.tag?`${mod.dmg} ${mod.tag}`:String(mod.dmg);
   if(kind==='ice'&&!e.d.immuneTurn){
@@ -5877,14 +5931,16 @@ function frontalCounter(e,part){
   if(!stats)return false;
   const [hp,atk,def,ring]=stats;
   // 基準装備で敵HPの半分を削る打数を見積もる。首と胴体では剣の通りが違う。
-  let strike=atk-e.d.def;
+  // ミノタウロスは剣・魔法への防御を上げても反撃が弱まらないよう基準値を固定。
+  let strike=atk-(e.d.counterDef??e.d.def);
   if(part==='head')strike=atk-e.d.def*.75;
   if(part==='body')strike*=.45;
   if(e.type==='wizard')strike*=.5;
   const hits=Math.max(2,Math.round(e.d.hp*.5/Math.max(1,strike)));
   const armor=Math.max(.35,1+(def-pDef())*.035)*(G.items.dragon_ring ? .85 : 1)/(ring ? .85 : 1);
   const damage=Math.max(1,Math.round(hp/hits*armor*(.94+.18*Math.random())));
-  hurt(e.type==='dragon'?damage*2:damage,'clash',e);
+  const factor=e.type==='minotaur'?4:e.type==='dragon'?2:1;
+  hurt(damage*factor,'clash',e);
   return true;
 }
 
@@ -5932,8 +5988,7 @@ function playerAttack(e){
   const mult=isDragon?(isBack?1.2:isSide?1.1:1.0):(isBack?1.5:isSide?1.2:1.0);
   let counterChance=(e.stun>0||e.freeze>0)?0:(isDragon?(isBack?0.15:isSide?0.35:0.6):(isBack?0:isSide?0.15:0.45));
   const a=pAtk()*mult;
-  const exposed=e.type==='minotaur'&&e.stun>0&&e.pillarHit;
-  let d=Math.max(1,Math.round(a*(0.85+Math.random()*0.3)-(exposed?0:e.d.def)));
+  let d=Math.max(1,Math.round(a*(0.85+Math.random()*0.3)-(e.d.swordDef??e.d.def)));
   if(isFront&&bullGuards(e,...DIRV[P.dir]))d=1;
   if(e.d.heavy&&d<3)d=isBack?2:1;
   const mod=applyBossModifiers(e,d,false,null);
@@ -5959,6 +6014,7 @@ function playerAttack(e){
 // 側面・背後への反撃と敵からの体当たり。飛び道具には適用しない。
 function contactPower(e){
   const damage=incoming(e.d.atk);
+  if(e.type==='minotaur')return damage*(e.charge==='rush'?4:3);
   return e.type==='dragon'?Math.round(damage*1.25):damage;
 }
 
@@ -6485,6 +6541,7 @@ let eid = 0;
 const wizardSpellDamage=e=>e.rush?rushStat(22):22;
 
 function enemyCan(d,t){
+  if(d.walkStairs&&t===T.STAIRS)return true;
   if(d.ghost)return t>=0&&t!==T.CLOUD;
   if(d.spr==='kraken')return t===T.SAND;
   if(d.water)return t===T.WATER;
