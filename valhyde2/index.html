@@ -172,7 +172,12 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
 #endingMessage strong::before,#endingMessage strong::after{
   content:"";width:2em;height:1px;background:#ba9656;flex-shrink:1;
 }
+#endingMessage #endingHint span{display:inline;text-wrap:pretty}
+#endingScore{display:block;color:#ffe18a;letter-spacing:.06em;margin-top:.45em;font-size:1.05em}
 #endMenu .tbtn{min-height:42px;margin-inline:3px}
+@media(max-width:480px){
+  #endMenu .tbtn{min-width:0;margin-inline:0;padding-inline:clamp(6px,2.4vw,11px);letter-spacing:.03em}
+}
 @media (orientation:portrait){
   .finale .wrap{padding-top:clamp(10px,50svh - 26vw - 108px,24svh)}
 }
@@ -503,7 +508,13 @@ body{min-height:100svh;background:radial-gradient(ellipse at top,#202841,#0c0e18
       <p id="valhallaNote" hidden><span>あなたは、<b class="pix">VALKYRIE</b>と一緒に</span><span><b class="pix">VALHALLA</b>に行ってしまいました。</span><br><span>でも、姫は無事です。</span><span>救出成功おめでとう！</span>
         <strong class="pix">VALHYDE VALKYRIE END</strong>
       </p>
+      <p id="endingHint" hidden>
+        <span id="endingBond"></span><br>
+        <span id="endingRoute"></span>
+        <small id="endingScore" class="pix"></small>
+      </p>
     </div>
+    <button id="endingToggle" class="tbtn" aria-controls="endingHint" aria-expanded="false">ヒント</button>
     <button id="replay" class="tbtn">もう一度見る</button>
     <button id="backTitle" class="tbtn">タイトルへ</button>
   </div>
@@ -710,7 +721,7 @@ const ENEMY_NOTES={
   hyper:'素早く飛び回る甲虫。タイミングよく迎撃しよう',
   mantrap:'動かず葉弾を放つ食人樹。近づいて一気に叩こう',
   treant:'木に擬態する動く大木。近づくか「ヒント」で正体が判明',
-  ancient_treant:'砂漠の遺跡の羽の壁を守る黄金の古木',
+  ancient_treant:'砂漠の遺跡の黄金の古木。FIREでしばらく燃え続ける。',
   kobold:'槍を持つ犬頭戦士。正面戦より側面・背後から突こう',
   eel:'湖や川に棲む水棲魔物。陸からは魔法で狙える',
   ghoul:'墓地や湿地で地中に潜伏と出現を繰り返す屍鬼',
@@ -728,9 +739,9 @@ const ENEMY_NOTES={
   knight:'闇の弾を放つ黒騎士。玉座の間では倒しても増援が現れる',
   sky_knight:'雲の浮島を守る蒼翼の聖騎士。素早く手強い',
   vampire:'【ボス】廃教会の主。十字架が必要。光の精霊の弾だけは十字架がなくても効く',
-  wizard:'【ボス】火球と雷を連発。呪文を3回受けて反撃',
-  mad_dragon:'【ボス】雲の浮島の三つ首竜。伸びる3本の首を1本ずつ砕け!(炎無効)',
-  kraken:'【ボス】東の砂浜と地下の浅瀬に出現。墨で視界を奪う。LIGHTNINGの威力は1.6倍。',
+  wizard:'【ボス】火球と雷を連発。SEALで魔法障壁を消せる',
+  mad_dragon:'【ボス】雲の浮島の三つ首竜。ICEで首を1本ずつ凍らせよう。炎は無効。',
+  kraken:'【ボス】東の砂浜と地下の浅瀬に出現。LIGHTNINGは威力1.6倍で墨と水弾も消す。',
   dragon:'【ラスボス】'+ET.dragon.n+'。3宝石で結界解除。炎無効・激怒後は苛烈!',
 };
 
@@ -2718,7 +2729,9 @@ function updateCharger(e,dt){
     aimCharge(e,OPP[e.dir],370);
     return;
   }
-  e.stun = block===T.ROCK ? 1970 : 1330;
+  e.pillarHit=block===T.ROCK;
+  e.stun = e.pillarHit ? 1970 : 1330;
+  if(boss&&e.pillarHit)floatText((e.x+1)*TS,e.y*TS,'OPEN','#fde047');
   e.charge = 'track';
 }
 
@@ -2726,7 +2739,7 @@ function updateCharger(e,dt){
   ET.boar = {n:'イノシシ',hp:38,atk:16,def:4,exp:40,gold:0,lv:8,spd:320,charger:true,spr:'boar'};
   ET.minotaur = {n:'ミノタウロス',hp:270,atk:34,def:12,exp:95,gold:0,lv:8,spd:350,charger:true,spr:'minotaur',size:2,boss:1,immuneTurn:1};
   ENEMY_NOTES.boar = '前脚で地面をかいたら突進してくる。';
-  ENEMY_NOTES.minotaur = '柱に当たると長くひるむ。後半は壁で一度だけ跳ね返る。';
+  ENEMY_NOTES.minotaur = '突進中は正面が硬い。柱にぶつけてひるんだ隙に斬ろう。';
   DEAD_TREES.push(MILL_TREE);
 }
 
@@ -3247,7 +3260,8 @@ function arriveAdventure(){
 function setupAdventure(){
   IMG.angels=ANGEL_ART.map(([rows,pal])=>makeSprite(rows,pal));
   $('backTitle').onclick=showTitle;
-  $('replay').onclick=()=>startEnding(valhallaEnding);
+  $('endingToggle').onclick=()=>showEndingHint($('endingHint').hidden);
+  $('replay').onclick=()=>startEnding(valhallaEnding,endingScore);
 }
 
 </script>
@@ -3255,8 +3269,8 @@ function setupAdventure(){
 // 分身も本体と一緒に撃つ。攻撃を受けて討伐数に入るのは本体だけ。
 ET.siren={n:'セイレーン',hp:220,atk:24,def:9,exp:175,gold:0,lv:10,spd:500,spr:'siren',size:2,boss:1,immuneTurn:1};
 ET.cyclops={n:'サイクロプス',hp:350,atk:34,def:13,exp:60,gold:0,lv:13,spd:450,spr:'cyclops',size:2,boss:1,immuneTurn:1};
-ENEMY_NOTES.siren='分身と一緒に水の弾を放つ。';
-ENEMY_NOTES.cyclops='離れると魔法を弾く大斧を投げる。槍を引く隙に回り込もう。';
+ENEMY_NOTES.siren='LIGHTNINGで水面に電撃が走り、分身が消える。';
+ENEMY_NOTES.cyclops='再戦の大斧は魔法を弾く。TORNADOで投げ返せる。';
 const SIREN_SITES=[[84,3],[90,3],[93,7],[86,7]];
 const PRISON_SITES=[[25,15],[33,15],[32,20],[25,20]];
 function enterAdventureRoom(key){
@@ -3744,6 +3758,10 @@ function drawStonework(ox,oy){
   const b=millPixel,m=MAPS[G.map];
   for(let j=0;j<SH;j++)for(let i=0;i<SW;i++){
     const x=ox+i,y=oy+j,u=i*TS,v=j*TS;
+    if(G.map==='prison'&&ox===0&&oy===SH&&getT(m,x,y)===T.ROCK){
+      drawMillPillar(u,v);
+      continue;
+    }
     if(getT(m,x,y)!==T.WALL)continue;
     if(getT(m,x,y+1)===T.FLOOR)b(u,v+16,16,3,'#100b2680');
     if(jail&&j!==0&&j!==11&&i>0&&i<19&&getT(m,x,y+1)===T.FLOOR){
@@ -4008,8 +4026,9 @@ function rushHint(key){
   if(room!==RUSH[G.rush])return rushClearHint(room);
   if(room.type==='vampire'&&!G.items.cross)return 'ローパーの森で十字架を手に入れよう。';
   return ET[room.type].n+'を倒すと門が開く。'+({
-    minotaur:'柱に突進させて背後へ。',kraken:'黒い墨をかわし、雷で攻撃。',cyclops:'飛ぶ斧は魔法を弾く。横から攻めよう。',
-    mad_dragon:'伸びる首を狙おう。',wizard:'火球や雷が3回当たると障壁が消える。',
+    minotaur:'柱に突進させて背後へ。',kraken:'LIGHTNINGで墨と水弾が消える。',cyclops:'飛ぶ斧はTORNADOで弾き返せる。',
+    mad_dragon:'ICEで首を凍らせよう。',wizard:'SEALか、敵の呪文を3回受けると障壁が消える。',
+    ancient_treant:'FIREで燃やそう。',siren:'LIGHTNINGで分身が消える。',
   }[room.type]||'');
 }
 
@@ -4245,6 +4264,8 @@ function spiritIntercept(p){
   return false;
 }
 
+// 防御・耐性を計算した後で半減。闇の刃は3分割する前に一度だけ適用する。
+const spiritDamage=d=>Math.max(1,Math.round(d/2));
 function spiritShotPower(kind){
   const base=10+grade()*2;
   return {dmg:kind==='light'?Math.round(base*.9):base,armorPierce:kind==='ice' ? .75 : .5};
@@ -4262,7 +4283,7 @@ function darkCounter({attacker:e,head}){
   const raw=projectileDamage(spiritShotPower('light'),e,!!head);
   const hit=head?{dmg:raw}:applyBossModifiers(e,raw,true,energyShot.id);
   if(!shadowStrikes.size)puff(s.x,s.y,shadowBlade.col);
-  shadowStrikes.set(e,{head,elapsed:0,hits:0,total:hit.dmg,tag:hit.tag});
+  shadowStrikes.set(e,{head,elapsed:0,hits:0,total:spiritDamage(hit.dmg),tag:hit.tag});
   e.shadowReadyAt=G.time+1000;
 }
 
@@ -4380,7 +4401,7 @@ function updateSpirit(s,dt){
       const dmg=Math.max(1,Math.round(3+grade()-attacker.d.def*.7));
       const color=light?energyShot.col:fire?'#ffbb80':'#9ceaff';
       sfx('hit');
-      if(hit.head)damageMadHead(attacker,hit.head,dmg,color);
+      if(hit.head)damageMadHead(attacker,hit.head,spiritDamage(dmg),color);
       else damageEnemy(attacker,dmg,color,false,false,'spirit');
       return;
     }
@@ -4405,7 +4426,7 @@ function updateSpirit(s,dt){
 
 function shootSpirit(s,a){
   const spell=spiritSpell(s.kind),speed=.16;
-  projs.push({team:'player',kind:spell.id,x:s.x,y:s.y,vx:speed*Math.cos(a),vy:speed*Math.sin(a),
+  projs.push({team:'player',spirit:true,kind:spell.id,x:s.x,y:s.y,vx:speed*Math.cos(a),vy:speed*Math.sin(a),
     ...spiritShotPower(s.kind),col:spell.col,life:Math.ceil(Math.hypot(VW,VH)/speed),r:3});
   sfx('shoot');
 }
@@ -5529,7 +5550,8 @@ function killEnemy(e){
   }else if(e.type==='kraken'){
     G.flags.krakenDead=1;applyFlags();sfx('gem');flashFx=280;shake=280;setTrack('field');
   }else if(e.type==='dragon'){
-    startEnding((e.valkyrieDamage||0)*2>=e.d.hp);return;
+    const dealt=e.valkyrieDamage||0;
+    startEnding(dealt*2>=e.d.hp,{dealt,max:e.d.hp});return;
   }
 
   if(screenKey()==='world:0,1'&&!G.flags.forestPath&&!enemies.some(x=>x.type==='roper')){
@@ -5682,7 +5704,9 @@ function incoming(atk,src){
 }
 
 function hurt(d,src,attacker){
-  if(P.inv>0||state!=='play')return;
+  // 正面での打ち合いだけは、直前の同じ反撃による無敵で次の反撃を消さない。
+  const clash=src==='clash';
+  if(state!=='play'||(P.inv>0&&!(clash&&P.clashId===attacker.id)))return;
   const[px,py]=playerPix();
   if(src==='wizard_spell'){
     const wiz=enemies.find(e=>e.type==='wizard'&&e.barrier>0);
@@ -5692,15 +5716,16 @@ function hurt(d,src,attacker){
       else msg(`ウィザードの魔力障壁が弱まった! (残り ${wiz.barrier})`,'#c4b5fd');
     }
   }
-  if(d<=0){floatText(px+8,py,'GUARD','#9ad0ff');sfx('tink');P.inv=200;return}
+  if(d<=0){P.clashId=null;floatText(px+8,py,'GUARD','#9ad0ff');sfx('tink');P.inv=200;return}
   if(src==='ink'&&!inkMs){
     // 視界だけを覆う。戦闘は続き、暗転中の再被弾では延長しない。
     inkMs=4000;
     clearMsgPop();
   }
   if(attacker)for(const s of G.spirits)if(s.kind!=='dark')retaliation.set(s,attacker);
-  G.hp-=d;P.inv=260;P.lastHurt=now;shake=140;floatText(px+8,py,d,'#ff6b6b');sfx('hurt');
-  if(G.hp<=0)die();
+  if(P.inv<=0){P.inv=260;P.clashId=clash?attacker.id:null}
+  G.hp-=d;P.lastHurt=now;shake=140;floatText(px+8,py,d,'#ff6b6b');sfx('hurt');
+  if(G.hp<=0){P.clashId=null;die()}
   return true;
 }
 function die(){
@@ -5750,7 +5775,7 @@ function playerAttackMadHead(e,h){
   sfx(openBonus>1?'backstab':'hit');
   if(openBonus>1)puff(h.hx,h.hy,'#fde047');
   damageMadHead(e,h,d,openBonus>1?'#fde047':'#ffffff');
-  if(e.hp>0&&h.hp>0&&Math.random()<0.3)hurt(incoming(e.d.atk),null,e);
+  if(!(h.freeze>0)&&!frontalCounter(e,'head')&&e.hp>0&&h.hp>0&&Math.random()<0.3)hurt(incoming(e.d.atk),null,e);
 }
 
 function checkDragonEnrage(e){
@@ -5765,7 +5790,8 @@ function checkDragonEnrage(e){
   }
 }
 
-function damageEnemy(e,dmg,col='#ffffff',isMagic=false,isRanged=false,kind=null){
+function damageEnemy(e,dmg,col='#ffffff',isMagic=false,isRanged=false,kind=null,spirit=false){
+  const fromSpirit=spirit||kind==='spirit'||kind==='energy';
   const wx=(e.x+e.size/2)*TS,wy=e.y*TS;
   if(kind!=='energy'&&e.d.immuneMagic&&(isMagic||isRanged||kind==='lightning'||kind==='fire'||kind==='ice'||kind==='valkyrie')){
     floatText(wx,wy,'NO MAGIC','#cbd5e1');sfx('tink');return false;
@@ -5784,7 +5810,8 @@ function damageEnemy(e,dmg,col='#ffffff',isMagic=false,isRanged=false,kind=null)
     const h=nearestLivingHead(e,px+8,py+8);
     if(h){
       const mult=kind==='ice'?1.2:0.5;
-      return damageMadHead(e,h,Math.max(1,Math.round(dmg*mult)),kind==='ice'?'#7dd3fc':col);
+      const hit=Math.max(1,Math.round(dmg*mult));
+      return damageMadHead(e,h,fromSpirit?spiritDamage(hit):hit,kind==='ice'?'#7dd3fc':col);
     }
     return false;
   }
@@ -5797,7 +5824,20 @@ function damageEnemy(e,dmg,col='#ffffff',isMagic=false,isRanged=false,kind=null)
     floatText(wx,wy,'GUARD','#c4b5fd');sfx('tink');return false;
   }
   if(e.disguised){e.disguised=false;msg('木が突然動き出した! トレントだ!','#4ade80')}
-  return applyEnemyDamage(e,applyBossModifiers(e,dmg,isRanged,kind),col,kind);
+  if(e.type==='wizard'&&kind==='seal'&&e.barrier>0){
+    e.barrier=0;floatText(wx,wy-10,'BREAK','#a5f3fc');sfx('tink');
+  }
+  if(e.type==='mother'&&kind==='lightning'){
+    e.offline=2000;floatText(wx,wy-10,'OFFLINE','#a5f3fc');
+  }
+  const hit=applyBossModifiers(e,dmg,isRanged,kind);
+  if(fromSpirit)hit.dmg=spiritDamage(hit.dmg);
+  if(e.type==='ancient_treant'&&kind==='fire'){
+    // 再着火で時間だけを更新。連射しても次の燃焼は遅らせない。
+    const tick=Math.max(1,Math.round(hit.dmg/5));
+    e.burn={left:4,wait:e.burn?.wait??500,tick:Math.max(tick,e.burn?.tick||0)};
+  }
+  return applyEnemyDamage(e,hit,col,kind);
 }
 
 // 防御・結界を反映済みのダメージ。闇の刃では3分割した後に再び軽減しない。
@@ -5821,6 +5861,41 @@ function applyEnemyDamage(e,mod,col,kind,textOffset=0){
   return false;
 }
 
+// 通しプレイの到達時を基準に固定。HP・攻撃力・防御力・竜の護り石。
+// 実際の主人公のHPや攻撃力を上げても、敵の反撃は強くならない。
+const frontStats={
+  ancient_treant:[163,31,14],minotaur:[175,33,15],wizard:[187,35,16],
+  siren:[199,39,19],mad_dragon:[199,39,19],cyclops:[223,45,27],
+  reaper:[223,45,27],goddess:[229,46,28],mother:[229,46,28],
+  kraken:[276,50,30,true],dragon:[348,65,44,true]
+};
+function frontalCounter(e,part){
+  const strongerCounter=e.rush||(e.type!=='vampire'&&(e.d.boss||e.type==='ancient_treant'));
+  if(!strongerCounter||P.dir!==OPP[e.dir])return false;
+  if(e.hp<=0||e.stun>0||e.freeze>0)return true;
+  const stats=e.rush ? (G.rush<3 ? [235,47,29] : [288,55,34,true]) : frontStats[e.type];
+  if(!stats)return false;
+  const [hp,atk,def,ring]=stats;
+  // 基準装備で敵HPの半分を削る打数を見積もる。首と胴体では剣の通りが違う。
+  let strike=atk-e.d.def;
+  if(part==='head')strike=atk-e.d.def*.75;
+  if(part==='body')strike*=.45;
+  if(e.type==='wizard')strike*=.5;
+  const hits=Math.max(2,Math.round(e.d.hp*.5/Math.max(1,strike)));
+  const armor=Math.max(.35,1+(def-pDef())*.035)*(G.items.dragon_ring ? .85 : 1)/(ring ? .85 : 1);
+  const damage=Math.max(1,Math.round(hp/hits*armor*(.94+.18*Math.random())));
+  hurt(e.type==='dragon'?damage*2:damage,'clash',e);
+  return true;
+}
+
+// 突進方向に対し、正面から向かってくる剣・雷・飛行魔法だけを防ぐ。
+function bullGuards(e,vx,vy){
+  if(e.type!=='minotaur'||e.charge!=='rush'||e.stun>0||e.freeze>0)return false;
+  const [dx,dy]=DIRV[e.dir];
+  const along=vx*dx+vy*dy;
+  return along<0&&Math.abs(vx*dy-vy*dx)<=-along;
+}
+
 function playerAttack(e){
   P.lastAct=now;P.atkAnim=120;
   const wx=(e.x+e.size/2)*TS,wy=e.y*TS;
@@ -5832,7 +5907,7 @@ function playerAttack(e){
       const d=Math.max(1,Math.round((a-e.d.def)*0.45));
       sfx('tink');damageMadHead(e,h,d,'#94a3b8');
       if(!G.flags.toldMadHead){msg('本体の鱗は硬い! 伸びてくる3本の「首」を狙え! (ICEやLIGHTNINGも有効)','#a7f3d0');G.flags.toldMadHead=1}
-      if(Math.random()<0.45)hurt(incoming(e.d.atk),null,e);
+      if(!frontalCounter(e,'body')&&Math.random()<0.45)hurt(incoming(e.d.atk),null,e);
     }
     return;
   }
@@ -5857,7 +5932,9 @@ function playerAttack(e){
   const mult=isDragon?(isBack?1.2:isSide?1.1:1.0):(isBack?1.5:isSide?1.2:1.0);
   let counterChance=(e.stun>0||e.freeze>0)?0:(isDragon?(isBack?0.15:isSide?0.35:0.6):(isBack?0:isSide?0.15:0.45));
   const a=pAtk()*mult;
-  let d=Math.max(1,Math.round(a*(0.85+Math.random()*0.3)-e.d.def));
+  const exposed=e.type==='minotaur'&&e.stun>0&&e.pillarHit;
+  let d=Math.max(1,Math.round(a*(0.85+Math.random()*0.3)-(exposed?0:e.d.def)));
+  if(isFront&&bullGuards(e,...DIRV[P.dir]))d=1;
   if(e.d.heavy&&d<3)d=isBack?2:1;
   const mod=applyBossModifiers(e,d,false,null);
   d=mod.dmg;
@@ -5876,12 +5953,18 @@ function playerAttack(e){
 
   checkDragonEnrage(e);
   if(e.hp<=0){killEnemy(e);return}
-  if(Math.random()<counterChance)hurt(incoming(e.d.atk),null,e);
+  if(!frontalCounter(e)&&Math.random()<counterChance)hurt(contactPower(e),null,e);
+}
+
+// 側面・背後への反撃と敵からの体当たり。飛び道具には適用しない。
+function contactPower(e){
+  const damage=incoming(e.d.atk);
+  return e.type==='dragon'?Math.round(damage*1.25):damage;
 }
 
 function enemyHit(e){
   if(e.burrowed||e.stun>0||e.freeze>0)return;
-  hurt(incoming(e.d.atk),null,e);
+  hurt(contactPower(e),null,e);
 }
 
 </script>
@@ -5970,6 +6053,7 @@ function castSpell(){
     pts.push([exEnd,eyEnd]);
     fx.push({k:'bolt',x:sx,y:sy,pts,life:280,max:280});
 
+    const waterBoss=enemies.find(e=>e.hp>0&&(e.type==='siren'||e.type==='kraken'));
     const base=17+Math.round(grade()*1.7);
     const onRay=(tx,ty,rad)=>{
       const rx=tx-sx,ry=ty-sy;
@@ -6008,11 +6092,39 @@ function castSpell(){
           const effDef=Math.round(e.d.def*0.3);
           const raw=Math.max(4,Math.round(base*(0.9+Math.random()*0.2)-effDef));
           const dmg=(e.d.boss&&e.type!=='dragon')?Math.max(4,Math.round(raw*0.75)):raw;
-          damageEnemy(e,dmg,'#fef08a',true,false,'lightning');
+          damageEnemy(e,bullGuards(e,dx,dy)?1:dmg,'#fef08a',true,false,'lightning');
           puff(cx,cy,'#fef08a');
         }
       }
     }
+    // 直撃で激怒した瞬間に発射された墨も対象にする。
+    if(waterBoss)waterLightning(waterBoss,sx,sy,bx,by);
+  }
+}
+
+// 放電はどの向きでも発生。ダメージは従来の直線上だけ。
+function waterLightning(boss,sx,sy,bx,by){
+  function arc(x,y){
+    const pts=[[sx,sy]];
+    const count=Math.ceil(Math.hypot(x-sx,y-sy)/14);
+    for(let i=1;i<count;i++){
+      pts.push([lerp(sx,x,i/count)+6*Math.sin(i*13+y),lerp(sy,y,i/count)+6*Math.cos(i*4+x)]);
+    }
+    pts.push([x,y]);
+    fx.push({k:'bolt',water:true,x:sx,y:sy,pts,life:340,max:340});
+  }
+  for(const x of [bx+6,bx+VW-6])for(const y of [by+12,by+VH/2,by+VH-12])arc(x,y);
+  if(boss.type==='siren'){
+    for(const [x,y] of boss.echoes){
+      arc(x*TS+16,y*TS+16);puff(x*TS+16,y*TS+16,'#a0edff');
+    }
+    boss.echoes=[];
+    boss.timer=3000;
+  }else{
+    projs=projs.filter(p=>{
+      if(p.team!=='enemy'||p.attacker!==boss||(p.src!=='ink'&&p.src!=='breath'))return true;
+      puff(p.x,p.y,'#a0edff');return false;
+    });
   }
 }
 
@@ -6046,7 +6158,7 @@ function impact(p,x,y){
 function deflectMagic(p,axes){
   if(p.team!=='player')return false;
   for(const axe of axes){
-    if(axe.life<=0||Math.hypot(axe.x-p.x,axe.y-p.y)>axe.r+p.r)continue;
+    if(axe.team!=='enemy'||axe.life<=0||Math.hypot(axe.x-p.x,axe.y-p.y)>axe.r+p.r)continue;
     fx.push({k:'deflect',x:p.x,y:p.y,life:200,max:200});
     sfx('tink');p.life=0;
     return true;
@@ -6065,7 +6177,17 @@ function updateProjectiles(dt) {
     const steps=Math.max(1,Math.ceil(Math.hypot(p.vx*dt,p.vy*dt)/6));
     const sdt=dt/steps;
     for(let st=0;st<steps&&p.life>0;st++){
-      if(wind&&p.team==='enemy'&&tornadoHitsShot(wind,p,sdt,st,steps)){p.life=0;break}
+      if(wind&&p.team==='enemy'&&tornadoHitsShot(wind,p,sdt,st,steps)){
+        const boss=p.attacker;
+        if(p.src==='axe'&&boss?.type==='cyclops'&&boss.rush&&boss.hp>0){
+          const dx=(lerp(boss.fx,boss.x,boss.t)+1)*TS-p.x;
+          const dy=(lerp(boss.fy,boss.y,boss.t)+1)*TS-p.y;
+          const a=Math.atan2(dy,dx);
+          Object.assign(p,{team:'player',kind:'returnAxe',vx:.2*Math.cos(a),vy:.2*Math.sin(a),life:2000});
+          sfx('tink');
+        }else p.life=0;
+        break;
+      }
       p.x+=p.vx*sdt;p.y+=p.vy*sdt;
       const tx=Math.floor(p.x/TS),ty=Math.floor(p.y/TS),t=getT(m,tx,ty);
       if(p.x<bx||p.y<by||p.x>bx+VW||p.y>by+VH||t<0){p.life=0;break}
@@ -6075,7 +6197,18 @@ function updateProjectiles(dt) {
       const blocked=isSolidBlock(t);
       if(blocked&&!p.pierceWall){p.life=0;puff(p.x,p.y,p.col);break}
 
+      if(p.kind==='returnAxe'){
+        const boss=p.attacker;
+        const x=(lerp(boss.fx,boss.x,boss.t)+1)*TS,y=(lerp(boss.fy,boss.y,boss.t)+1)*TS;
+        if(boss.hp<=0||Math.hypot(p.x-x,p.y-y)<16+p.r){
+          p.life=0;
+          if(boss.hp>0){damageEnemy(boss,p.dmg,p.col,false,true,p.kind);sfx('hit')}
+          break;
+        }
+        continue;
+      }
       if(axes.length&&deflectMagic(p,axes))break;
+      if(p.team==='player'&&p.kind==='ice'&&freezeTendril(p))break;
       if(p.team==='player'){
         let hitDone=false;
         for(const e of enemies.slice()){
@@ -6088,8 +6221,8 @@ function updateProjectiles(dt) {
                   floatText(h.hx,h.hy-8,'NO FIRE','#fb923c');sfx('tink');puff(p.x,p.y,'#fb923c');p.life=0;hitDone=true;break;
                 }
                 let dmg=projectileDamage(p,e,true);
-                if(p.kind==='ice')dmg=Math.round(dmg*1.2);
-                damageMadHead(e,h,dmg,p.kind==='ice'?'#7dd3fc':p.col);
+                if(p.kind==='ice'){dmg=Math.round(dmg*1.2);h.freeze=1800;sfx('freeze')}
+                damageMadHead(e,h,p.spirit?spiritDamage(dmg):dmg,p.kind==='ice'?'#7dd3fc':p.col);
                 sfx('hit');impact(p,h.hx,h.hy);hitDone=true;break;
               }
             }
@@ -6098,8 +6231,8 @@ function updateProjectiles(dt) {
           const ex=(lerp(e.fx,e.x,e.t)+e.size/2)*TS,ey=(lerp(e.fy,e.y,e.t)+e.size/2)*TS;
           if(Math.hypot(p.x-ex,p.y-ey)<(e.size*8+4)){
             const isMag=p.kind==='fire'||p.kind==='ice'||p.kind==='valkyrie'||p.kind==='energy';
-            const dmg=projectileDamage(p,e);
-            damageEnemy(e,dmg,p.col,isMag,true,p.kind);
+            const dmg=bullGuards(e,p.vx,p.vy)?1:projectileDamage(p,e);
+            damageEnemy(e,dmg,p.col,isMag,true,p.kind,p.spirit);
             if(p.kind==='energy'||(!e.d.immuneMagic&&!(e.d.immuneFire&&(p.kind==='fire'||p.kind==='flame'))))sfx('hit');
             impact(p,ex,ey);break;
           }
@@ -6417,6 +6550,8 @@ function addEnemy(type,x,y,d=ET[type]){
     pauseCd:d.flee?(1300+Math.random()*900):0,
     pauseT:0
   };
+  // 固定砲台とヒュドラは下側が正面。移動する敵は行動時に向き直る。
+  if(d.multiHead||(d.immobile&&d.boss))e.dir='down';
   if(d.multiHead)initMadHeads(e);
   enemies.push(e);return e;
 }
@@ -6677,6 +6812,7 @@ function updateMadDragon(e,dt){
   for(const h of e.heads){
     if(h.hp<=0)continue;
     if(h.flash>0)h.flash-=dt;
+    if(h.freeze>0){h.freeze-=dt;continue}
     const ax=bx+h.ox,ay=by+h.oy;
     const idleX=ax+h.ox*0.55+Math.sin(now/420+h.phase)*8;
     const idleY=ay+20+Math.cos(now/330+h.phase)*5;
@@ -6847,6 +6983,17 @@ function krakenInkRing(e){
 
 function updateEnemies(dt) {
   for(const e of enemies.slice()){
+    if(e.hp<=0)continue;
+    if(e.burn){
+      const burn=e.burn;
+      burn.wait-=dt;
+      while(burn.wait<=0&&burn.left>0&&e.hp>0){
+        burn.wait+=500;burn.left--;
+        applyEnemyDamage(e,{dmg:burn.tick},'#ff9036','burn');
+      }
+      if(!burn.left)e.burn=null;
+      if(e.hp<=0)continue;
+    }
     if(e.guardCd!=null&&e.hp>0)updateDragonGuards(e,dt);
     if(e.flash>0)e.flash-=dt;
     if(e.stun>0)e.stun-=dt;
@@ -7661,6 +7808,10 @@ function drawCharacters(ox, oy, frame) {
     else drawSpr(sprite,ex,ey-bob,e.face<0);
     ctx.globalAlpha=1;
 
+    if(e.burn)for(let i=0;i<4;i++){
+      const x=ex+w*(i+.5)/4,y=ey+w-2-(now/70+i*5)%12;
+      millPixel(x-2,y,4,6,'#ef4417');millPixel(x-1,y+2,2,3,'#ffe260');
+    }
     if(e.stun>0){
       const sx=ex+w/2+Math.cos(now/120)*4,sy=ey-2;
       ctx.fillStyle='#67e8f9';ctx.fillRect(sx-1,sy-1,2,2);
@@ -7738,7 +7889,7 @@ function drawEffects(ox, oy) {
       ctx.fillStyle=f.col;ctx.fillText(f.text,x,y-(1-k)*12);
     }else if(f.k==='bolt'){
       ctx.save();
-      ctx.globalAlpha=Math.min(1,k*1.3);
+      ctx.globalAlpha=Math.min(1,k*1.3)*(f.water ? .72 : 1);
       const drawPath=(w,col)=>{
         ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();
         f.pts.forEach(([px,py],i)=>{
@@ -7748,7 +7899,7 @@ function drawEffects(ox, oy) {
         ctx.stroke();
       };
       drawPath(5,f.enemy?'rgba(192,132,252,0.65)':'rgba(56,189,248,0.55)');
-      drawPath(3,f.enemy?'#67e8f9':'#fde047');
+      drawPath(3,f.water?'#64eaff':f.enemy?'#67e8f9':'#fde047');
       drawPath(1.4,'#ffffff');
       ctx.restore();
     }else{
@@ -7763,6 +7914,7 @@ function drawProjectiles(ox, oy) {
     const x=p.x-ox*TS,y=p.y-oy*TS;
     if(drawVaultShot(p,x,y))continue;
     if(p.src==='axe'){
+      if(p.kind==='returnAxe')millGlow(x,y,16,'#74ffffde');
       ctx.save();
       ctx.translate(Math.round(x),Math.round(y));ctx.rotate(Math.floor(now/45)*Math.PI/4);
       ctx.drawImage(axeSprite,-10,-10);
@@ -7865,19 +8017,23 @@ function drawMadDragon(e,ox,oy){
     const ax=bx+h.ox,ay=by+h.oy;
     const hx=h.hx-ox*TS,hy=h.hy-oy*TS;
     // うねる首節 (5セグメントの二次ベジェ曲線)
-    const mx=(ax+hx)/2+Math.sin(now/260+h.phase)*5;
+    const mx=(ax+hx)/2+(h.freeze>0?0:Math.sin(now/260+h.phase)*5);
     const my=(ay+hy)/2-4;
     for(let s=1;s<=5;s++){
       const t=s/6;
       const sx=(1-t)*(1-t)*ax+2*(1-t)*t*mx+t*t*hx;
       const sy=(1-t)*(1-t)*ay+2*(1-t)*t*my+t*t*hy;
       ctx.fillStyle='#0a1f10';ctx.beginPath();ctx.arc(sx,sy,4.2,0,7);ctx.fill();
-      ctx.fillStyle=h.flash>0?'#fff':(s%2?'#16a34a':'#15803d');ctx.beginPath();ctx.arc(sx,sy,3.1,0,7);ctx.fill();
+      ctx.fillStyle=h.flash>0?'#fff':h.freeze>0?'#78ccff':(s%2?'#16a34a':'#15803d');ctx.beginPath();ctx.arc(sx,sy,3.1,0,7);ctx.fill();
       if(h.flash<=0){ctx.fillStyle='#fde047';ctx.fillRect(Math.round(sx-1),Math.round(sy+1),2,1)}
     }
     const hfi=h.state==='lunge'?1:0;
     const him=h.flash>0?IMG.mad_head.w[hfi]:IMG.mad_head.f[hfi];
     drawSpr(him,hx-8,hy-8,false);
+    if(h.freeze>0){
+      millPixel(hx-8,hy-8,16,16,'#61cfff88');
+      ctx.strokeStyle='#bafaff';ctx.strokeRect(Math.round(hx)-8,Math.round(hy)-8,16,16);
+    }
     // 各首のミニHPバー (ダメージ時)
     if(h.hp<h.maxHp){
       ctx.fillStyle='#000';ctx.fillRect(Math.round(hx-7),Math.round(hy-11),14,3);
@@ -8176,10 +8332,25 @@ function showTitle(){
 // 魔竜に与えたダメージで結末を決定。再生時も同じ結末を使う。
 let endT=0,valhallaEnding=false;
 const endingDuration=()=>valhallaEnding?10400:6000;
-function startEnding(valhalla=false){
+let endingScore=null;
+function showEndingHint(open){
+  $('reunionNote').hidden=open||valhallaEnding;
+  $('valhallaNote').hidden=open||!valhallaEnding;
+  $('endingHint').hidden=!open;
+  $('endingToggle').textContent=open?'戻る':'ヒント';
+  $('endingToggle').setAttribute('aria-expanded',String(open));
+}
+function startEnding(valhalla=false,score=null){
   valhallaEnding=valhalla;
-  $('reunionNote').hidden=valhalla;
-  $('valhallaNote').hidden=!valhalla;
+  endingScore=score;
+  showEndingHint(false);
+  $('endingBond').textContent=valhalla
+    ?'幾度も共に戦ううち、戦乙女と心が通じた。'
+    :'姫の祈りが、あなたのもとに届いた。';
+  $('endingRoute').textContent=valhalla
+    ?'次はVALKYRIEで削る魔竜のHPを半分未満に。'
+    :'次はVALKYRIEで魔竜のHPを半分以上削ろう。';
+  $('endingScore').textContent=score?'VALKYRIE  '+score.dealt+' / '+score.max+' HP':'';
   state='win';endT=0;clearDirections();enemies=[];projs=[];fx=[];
   clearMsgPop();hideOverlay();
   document.body.classList.add('finale');
@@ -8239,6 +8410,24 @@ function reunionBlessing(elapsed){
    box(px,py-9,1,10,'#fff8c66b');
    const r=sin(phase*tau+elapsed*7)>.2?2:1;
    box(px-r,py,r*2+1,1,'#ffde77');box(px,py-r,1,r*2+1,'#fffde4');
+ }
+ ctx.restore();
+}
+// 姫のサファイア、または戦乙女の胸元から光が届く。振り向きとハートの直前に合わせる。
+function bondLight(t,alternate){
+ const u=(t-3.36)/(alternate?1.07:.59);
+ if(u<0||u>1)return;
+ const start=alternate?123:180-6*ease((t-3.36)/.54);
+ const end=alternate?149:151;
+ const tint=alternate?'#a8deff':'#ffcc76';
+ ctx.save();
+ ctx.globalAlpha=sin(Math.PI*u);
+ for(let i=4;i>=0;i--){
+   const f=ease(u-i*.045);
+   const x=start+(end-start)*f,y=155-3*f-13*sin(Math.PI*f);
+   if(i){box(x,y,1,1,tint);continue}
+   glow(x,y,9,tint+'cc');
+   box(x-2,y,5,1,tint);box(x,y-3,1,7,tint);box(x,y,1,1,'#ffffff');
  }
  ctx.restore();
 }
@@ -8335,6 +8524,7 @@ function hall(t,alternate){
    drawValkyriePair(t);
  }
  else reunite(t);
+ bondLight(t,alternate);
  glow(150,69,1+95*a*(1-lift),'#fff9bfee');
 }
 return (ms,character,alternate=false)=>{
@@ -8730,9 +8920,9 @@ vaultEnemy('robot','ロボット',117,46,18,610,.72,46,'装甲の厚い歩行兵
 vaultEnemy('drone','ドローン',56,40,8,330,.36,33,'高速で飛び回り、青いビーム弾を連射する。');
 vaultEnemy('turret','自動砲台',91,44,15,1000,0,39,'その場から動かず、狙いを定めて砲撃する。',{immobile:1});
 const vaultBoss={size:2,boss:1,immobile:1,immuneTurn:1};
-vaultEnemy('reaper','死神',775,49,17,1000,0,140,'瞬間移動の直後、鎌を投げる前に攻めよう。',vaultBoss);
-vaultEnemy('goddess','闇の女神',914,51,18,1000,0,160,'触手を横にかわし、粘液の隙間を抜けよう。',vaultBoss);
-vaultEnemy('mother','マザーコンピュータ',1150,52,22,1000,0,180,'天井や壁からの砲撃を抜けて、奥の脳を攻撃しよう。',{...vaultBoss,weakLightning:1});
+vaultEnemy('reaper','死神',775,49,17,1000,0,140,'SEALの中では瞬間移動できない。鎌は飛んでくるぞ。',vaultBoss);
+vaultEnemy('goddess','闇の女神',914,51,18,1000,0,160,'伸びた触手をICEで凍らせて本体に近づこう。',vaultBoss);
+vaultEnemy('mother','マザーコンピュータ',1150,52,22,1000,0,180,'奥の脳にLIGHTNINGを当てると砲台が一時停止する。',{...vaultBoss,weakLightning:1});
 Object.assign(bossLabels,{reaper:'REAPER',goddess:'DARK GODDESS',mother:'MOTHER COMPUTER'});
 Object.assign(BOSS_ESCORTS,{reaper:'mummy',goddess:'slug',mother:'drone'});
 Object.assign(volleys,{
@@ -8748,7 +8938,9 @@ Object.assign(volleys,{
 // 斧の魔法打ち消しとは別の、回転する鎌。転移先は2×2マス全体を確認。
 function updateReaper(e,dt){
   e.timer-=dt;
-  if(e.timer<=0){
+  const sealed=zones.some(z=>z.id==='seal'&&z.age<z.duration&&
+    Math.hypot(z.x-(e.x+1)*TS,z.y-(e.y+1)*TS)<=z.r+e.size*7);
+  if(e.timer<=0&&!sealed){
     const spots=freeTiles(e.type,null,5).filter(([x,y])=>{
       if(x%SW<2||x%SW>16||y%SH<2||y%SH>8||Math.hypot(e.x-x,e.y-y)<5)return false;
       for(let j=y;j<y+2;j++)for(let i=x;i<x+2;i++){
@@ -8781,6 +8973,14 @@ function tendrilPoints(e){
   }
   return points;
 }
+function freezeTendril(p){
+  const e=enemies.find(e=>e.type==='goddess'&&e.tendril&&!e.tendril.frozen);
+  if(!e||!tendrilPoints(e).some(([x,y])=>Math.hypot(p.x-x,p.y-y)<=5+p.r))return false;
+  e.tendril.frozen=1800;
+  e.cd=2400;
+  p.life=0;sfx('freeze');puff(p.x,p.y,'#b9faff');
+  return true;
+}
 function updateGoddess(e,dt){
   e.cd-=dt;
   if(e.cd<=0){
@@ -8797,6 +8997,11 @@ function updateGoddess(e,dt){
     e.timer=1710;
   }
   const a=e.tendril;if(!a)return;
+  if(a.frozen>0){
+    a.frozen-=dt;
+    if(a.frozen<=0){puff(a.x,a.y,'#b9faff');e.tendril=null}
+    return;
+  }
   a.age+=dt;
   if(a.age>=900){e.tendril=null;return}
   const points=tendrilPoints(e);
@@ -8812,6 +9017,11 @@ function updateGoddess(e,dt){
 // 制御室。砲門は地形ではなく本体の攻撃なので、撃破時に一斉停止する。
 const MOTHER_PORTS=[[1,3],[18,8],[5,10],[14,1],[18,3],[1,8],[14,10],[5,1]];
 function updateMother(e,dt){
+  if(e.offline>0){
+    const paused=Math.min(dt,e.offline);
+    e.offline-=paused;dt-=paused;
+    if(dt<=0)return;
+  }
   e.cd-=dt;
   if(e.cd>0)return;
   const i=e.cycle++%MOTHER_PORTS.length;
@@ -9272,8 +9482,8 @@ function drawVaultDetails(ox,oy){
     MOTHER_PORTS.forEach(([u,w],i)=>{
       const x=u*TS,y=w*TS;
       b(x+1,y+1,14,14,'#13172a');b(x+2,y+3,12,10,'#727c99');b(x+4,y+4,8,8,'#242539');
-      const on=e&&e.cycle%4===i%4;
-      b(x+6,y+6,4,4,on?'#ffeb83':e?'#dd334e':'#485366');
+      const on=e&&!(e.offline>0)&&e.cycle%4===i%4;
+      b(x+6,y+6,4,4,on?'#ffeb83':e?.offline>0?'#74ceff':e?'#dd334e':'#485366');
       if(on)millGlow(x+8,y+8,10,'#fa556f98');
     });
   }
@@ -9297,6 +9507,10 @@ function drawVaultDetails(ox,oy){
     }
     if(e.tendril)tendrilPoints(e).forEach(([a,c],i)=>{
       const px=a-ox*TS,py=c-oy*TS,s=i<8?5:4;
+      if(e.tendril.frozen){
+        b(px-s,py-s,2*s,2*s,'#185388');b(px-s+1,py-s+1,2*s-2,2*s-2,'#77dbfa');
+        b(px-2,py-2,3,2,'#efffff');return;
+      }
       b(px-s,py-s,2*s,2*s,'#481736');b(px-s+1,py-s+1,2*s-2,2*s-2,'#de4180');
       b(px-2,py-2,3,2,'#ffcfed');
     });
